@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { money, shortDate } from "@/lib/format";
+import { dateRange, daysBetween, money, shortDate } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
 import { BarList, Stat } from "@/components/ui";
 import { deletePopup, deletePopupExpense, deleteSale, setPopupStatus, updatePopup } from "../actions";
@@ -41,6 +41,10 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
     const n = i.products?.name ?? i.design ?? "Pieza";
     byProduct.set(n, (byProduct.get(n) ?? 0) + i.qty);
   }));
+  // Ventas por día (para pop-ups de varios días)
+  const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Panama" }).format(new Date(iso));
+  const byDay = new Map<string, number>();
+  sales.forEach((o) => byDay.set(dayKey(o.created_at), (byDay.get(dayKey(o.created_at)) ?? 0) + Number(o.amount_paid)));
   const cashExpected = Number(popup.cash_start) + (byMethod.get("Efectivo") ?? 0);
   const time = (iso: string) => new Intl.DateTimeFormat("es-PA", { hour: "numeric", minute: "2-digit", timeZone: "America/Panama" }).format(new Date(iso));
   const isActive = popup.status === "activo";
@@ -52,7 +56,7 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
           <Link href="/popup" className="text-sm text-fucsia">← {isActive ? "Volver a la vitrina" : "Pop-ups"}</Link>
           <h1 className="h1 mt-1">{popup.name}</h1>
           <p className="text-sm text-gris">
-            {shortDate(popup.date)}{popup.location ? ` · ${popup.location}` : ""} ·{" "}
+            {dateRange(popup.date, popup.end_date)}{popup.end_date ? ` (${daysBetween(popup.date, popup.end_date)} días)` : ""}{popup.location ? ` · ${popup.location}` : ""} ·{" "}
             <span className={isActive ? "text-lima-700" : ""}>{isActive ? "abierto" : "cerrado"}</span>
           </p>
         </div>
@@ -91,6 +95,16 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
           <BarList rows={[...byProduct.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([label, value]) => ({ label, value }))} format={(n) => `${n} u.`} />
         </section>
       </div>
+
+      {(popup.end_date || byDay.size > 1) && (
+        <section className="card mt-4 p-5">
+          <h2 className="h2 mb-3">Ventas por día</h2>
+          <BarList
+            rows={[...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, value]) => ({ label: shortDate(d), value }))}
+            format={(n) => money(n)}
+          />
+        </section>
+      )}
 
       <section className="card mt-6 p-5">
         <h2 className="h2 mb-3">Ventas</h2>
@@ -145,7 +159,8 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
         <ActionForm action={updatePopup.bind(null, id)} success="Pop-up actualizado" className="mt-4 grid gap-3 md:grid-cols-2">
           <div><label className="label">Nombre</label><input name="name" required defaultValue={popup.name} className="input" /></div>
           <div><label className="label">Lugar</label><input name="location" defaultValue={popup.location ?? ""} className="input" /></div>
-          <div><label className="label">Fecha</label><input name="date" type="date" defaultValue={popup.date} className="input" /></div>
+          <div><label className="label">Desde</label><input name="date" type="date" required defaultValue={popup.date} className="input" /></div>
+          <div><label className="label">Hasta (si dura varios días)</label><input name="end_date" type="date" defaultValue={popup.end_date ?? ""} className="input" /></div>
           <div>
             <label className="label">Drop</label>
             <select name="drop_id" defaultValue={popup.drop_id ?? ""} className="input">

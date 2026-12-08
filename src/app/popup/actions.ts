@@ -15,12 +15,21 @@ function refresh(popupId?: string) {
   revalidatePath("/gastos");
 }
 
+function dates(fd: FormData) {
+  const date = str(fd.get("date")) ?? todayISO();
+  const end = str(fd.get("end_date"));
+  if (end && end < date) return { error: "La fecha de fin no puede ser antes del inicio." } as const;
+  return { date, end_date: end && end !== date ? end : null } as const;
+}
+
 export async function createPopup(fd: FormData) {
+  const d = dates(fd);
+  if ("error" in d) return fail(d.error!);
   const supabase = await createClient();
   const { error } = await supabase.from("popups").insert({
     name: str(fd.get("name"))!,
     location: str(fd.get("location")),
-    date: str(fd.get("date")) ?? todayISO(),
+    ...d,
     drop_id: str(fd.get("drop_id")),
     cash_start: num(fd.get("cash_start")) ?? 0,
     notes: str(fd.get("notes")),
@@ -31,13 +40,15 @@ export async function createPopup(fd: FormData) {
 }
 
 export async function updatePopup(id: string, fd: FormData) {
+  const d = dates(fd);
+  if ("error" in d) return fail(d.error!);
   const supabase = await createClient();
   const { error } = await supabase
     .from("popups")
     .update({
       name: str(fd.get("name"))!,
       location: str(fd.get("location")),
-      date: str(fd.get("date")) ?? undefined,
+      ...d,
       drop_id: str(fd.get("drop_id")),
       cash_start: num(fd.get("cash_start")) ?? 0,
       notes: str(fd.get("notes")),

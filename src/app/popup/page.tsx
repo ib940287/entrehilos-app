@@ -2,7 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/server";
-import { money, shortDate, todayISO } from "@/lib/format";
+import { dateRange, money, todayISO } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
 import { PopupPOS, type PosProduct } from "@/components/PopupPOS";
 import { createPopup } from "./actions";
@@ -52,7 +52,7 @@ async function Setup() {
   const supabase = await createClient();
   const [{ data: drops }, { data: past }] = await Promise.all([
     supabase.from("drops").select("id, name").order("created_at", { ascending: false }),
-    supabase.from("popups").select("id, name, location, date, orders(amount_paid)").order("date", { ascending: false }).limit(12),
+    supabase.from("popups").select("id, name, location, date, end_date, orders(amount_paid)").order("date", { ascending: false }).limit(12),
   ]);
   return (
     <div>
@@ -71,9 +71,10 @@ async function Setup() {
           <h2 className="font-serif text-xl font-bold">Nuevo pop-up</h2>
           <div><label className="label">Nombre</label><input name="name" required placeholder="ej. Mercadito Navideño" className="input" /></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><label className="label">Lugar</label><input name="location" placeholder="ej. Casco Viejo" className="input" /></div>
-            <div><label className="label">Fecha</label><input name="date" type="date" defaultValue={todayISO()} className="input" /></div>
+            <div><label className="label">Desde</label><input name="date" type="date" required defaultValue={todayISO()} className="input" /></div>
+            <div><label className="label">Hasta (si dura varios días)</label><input name="end_date" type="date" className="input" /></div>
           </div>
+          <div><label className="label">Lugar</label><input name="location" placeholder="ej. Casco Viejo" className="input" /></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Drop</label>
@@ -97,7 +98,7 @@ async function Setup() {
                   <Link key={p.id} href={`/popup/${p.id}`} className="flex items-center justify-between p-4 hover:bg-black/[.02]">
                     <div>
                       <div className="font-medium">{p.name}</div>
-                      <div className="text-xs text-gris">{shortDate(p.date)}{p.location ? ` · ${p.location}` : ""}</div>
+                      <div className="text-xs text-gris">{dateRange(p.date, p.end_date)}{p.location ? ` · ${p.location}` : ""}</div>
                     </div>
                     <span className="font-semibold tabular-nums">{money(sold, 0)}</span>
                   </Link>

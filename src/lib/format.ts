@@ -69,3 +69,17 @@ export const str = (v: FormDataEntryValue | null) => {
   const s = (v ?? "").toString().trim();
   return s === "" ? null : s;
 };
+
+/** "12 dic" para un día, "12–14 dic" o "28 dic – 3 ene" para varios días. */
+export function dateRange(start: string, end: string | null | undefined) {
+  if (!end || end === start) return shortDate(start);
+  const [, m1, d1] = start.split("-");
+  const [, m2] = end.split("-");
+  if (m1 === m2) return `${Number(d1)}–${shortDate(end)}`;
+  return `${shortDate(start)} – ${shortDate(end)}`;
+}
+/** Cantidad de días entre dos fechas, ambas incluidas. */
+export function daysBetween(start: string, end: string | null | undefined) {
+  if (!end) return 1;
+  return Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
+}
