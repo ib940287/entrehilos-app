@@ -26,7 +26,7 @@ export const PAYMENT_STATUS = [
 ] as const;
 
 export const PAYMENT_METHODS = ["Yappy", "Transferencia", "Efectivo", "Cuanto (tarjeta)", "Otro"];
-export const CHANNELS = ["Instagram", "WhatsApp", "Cuanto App", "Referido", "Evento / feria", "Otro"];
+export const CHANNELS = ["Instagram", "WhatsApp", "Cuanto App", "Referido", "Evento / feria", "Pop-Up", "Otro"];
 export const PICKUP_POINTS = ["El Cangrejo", "Tumba Muerto", "Ibu"];
 
 export const PRODUCT_KINDS = [

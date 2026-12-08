@@ -6,6 +6,7 @@ import { Wordmark } from "./Wordmark";
 const LINKS = [
   { href: "/", label: "Resumen", icon: "◎" },
   { href: "/pedidos", label: "Pedidos", icon: "✂︎" },
+  { href: "/popup", label: "Pop-Up", icon: "✿" },
   { href: "/clientes", label: "Clientes", icon: "♡" },
   { href: "/catalogo", label: "Catálogo", icon: "❀" },
   { href: "/insumos", label: "Insumos", icon: "⌘" },
@@ -14,7 +15,7 @@ const LINKS = [
   { href: "/simulador", label: "Simulador", icon: "≈" },
   { href: "/ajustes", label: "Equipo", icon: "☺" },
 ];
-const MOBILE = ["/", "/pedidos", "/gastos", "/catalogo", "/simulador"];
+const MOBILE = ["/", "/pedidos", "/popup", "/gastos", "/catalogo"];
 
 function active(path: string, href: string) {
   return href === "/" ? path === "/" : path.startsWith(href);

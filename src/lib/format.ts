@@ -2,6 +2,7 @@ export const money = (n: number | string | null | undefined, digits = 2) =>
   new Intl.NumberFormat("es-PA", {
     style: "currency",
     currency: "USD",
+    currencyDisplay: "narrowSymbol",
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(Number(n ?? 0));

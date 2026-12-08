@@ -23,10 +23,10 @@ function errorOf(r: unknown): string | null {
  * Los formularios de edición conservan sus valores; los de creación (`resetOnSuccess`) se limpian.
  */
 export function ActionForm({
-  action, success = "Guardado", confirm: confirmText, alt, className, children, resetOnSuccess = false,
+  action, success = "Guardado", confirm: confirmText, alt, className, children, resetOnSuccess = false, onSuccess,
 }: {
   action: Action; success?: string; confirm?: string; alt?: Record<string, Alt>;
-  className?: string; children: React.ReactNode; resetOnSuccess?: boolean;
+  className?: string; children: React.ReactNode; resetOnSuccess?: boolean; onSuccess?: () => void;
 }) {
   const [pending, setPending] = useState(false);
   const allowReset = useRef(false);
@@ -54,6 +54,7 @@ export function ActionForm({
       else {
         toast(chosen.success);
         allowReset.current = resetOnSuccess;
+        onSuccess?.();
       }
     } catch (e) {
       if (isRedirect(e)) {
