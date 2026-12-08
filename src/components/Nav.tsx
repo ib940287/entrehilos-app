@@ -74,7 +74,7 @@ export function Nav({ email }: { email: string }) {
         </details>
       </header>
 
-      <nav className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-5 rounded-3xl bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(43,45,66,0.18)] ring-1 ring-black/5 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-3 bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.75rem))] z-20 grid grid-cols-5 rounded-3xl bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(43,45,66,0.18)] ring-1 ring-black/5 backdrop-blur md:hidden">
         {LINKS.filter((l) => MOBILE.includes(l.href)).map((l) => {
           const on = active(path, l.href);
           return (
