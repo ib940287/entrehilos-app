@@ -16,7 +16,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     supabase.from("orders").select(ORDER_SELECT),
     supabase.from("expenses").select("date, amount, category, paid_by, reimbursed"),
     supabase.from("materials").select("name, stock, min_stock"),
-    supabase.from("item_stage_log").select("item_id, stage, changed_at").in("stage", ["confirmado", "listo", "entregado"]),
+    supabase.from("item_stage_log").select("item_id, stage, changed_at").in("stage", ["confirmado", "bordado", "listo", "empacado", "entregado"]),
   ]);
   const all = (ordersRaw ?? []) as Order[];
   const today = todayISO();
@@ -39,14 +39,16 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const byStage = STAGES.filter((x) => x.key !== "entregado").map((x) => ({ label: x.label, value: openItems.filter((i) => i.stage === x.key).reduce((a, i) => a + i.qty, 0) }));
   const byPerson = groupSum(openItems, (i) => i.team_members?.name ?? "Sin asignar", (i) => i.qty);
 
-  // Tiempo de producción: confirmado → listo
+  // Tiempo de producción: entra a "En bordado" → "Empacado" (confirmado/listo son las etapas viejas)
   const firstAt = new Map<string, Record<string, string>>();
+  const alias: Record<string, string> = { confirmado: "bordado", listo: "empacado" };
   (logs ?? []).forEach((l) => {
     const m = firstAt.get(l.item_id) ?? {};
-    if (!m[l.stage] || l.changed_at < m[l.stage]) m[l.stage] = l.changed_at;
+    const st = alias[l.stage] ?? l.stage;
+    if (!m[st] || l.changed_at < m[st]) m[st] = l.changed_at;
     firstAt.set(l.item_id, m);
   });
-  const durations = [...firstAt.values()].filter((m) => m.confirmado && m.listo).map((m) => (Date.parse(m.listo) - Date.parse(m.confirmado)) / 86400000);
+  const durations = [...firstAt.values()].filter((m) => m.bordado && m.empacado && m.empacado > m.bordado).map((m) => (Date.parse(m.empacado) - Date.parse(m.bordado)) / 86400000);
   const avgDays = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null;
 
   // Entregas a tiempo
@@ -104,7 +106,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           <div className="text-xs text-gris">{soon.length} vencen en 3 días o menos</div>
         </Link>
         <Stat label="Pedidos abiertos" value={open.length} hint={`${openItems.length} piezas · ${blocked.length} bloqueadas`} />
-        <Stat label="Tiempo de producción" value={avgDays === null ? "—" : `${avgDays.toFixed(1)} días`} hint="de confirmado a listo" tone="lavanda" />
+        <Stat label="Tiempo de producción" value={avgDays === null ? "—" : `${avgDays.toFixed(1)} días`} hint="de bordado a empacado" tone="lavanda" />
         <Stat label="Entregas a tiempo" value={delivered.length ? pct(onTime.length / delivered.length) : "—"} hint={`${delivered.length} pedidos con fecha`} />
       </div>
 

@@ -80,27 +80,48 @@ function Board({ orders, who }: { orders: Order[]; who: string }) {
     if (a.order.urgent !== b.order.urgent) return a.order.urgent ? -1 : 1;
     return (daysUntil(a.order.due_date) ?? 9999) - (daysUntil(b.order.due_date) ?? 9999);
   };
-  const delivered = items.filter((i) => i.stage === "entregado").length;
+  const delivered = items
+    .filter((i) => i.stage === "entregado")
+    .sort((a, b) => b.stage_changed_at.localeCompare(a.stage_changed_at));
+  const SHOW = 30;
   return (
-    <>
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
-        {cols.map((c) => {
-          const colItems = items.filter((i) => i.stage === c.key).sort(sortItems);
-          return (
-            <section key={c.key} className="w-72 shrink-0 snap-start rounded-2xl bg-black/[.03] p-2 md:w-auto">
-              <header className="mb-2 flex items-baseline justify-between px-2 pt-1">
-                <h2 className="text-sm font-semibold">{c.label}</h2>
-                <span className="text-xs text-gris">{colItems.length}</span>
-              </header>
-              <div className="space-y-2">
-                {colItems.map((i) => <ItemCard key={i.id} item={i} order={i.order} />)}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-      <p className="text-xs text-gris">{delivered} piezas ya entregadas no se muestran en el tablero.</p>
-    </>
+    <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
+      {cols.map((c) => {
+        const colItems = items.filter((i) => i.stage === c.key).sort(sortItems);
+        return (
+          <section key={c.key} className="w-72 shrink-0 snap-start rounded-2xl bg-black/[.03] p-2 md:w-auto">
+            <header className="mb-2 flex items-baseline justify-between px-2 pt-1">
+              <h2 className="text-sm font-semibold">{c.label}</h2>
+              <span className="text-xs text-gris">{colItems.length}</span>
+            </header>
+            <div className="space-y-2">
+              {colItems.map((i) => <ItemCard key={i.id} item={i} order={i.order} />)}
+            </div>
+          </section>
+        );
+      })}
+      <section className="w-72 shrink-0 snap-start rounded-2xl bg-lima-50 p-2 md:w-auto">
+        <header className="mb-2 flex items-baseline justify-between px-2 pt-1">
+          <h2 className="text-sm font-semibold">Entregado</h2>
+          <span className="text-xs text-gris">{delivered.length}</span>
+        </header>
+        <div className="flex flex-wrap gap-1.5">
+          {delivered.slice(0, SHOW).map((i) => (
+            <Link
+              key={i.id}
+              href={`/pedidos/${i.order.id}`}
+              className="max-w-full truncate rounded-full bg-white px-2.5 py-1 text-xs ring-1 ring-black/5 hover:ring-fucsia"
+              title={itemTitle(i)}
+            >
+              <span className="text-gris">#{i.order.number}</span> {i.order.customers?.name ?? "Sin cliente"}
+            </Link>
+          ))}
+        </div>
+        {delivered.length > SHOW && (
+          <Link href="?vista=lista" className="mt-2 block px-2 text-xs text-fucsia">ver todos ({delivered.length}) →</Link>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -187,7 +208,7 @@ function ListView({ orders }: { orders: Order[] }) {
 function DeliveryView({ orders }: { orders: Order[] }) {
   const ready = orders.filter((o) => {
     const s = orderStage(o);
-    return s === "empacado" || s === "listo";
+    return s === "empacado";
   });
   const byPlace = new Map<string, Order[]>();
   for (const o of ready) {

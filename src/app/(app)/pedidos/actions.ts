@@ -76,12 +76,13 @@ export async function createOrder(fd: FormData) {
       unit_cost: await costOf(supabase, i.product_id || null),
       assigned_to: i.assigned_to || null,
       notes: i.notes || null,
-      stage: (confirmed ? "confirmado" : "nuevo") as Stage,
+      stage: (confirmed ? "bordado" : "nuevo") as Stage,
     })),
   );
   if (rows.length) {
     const { error: e2 } = await supabase.from("order_items").insert(rows);
     if (e2) return fail(e2);
+    if (confirmed) await consumeForItems(supabase, rows);
   }
   revalidatePath("/pedidos");
   redirect(`/pedidos/${order.id}`);
@@ -139,6 +140,11 @@ async function consumeMaterials(supabase: Awaited<ReturnType<typeof createClient
     if (!m) continue;
     await supabase.from("materials").update({ stock: Number(m.stock) + sign * Number(r.qty) * qty }).eq("id", m.id);
   }
+}
+
+/** Piezas que entran directo a "En bordado": descuenta los insumos de su receta. */
+async function consumeForItems(supabase: Awaited<ReturnType<typeof createClient>>, items: { product_id: string | null; qty: number }[]) {
+  for (const i of items) if (i.product_id) await consumeMaterials(supabase, i.product_id, i.qty, -1);
 }
 
 async function adjustProductStock(supabase: Awaited<ReturnType<typeof createClient>>, productId: string, delta: number) {
@@ -211,10 +217,16 @@ export async function markPaid(orderId: string) {
     const { error: err } = await supabase.from("orders").update({ payment_status: "pagado", amount_paid: total }).eq("id", orderId);
     if (err) return fail(err);
   }
-  // Al pagar, las piezas nuevas pasan a confirmado
+  // Al pagar, las piezas nuevas pasan a "En bordado" (y se descuentan sus insumos)
   {
-    const { error: err } = await supabase.from("order_items").update({ stage: "confirmado" }).eq("order_id", orderId).eq("stage", "nuevo");
+    const { data: fresh, error: err } = await supabase
+      .from("order_items")
+      .update({ stage: "bordado" })
+      .eq("order_id", orderId)
+      .eq("stage", "nuevo")
+      .select("product_id, qty");
     if (err) return fail(err);
+    await consumeForItems(supabase, fresh ?? []);
   }
   revalidatePath("/pedidos", "layout");
   revalidatePath("/");
@@ -287,7 +299,7 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
       qty: i.qty,
       unit_price: i.price,
       unit_cost: await costOf(supabase, i.product_id),
-      stage: (input.paid ? "confirmado" : "nuevo") as Stage,
+      stage: (input.paid ? "bordado" : "nuevo") as Stage,
     })),
   );
   const { error: e2 } = await supabase.from("order_items").insert(rows);
@@ -295,6 +307,7 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
     await supabase.from("orders").delete().eq("id", order.id);
     return fail(e2);
   }
+  if (input.paid) await consumeForItems(supabase, rows);
   revalidatePath("/", "layout");
   return { id: order.id, number: order.number };
 }

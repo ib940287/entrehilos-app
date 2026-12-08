@@ -5,6 +5,7 @@ import { money, shortDate, todayISO } from "@/lib/format";
 import type { Expense } from "@/lib/types";
 import { BarList, Empty, PageHeader, Stat } from "@/components/ui";
 import { ExpenseForm } from "@/components/ExpenseForm";
+import { RecurringExpenses, type Recurring } from "@/components/RecurringExpenses";
 import { createExpense, deleteExpense, markReimbursed } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
 
@@ -36,6 +37,20 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
     supabase.from("team_members").select("name").eq("role", "socio").eq("active", true).order("name"),
     supabase.from("expenses").select("id, paid_by, amount").eq("reimbursed", false).neq("paid_by", "EntreHilos"),
   ]);
+  const thisMonth = todayISO().slice(0, 7);
+  const [{ data: recRaw }, { data: recLogs }] = await Promise.all([
+    supabase.from("recurring_expenses").select("*").eq("active", true).order("name"),
+    supabase.from("expenses").select("recurring_id, date, quantity, amount").not("recurring_id", "is", null).order("date", { ascending: false }).limit(500),
+  ]);
+  const recurring: Recurring[] = (recRaw ?? []).map((r) => {
+    const logs = (recLogs ?? []).filter((l) => l.recurring_id === r.id);
+    return {
+      ...r,
+      amount: Number(r.amount),
+      last: logs[0] ? { date: logs[0].date, quantity: logs[0].quantity === null ? null : Number(logs[0].quantity) } : null,
+      monthTotal: logs.filter((l) => l.date.startsWith(thisMonth)).reduce((s, l) => s + Number(l.amount), 0),
+    };
+  });
   const list = (data ?? []) as Expense[];
   const total = list.reduce((s, e) => s + Number(e.amount), 0);
   const byCat = new Map<string, number>();
@@ -69,6 +84,8 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
           />
         </div>
       </details>
+
+      <RecurringExpenses items={recurring} payers={payers} drops={drops ?? []} today={todayISO()} />
 
       {owed.size > 0 && (
         <section className="mb-6 rounded-2xl bg-lavanda-50 p-4 ring-1 ring-lavanda/20">

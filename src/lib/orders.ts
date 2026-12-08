@@ -18,7 +18,7 @@ export function orderBalance(o: Order) {
 export function orderStage(o: Order): Stage {
   const items = o.order_items ?? [];
   if (!items.length) return "nuevo";
-  const idx = Math.min(...items.map((i) => STAGES.findIndex((s) => s.key === i.stage)));
+  const idx = Math.min(...items.map((i) => Math.max(0, STAGES.findIndex((s) => s.key === i.stage))));
   return STAGES[idx].key;
 }
 export function isDone(o: Order) {

@@ -227,7 +227,7 @@ export function QuickAdd({ products, payers, drops }: { products: QProduct[]; pa
 
   return (
     <>
-      <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-30 flex flex-col items-end gap-2 md:bottom-8 md:right-8">
+      <div className="fixed bottom-[calc(7rem+env(safe-area-inset-bottom))] right-4 z-30 flex flex-col items-end gap-2 md:bottom-8 md:right-8">
         {menu && (
           <>
             <button onClick={() => { setOpen("venta"); setMenu(false); }} className="flex items-center gap-2 rounded-full bg-white py-2.5 pl-4 pr-5 font-medium shadow-lg ring-1 ring-black/5">

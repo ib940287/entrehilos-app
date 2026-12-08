@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen">
       <Nav email={String(data.claims.email ?? "")} />
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-4 md:ml-56 md:px-8 md:pb-10 md:pt-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pb-40 pt-4 md:ml-56 md:px-8 md:pb-10 md:pt-8">{children}</main>
       <QuickAdd
         products={(products ?? []).map((p) => ({ ...p, price: Number(p.price), sizes: p.sizes ?? [] }))}
         payers={["EntreHilos", ...(team ?? []).map((t) => t.name)]}

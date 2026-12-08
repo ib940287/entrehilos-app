@@ -70,11 +70,11 @@ async function Setup() {
         <ActionForm action={createPopup} success="¡Pop-up abierto! ✿" className="card grid gap-3 p-5">
           <h2 className="font-serif text-xl font-bold">Nuevo pop-up</h2>
           <div><label className="label">Nombre</label><input name="name" required placeholder="ej. Mercadito Navideño" className="input" /></div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div><label className="label">Lugar</label><input name="location" placeholder="ej. Casco Viejo" className="input" /></div>
             <div><label className="label">Fecha</label><input name="date" type="date" defaultValue={todayISO()} className="input" /></div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Drop</label>
               <select name="drop_id" className="input">
@@ -82,7 +82,7 @@ async function Setup() {
                 {drops?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             </div>
-            <div><label className="label">Efectivo inicial ($)</label><input name="cash_start" inputMode="decimal" placeholder="para dar cambio" className="input" /></div>
+            <div><label className="label">Efectivo para cambio</label><input name="cash_start" inputMode="decimal" placeholder="$0" className="input" /></div>
           </div>
           <button className="btn-primary mt-1">Abrir pop-up</button>
         </ActionForm>

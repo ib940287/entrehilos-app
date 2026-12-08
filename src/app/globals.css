@@ -69,3 +69,18 @@ body {
     @apply border-b border-black/5 px-3 py-2 align-top;
 }
 }
+
+/* Campos del mismo alto en iPhone (Safari dibuja fecha y select distinto) */
+input.input,
+select.input {
+  min-height: 2.75rem;
+}
+input[type="date"].input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  text-align: left;
+}
+input[type="date"].input::-webkit-date-and-time-value {
+  text-align: left;
+}

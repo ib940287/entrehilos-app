@@ -74,17 +74,20 @@ export function Nav({ email }: { email: string }) {
         </details>
       </header>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-black/5 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        {LINKS.filter((l) => MOBILE.includes(l.href)).map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className={`flex flex-col items-center py-2 text-[11px] ${active(path, l.href) ? "text-fucsia" : "text-gris"}`}
-          >
-            <span className="text-lg leading-none">{l.icon}</span>
-            {l.label}
-          </Link>
-        ))}
+      <nav className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-5 rounded-3xl bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(43,45,66,0.18)] ring-1 ring-black/5 backdrop-blur md:hidden">
+        {LINKS.filter((l) => MOBILE.includes(l.href)).map((l) => {
+          const on = active(path, l.href);
+          return (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={`flex flex-col items-center gap-1 rounded-2xl py-2.5 text-xs font-medium transition ${on ? "bg-fucsia-50 text-fucsia" : "text-gris active:bg-black/5"}`}
+            >
+              <span className="text-2xl leading-none">{l.icon}</span>
+              {l.label}
+            </Link>
+          );
+        })}
       </nav>
     </>
   );

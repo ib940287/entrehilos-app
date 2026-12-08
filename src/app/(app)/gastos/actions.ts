@@ -63,3 +63,59 @@ export async function markReimbursed(ids: string[]) {
   revalidatePath("/gastos");
   revalidatePath("/");
 }
+
+const UNIT_LABEL: Record<string, [string, string]> = {
+  dia: ["día", "días"], semana: ["semana", "semanas"], mes: ["mes", "meses"], vez: ["vez", "veces"],
+};
+
+export async function saveRecurring(id: string | null, fd: FormData) {
+  const supabase = await createClient();
+  const amount = num(fd.get("amount"));
+  if (!amount) return fail("Escribe el monto.");
+  const row = {
+    name: str(fd.get("name"))!,
+    amount,
+    unit: str(fd.get("unit")) ?? "dia",
+    category: str(fd.get("category")) ?? "Mano de obra",
+    paid_by: str(fd.get("paid_by")) ?? "EntreHilos",
+    drop_id: str(fd.get("drop_id")),
+  };
+  const { error } = id
+    ? await supabase.from("recurring_expenses").update(row).eq("id", id)
+    : await supabase.from("recurring_expenses").insert(row);
+  if (error) return fail(error);
+  revalidatePath("/gastos");
+}
+
+export async function archiveRecurring(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("recurring_expenses").update({ active: false }).eq("id", id);
+  if (error) return fail(error);
+  revalidatePath("/gastos");
+}
+
+/** Registra un gasto recurrente: monto × cantidad (ej. 3 días × $15 = $45). */
+export async function logRecurring(id: string, fd: FormData) {
+  const supabase = await createClient();
+  const qty = num(fd.get("qty")) ?? 1;
+  if (qty <= 0) return fail("La cantidad tiene que ser mayor a 0.");
+  const { data: r } = await supabase.from("recurring_expenses").select("*").eq("id", id).single();
+  if (!r) return fail("No se encontró el gasto recurrente.");
+  const [one, many] = UNIT_LABEL[r.unit] ?? ["vez", "veces"];
+  const detail = str(fd.get("detail"));
+  const { error } = await supabase.from("expenses").insert({
+    date: str(fd.get("date")) ?? undefined,
+    concept: `${r.name} · ${qty} ${qty === 1 ? one : many}${detail ? ` (${detail})` : ""}`,
+    category: r.category,
+    amount: Number(r.amount) * qty,
+    quantity: qty,
+    scope: r.drop_id ? "drop" : "general",
+    drop_id: r.drop_id,
+    paid_by: r.paid_by,
+    recurring_id: id,
+    reimbursed: false,
+  });
+  if (error) return fail(error);
+  revalidatePath("/gastos");
+  revalidatePath("/");
+}
