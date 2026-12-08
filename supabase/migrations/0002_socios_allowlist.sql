@@ -21,12 +21,13 @@ do $$
 declare t text;
 begin
   foreach t in array array['team_members','drops','materials','products','product_materials','customers','orders','order_items','item_stage_log','expenses','scenarios'] loop
-    execute format('drop policy if exists "socios_todo" on %I', t);
-    execute format('create policy "socios_todo" on %I for all to authenticated using (public.is_socio()) with check (public.is_socio())', t);
+    execute format('alter policy "socios_todo" on %I using (public.is_socio()) with check (public.is_socio())', t);
   end loop;
 end $$;
 
-drop policy if exists "socios_recibos" on storage.objects;
-create policy "socios_archivos" on storage.objects for all to authenticated
+alter policy "socios_recibos" on storage.objects
   using (bucket_id in ('receipts','products') and public.is_socio())
   with check (bucket_id in ('receipts','products') and public.is_socio());
+
+-- Los correos de los socios se agregan aparte (no se guardan en el repo):
+-- insert into app_users (email, name) values ('correo@ejemplo.com', 'Nombre');
