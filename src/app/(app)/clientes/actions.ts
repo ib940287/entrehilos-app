@@ -10,6 +10,7 @@ export async function saveCustomer(id: string | null, fd: FormData) {
     name: str(fd.get("name"))!,
     phone: str(fd.get("phone")),
     instagram: str(fd.get("instagram")),
+    email: str(fd.get("email")),
     address: str(fd.get("address")),
     notes: str(fd.get("notes")),
   };

@@ -1,0 +1,135 @@
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { money, shortDate } from "./format";
+
+const FUCSIA = rgb(0.925, 0.09, 0.388);
+const LIMA = rgb(0.804, 0.839, 0.161);
+const TINTA = rgb(0.169, 0.176, 0.259);
+const GRIS = rgb(0.424, 0.447, 0.525);
+const CREMA = rgb(1, 0.98, 0.969);
+const LINEA = rgb(0.9, 0.9, 0.92);
+
+export type InvoiceOrder = {
+  number: number;
+  order_date: string;
+  delivery_method: string;
+  pickup_point: string | null;
+  address: string | null;
+  payment_status: string;
+  payment_method: string | null;
+  amount_paid: number;
+  customers: { name: string; phone: string | null; email?: string | null } | null;
+  order_items: { qty: number; unit_price: number; size: string | null; design: string | null; products: { name: string } | null }[];
+};
+
+export const INVOICE_SELECT =
+  "number, order_date, delivery_method, pickup_point, address, payment_status, payment_method, amount_paid, customers(name, phone, email), order_items(qty, unit_price, size, design, products(name))";
+
+/** Las fuentes estándar del PDF solo aceptan caracteres latinos (WinAnsi): quitamos emojis y símbolos. */
+function clean(s: string) {
+  return s.replace(/[^\x20-\x7E\xA0-\xFF]/g, "").trim();
+}
+
+function text(page: PDFPage, s: string, x: number, y: number, font: PDFFont, size: number, color = TINTA) {
+  page.drawText(clean(s), { x, y, font, size, color });
+}
+function right(page: PDFPage, s: string, xRight: number, y: number, font: PDFFont, size: number, color = TINTA) {
+  const c = clean(s);
+  page.drawText(c, { x: xRight - font.widthOfTextAtSize(c, size), y, font, size, color });
+}
+function fit(s: string, font: PDFFont, size: number, max: number) {
+  let c = clean(s);
+  while (c.length > 3 && font.widthOfTextAtSize(c, size) > max) c = c.slice(0, -2);
+  return c === clean(s) ? c : `${c.trimEnd()}...`;
+}
+
+export async function buildInvoicePdf(o: InvoiceOrder): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`Pedido #${o.number} - EntreHilos`);
+  pdf.setAuthor("EntreHilos");
+  const page = pdf.addPage([595.28, 841.89]); // A4
+  const { width, height } = page.getSize();
+  const serif = await pdf.embedFont(StandardFonts.TimesRomanBold);
+  const serifIt = await pdf.embedFont(StandardFonts.TimesRomanBoldItalic);
+  const sans = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const M = 48;
+
+  page.drawRectangle({ x: 0, y: 0, width, height, color: CREMA });
+
+  // Encabezado fucsia con el wordmark
+  page.drawRectangle({ x: 0, y: height - 140, width, height: 140, color: FUCSIA });
+  page.drawCircle({ x: width - 40, y: height - 20, size: 70, color: rgb(0.95, 0.35, 0.55), opacity: 0.35 });
+  text(page, "entre", M, height - 82, serif, 44, rgb(1, 1, 1));
+  text(page, "hilos", M + serif.widthOfTextAtSize("entre", 44), height - 82, serifIt, 44, LIMA);
+  text(page, "bordado a mano en Panamá", M, height - 108, sans, 11, rgb(1, 1, 1));
+  right(page, "FACTURA", width - M, height - 70, bold, 12, rgb(1, 1, 1));
+  right(page, `Pedido #${o.number}`, width - M, height - 92, serif, 22, rgb(1, 1, 1));
+  right(page, shortDate(o.order_date), width - M, height - 110, sans, 11, rgb(1, 1, 1));
+
+  // Clienta y entrega
+  let y = height - 185;
+  text(page, "PARA", M, y, bold, 9, GRIS);
+  text(page, "ENTREGA", width / 2, y, bold, 9, GRIS);
+  y -= 18;
+  const c = o.customers;
+  text(page, c?.name ?? "Cliente", M, y, serif, 16);
+  const entrega = o.delivery_method === "delivery" ? "Envío a domicilio" : `Retiro${o.pickup_point ? ` en ${o.pickup_point}` : ""}`;
+  text(page, entrega, width / 2, y, sans, 11);
+  y -= 16;
+  if (c?.phone) text(page, c.phone, M, y, sans, 10, GRIS);
+  if (o.delivery_method === "delivery" && o.address) text(page, fit(o.address, sans, 10, width / 2 - M), width / 2, y, sans, 10, GRIS);
+  if (c?.email) text(page, c.email, M, y - 14, sans, 10, GRIS);
+
+  // Tabla de piezas
+  y -= 56;
+  const colQty = width - M - 180, colPrice = width - M - 90, colTotal = width - M;
+  page.drawRectangle({ x: M, y: y - 8, width: width - 2 * M, height: 26, color: rgb(0.992, 0.933, 0.957) });
+  text(page, "PIEZA", M + 10, y, bold, 9, FUCSIA);
+  right(page, "CANT.", colQty, y, bold, 9, FUCSIA);
+  right(page, "PRECIO", colPrice, y, bold, 9, FUCSIA);
+  right(page, "TOTAL", colTotal - 10, y, bold, 9, FUCSIA);
+  y -= 30;
+
+  let total = 0;
+  for (const i of o.order_items) {
+    const name = [i.products?.name ?? i.design ?? "Pieza", i.size].filter(Boolean).join(" - ");
+    const line = Number(i.unit_price) * i.qty;
+    total += line;
+    text(page, fit(name, sans, 11, colQty - M - 60), M + 10, y, sans, 11);
+    if (i.products?.name && i.design) text(page, fit(i.design, sans, 9, colQty - M - 60), M + 10, y - 12, sans, 9, GRIS);
+    right(page, String(i.qty), colQty, y, sans, 11);
+    right(page, money(i.unit_price), colPrice, y, sans, 11);
+    right(page, money(line), colTotal - 10, y, sans, 11);
+    y -= i.products?.name && i.design ? 36 : 26;
+    page.drawLine({ start: { x: M, y: y + 15 }, end: { x: width - M, y: y + 15 }, thickness: 0.5, color: LINEA });
+    if (y < 200) break; // una página alcanza para pedidos normales
+  }
+
+  // Totales
+  y -= 14;
+  const paid = o.payment_status === "pagado" ? total : o.payment_status === "cortesia" ? total : Number(o.amount_paid);
+  const due = Math.max(0, total - paid);
+  const labelX = width - M - 200;
+  text(page, "Total", labelX, y, sans, 11, GRIS);
+  right(page, money(total), colTotal - 10, y, serif, 20, FUCSIA);
+  y -= 22;
+  text(page, `Pagado${o.payment_method ? ` (${o.payment_method})` : ""}`, labelX, y, sans, 10, GRIS);
+  right(page, money(paid), colTotal - 10, y, sans, 11);
+  y -= 18;
+  text(page, "Saldo pendiente", labelX, y, sans, 10, GRIS);
+  right(page, money(due), colTotal - 10, y, bold, 11, due ? FUCSIA : TINTA);
+
+  if (due === 0) {
+    page.drawRectangle({ x: M, y: y - 4, width: 90, height: 24, color: LIMA });
+    text(page, "PAGADO", M + 20, y + 4, bold, 11, TINTA);
+  }
+
+  // Pie
+  page.drawLine({ start: { x: M, y: 110 }, end: { x: width - M, y: 110 }, thickness: 0.5, color: LINEA });
+  text(page, "Gracias por apoyar lo hecho a mano.", M, 86, serifIt, 14, FUCSIA);
+  text(page, "Cada pieza es única, como tú.", M, 68, sans, 10, GRIS);
+  right(page, `@${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}`, width - M, 86, bold, 10, TINTA);
+  right(page, "made in pty", width - M, 68, sans, 10, GRIS);
+
+  return pdf.save();
+}

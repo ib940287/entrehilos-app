@@ -2,7 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import nodemailer from "nodemailer";
 import { fail } from "@/lib/action";
+import { INVOICE_SELECT, buildInvoicePdf, type InvoiceOrder } from "@/lib/invoice";
 import { num, str } from "@/lib/format";
 import type { Stage } from "@/lib/constants";
 
@@ -26,7 +28,7 @@ async function ensureCustomer(supabase: Awaited<ReturnType<typeof createClient>>
   if (existing) return existing.id as string;
   const { data, error } = await supabase
     .from("customers")
-    .insert({ name, phone: str(fd.get("customer_phone")), instagram: str(fd.get("customer_instagram")), address: str(fd.get("address")) })
+    .insert({ name, phone: str(fd.get("customer_phone")), instagram: str(fd.get("customer_instagram")), email: str(fd.get("customer_email")), address: str(fd.get("address")) })
     .select("id")
     .single();
   if (error) throw new Error(`No se pudo crear la clienta: ${error.message}`);
@@ -216,4 +218,113 @@ export async function markPaid(orderId: string) {
   }
   revalidatePath("/pedidos", "layout");
   revalidatePath("/");
+}
+
+export type QuickSaleInput = {
+  name: string; email: string | null; phone: string | null;
+  delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null;
+  items: { product_id: string | null; design: string | null; size: string | null; qty: number; price: number }[];
+  paid: boolean; payment_method: string | null;
+};
+
+/** Venta rápida desde el botón ＋: crea/actualiza la clienta y el pedido en un paso. */
+export async function quickSale(input: QuickSaleInput): Promise<{ error: string } | { id: string; number: number }> {
+  const name = input.name.trim();
+  if (!name) return fail("Escribe el nombre de la clienta.");
+  const items = input.items.filter((i) => (i.product_id || i.design) && i.qty > 0);
+  if (!items.length) return fail("Agrega al menos una pieza.");
+  if (input.delivery === "delivery" && !input.address?.trim()) return fail("Escribe la dirección de envío.");
+  const supabase = await createClient();
+
+  // Buscar clienta por email, luego celular, luego nombre
+  let customerId: string | null = null;
+  for (const [col, val] of [["email", input.email], ["phone", input.phone], ["name", name]] as const) {
+    if (!val?.trim()) continue;
+    const { data } = await supabase.from("customers").select("id, email, phone, address").ilike(col, val.trim()).limit(1).maybeSingle();
+    if (data) {
+      customerId = data.id;
+      const patch: Record<string, string> = {};
+      if (!data.email && input.email) patch.email = input.email.trim();
+      if (!data.phone && input.phone) patch.phone = input.phone.trim();
+      if (input.address?.trim()) patch.address = input.address.trim();
+      if (Object.keys(patch).length) await supabase.from("customers").update(patch).eq("id", data.id);
+      break;
+    }
+  }
+  if (!customerId) {
+    const { data, error } = await supabase
+      .from("customers")
+      .insert({ name, email: input.email?.trim() || null, phone: input.phone?.trim() || null, address: input.address?.trim() || null })
+      .select("id")
+      .single();
+    if (error) return fail(error);
+    customerId = data.id;
+  }
+
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const { data: order, error } = await supabase
+    .from("orders")
+    .insert({
+      customer_id: customerId,
+      channel: "Instagram",
+      delivery_method: input.delivery,
+      pickup_point: input.delivery === "pickup" ? input.pickup_point : null,
+      address: input.delivery === "delivery" ? input.address?.trim() : null,
+      payment_status: input.paid ? "pagado" : "pendiente",
+      payment_method: input.paid ? input.payment_method : null,
+      amount_paid: input.paid ? total : 0,
+    })
+    .select("id, number")
+    .single();
+  if (error) return fail(error);
+
+  const rows = await Promise.all(
+    items.map(async (i) => ({
+      order_id: order.id,
+      product_id: i.product_id,
+      design: i.design,
+      size: i.size,
+      qty: i.qty,
+      unit_price: i.price,
+      unit_cost: await costOf(supabase, i.product_id),
+      stage: (input.paid ? "confirmado" : "nuevo") as Stage,
+    })),
+  );
+  const { error: e2 } = await supabase.from("order_items").insert(rows);
+  if (e2) {
+    await supabase.from("orders").delete().eq("id", order.id);
+    return fail(e2);
+  }
+  revalidatePath("/", "layout");
+  return { id: order.id, number: order.number };
+}
+
+/** Envía la factura en PDF al email de la clienta (Gmail con contraseña de aplicación). */
+export async function sendInvoice(orderId: string) {
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!user || !pass) return fail("Falta configurar el correo de envío (GMAIL_USER y GMAIL_APP_PASSWORD en Vercel).");
+  const supabase = await createClient();
+  const { data } = await supabase.from("orders").select(INVOICE_SELECT).eq("id", orderId).maybeSingle();
+  if (!data) return fail("No se encontró el pedido.");
+  const o = data as unknown as InvoiceOrder;
+  const to = o.customers?.email;
+  if (!to) return fail("La clienta no tiene email. Agrégalo en su ficha.");
+
+  const pdf = await buildInvoicePdf(o);
+  const first = o.customers?.name.split(" ")[0] ?? "";
+  try {
+    const transport = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
+    await transport.sendMail({
+      from: `EntreHilos <${user}>`,
+      to,
+      subject: `Pedido #${o.number}`,
+      text: `Hola ${first}!\n\nGracias por tu compra en EntreHilos. Te adjuntamos la factura de tu pedido #${o.number}.\n\nCualquier cosa nos escribes por Instagram @${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}.\n\nCon cariño,\nEntreHilos · bordado a mano en Panamá`,
+      attachments: [{ filename: `EntreHilos-Pedido-${o.number}.pdf`, content: Buffer.from(pdf), contentType: "application/pdf" }],
+    });
+  } catch (e) {
+    return fail(`No se pudo enviar el correo: ${e instanceof Error ? e.message : "error desconocido"}`);
+  }
+  await supabase.from("orders").update({ invoice_sent_at: new Date().toISOString() }).eq("id", orderId);
+  revalidatePath(`/pedidos/${orderId}`);
 }

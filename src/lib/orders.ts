@@ -2,7 +2,7 @@ import { STAGES, type Stage } from "./constants";
 import type { Order, OrderItem } from "./types";
 
 export const ORDER_SELECT =
-  "*, customers(id,name,phone), drops(name), order_items(*, products(name), team_members(name))";
+  "*, customers(id,name,phone,email,address), drops(name), order_items(*, products(name), team_members(name))";
 
 export function orderTotal(o: Order) {
   return (o.order_items ?? []).reduce((s, i) => s + Number(i.unit_price) * i.qty, 0);

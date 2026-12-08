@@ -7,7 +7,7 @@ import { dueLabel, money, priorityOf, shortDate } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { OrderFields } from "@/components/OrderFields";
 import { PaymentChip, PriorityChip } from "@/components/ui";
-import { addItem, deleteItem, deleteOrder, markPaid, updateItem, updateOrder } from "../actions";
+import { addItem, deleteItem, deleteOrder, markPaid, sendInvoice, updateItem, updateOrder } from "../actions";
 import { ActionForm } from "@/components/ActionForm";
 
 export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">) {
@@ -49,9 +49,28 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
         <div className="card p-4"><div className="label">Por cobrar</div><div className={`text-xl font-bold ${orderBalance(o) ? "text-red-600" : ""}`}>{money(orderBalance(o))}</div></div>
         <div className="card p-4"><div className="label">Ganancia estimada</div><div className="text-xl font-bold">{cost ? money(total - cost) : "—"}</div><div className="text-xs text-gris">{cost ? `costo ${money(cost)}` : "sin receta de costo"}</div></div>
       </div>
-      {o.payment_status !== "pagado" && o.payment_status !== "cortesia" && (
-        <ActionForm action={markPaid.bind(null, o.id)} success="Pedido marcado como pagado"><button className="btn-secondary">✓ Marcar pagado completo</button></ActionForm>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {o.payment_status !== "pagado" && o.payment_status !== "cortesia" && (
+          <ActionForm action={markPaid.bind(null, o.id)} success="Pedido marcado como pagado"><button className="btn-secondary">✓ Marcar pagado completo</button></ActionForm>
+        )}
+        <a href={`/pedidos/${o.id}/factura`} target="_blank" rel="noreferrer" className="btn-secondary">Ver factura PDF</a>
+        <ActionForm
+          action={sendInvoice.bind(null, o.id)}
+          success={`Factura enviada a ${o.customers?.email ?? "la clienta"}`}
+          confirm={o.customers?.email ? `¿Enviar la factura a ${o.customers.email}?` : undefined}
+        >
+          <button className="btn-primary" disabled={!o.customers?.email} title={o.customers?.email ? undefined : "La clienta no tiene email"}>
+            Enviar factura
+          </button>
+        </ActionForm>
+        <span className="text-xs text-gris">
+          {!o.customers?.email
+            ? "Agrega el email de la clienta para poder enviarla."
+            : o.invoice_sent_at
+              ? `Enviada el ${shortDate(o.invoice_sent_at.slice(0, 10))}`
+              : null}
+        </span>
+      </div>
 
       <section className="card p-5">
         <h2 className="h2 mb-4">Piezas</h2>
