@@ -1,0 +1,96 @@
+import Link from "next/link";
+import { PRIORITY_STYLE, type Priority } from "@/lib/format";
+
+export function PageHeader({
+  title, subtitle, action,
+}: { title: string; subtitle?: string; action?: React.ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="h1">{title}</h1>
+        {subtitle && <p className="mt-1 font-hand text-lavanda">{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function PriorityChip({ p, text }: { p: Priority; text?: string }) {
+  const s = PRIORITY_STYLE[p];
+  return (
+    <span className={`chip ${s.chip}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
+      {text ?? s.label}
+    </span>
+  );
+}
+
+export function Stat({ label, value, hint, tone = "default" }: {
+  label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "default" | "fucsia" | "lima" | "lavanda";
+}) {
+  const tones = {
+    default: "bg-white",
+    fucsia: "bg-fucsia text-white",
+    lima: "bg-lima-50",
+    lavanda: "bg-lavanda-50",
+  };
+  return (
+    <div className={`rounded-2xl p-4 ring-1 ring-black/5 ${tones[tone]}`}>
+      <div className={`text-xs font-medium uppercase tracking-wide ${tone === "fucsia" ? "text-white/80" : "text-gris"}`}>{label}</div>
+      <div className="mt-1 text-2xl font-bold tabular-nums">{value}</div>
+      {hint && <div className={`mt-1 text-xs ${tone === "fucsia" ? "text-white/80" : "text-gris"}`}>{hint}</div>}
+    </div>
+  );
+}
+
+export function Tabs({ tabs, current }: { tabs: { key: string; label: string; href: string }[]; current: string }) {
+  return (
+    <div className="mb-4 inline-flex rounded-full bg-white p-1 ring-1 ring-black/5">
+      {tabs.map((t) => (
+        <Link
+          key={t.key}
+          href={t.href}
+          className={`rounded-full px-4 py-1.5 text-sm ${t.key === current ? "bg-fucsia text-white" : "text-gris hover:text-tinta"}`}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="rounded-2xl border border-dashed border-black/10 p-8 text-center text-sm text-gris">{children}</div>;
+}
+
+export function PaymentChip({ status }: { status: string }) {
+  const map: Record<string, string> = {
+    pendiente: "bg-red-50 text-red-700 ring-red-200",
+    abono: "bg-amber-50 text-amber-800 ring-amber-200",
+    pagado: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    cortesia: "bg-lavanda-50 text-lavanda ring-lavanda/20",
+  };
+  const label: Record<string, string> = { pendiente: "Sin pagar", abono: "Abono", pagado: "Pagado", cortesia: "Cortesía" };
+  return <span className={`chip ${map[status] ?? ""}`}>{label[status] ?? status}</span>;
+}
+
+/** Barra horizontal simple (para rankings en el dashboard). */
+export function BarList({ rows, format }: { rows: { label: string; value: number; sub?: string }[]; format: (n: number) => string }) {
+  const max = Math.max(1, ...rows.map((r) => Math.abs(r.value)));
+  if (!rows.length) return <p className="text-sm text-gris">Sin datos todavía.</p>;
+  return (
+    <ul className="space-y-2">
+      {rows.map((r) => (
+        <li key={r.label}>
+          <div className="mb-0.5 flex justify-between gap-2 text-sm">
+            <span className="truncate">{r.label}</span>
+            <span className="tabular-nums text-gris">{format(r.value)}{r.sub ? ` · ${r.sub}` : ""}</span>
+          </div>
+          <div className="h-2 rounded-full bg-black/5">
+            <div className="h-2 rounded-full bg-fucsia" style={{ width: `${(Math.abs(r.value) / max) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

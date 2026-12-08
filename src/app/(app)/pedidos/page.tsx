@@ -1,0 +1,222 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { STAGES, nextStage, prevStage, stageLabel } from "@/lib/constants";
+import { ORDER_SELECT, itemTitle, orderBalance, orderStage, orderTotal, isDone } from "@/lib/orders";
+import { daysUntil, dueLabel, money, priorityOf } from "@/lib/format";
+import type { Order, OrderItem } from "@/lib/types";
+import { Empty, PageHeader, PaymentChip, PriorityChip, Tabs } from "@/components/ui";
+import { setItemStage } from "./actions";
+
+export default async function PedidosPage({ searchParams }: PageProps<"/pedidos">) {
+  const sp = await searchParams;
+  const view = (sp.vista as string) ?? "tablero";
+  const dropFilter = (sp.drop as string) ?? "";
+  const who = (sp.quien as string) ?? "";
+  const supabase = await createClient();
+
+  let q = supabase.from("orders").select(ORDER_SELECT).order("due_date", { ascending: true, nullsFirst: false });
+  if (dropFilter) q = q.eq("drop_id", dropFilter);
+  const [{ data: ordersRaw }, { data: drops }, { data: team }] = await Promise.all([
+    q,
+    supabase.from("drops").select("id,name").order("created_at", { ascending: false }),
+    supabase.from("team_members").select("id,name").eq("active", true).order("name"),
+  ]);
+  const orders = (ordersRaw ?? []) as Order[];
+  const qs = (o: Record<string, string>) =>
+    "?" + new URLSearchParams({ vista: view, ...(dropFilter && { drop: dropFilter }), ...(who && { quien: who }), ...o }).toString();
+
+  return (
+    <div>
+      <PageHeader
+        title="Pedidos"
+        subtitle="qué hay que hacer, para cuándo y quién lo hace"
+        action={<Link href="/pedidos/nuevo" className="btn-primary">+ Nuevo pedido</Link>}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs
+          current={view}
+          tabs={[
+            { key: "tablero", label: "Tablero", href: qs({ vista: "tablero" }) },
+            { key: "lista", label: "Por fecha", href: qs({ vista: "lista" }) },
+            { key: "entregas", label: "Entregas", href: qs({ vista: "entregas" }) },
+          ]}
+        />
+        <form className="mb-4 flex flex-wrap gap-2">
+          <input type="hidden" name="vista" value={view} />
+          <select name="drop" defaultValue={dropFilter} className="input w-auto">
+            <option value="">Todos los drops</option>
+            {drops?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+          {view === "tablero" && (
+            <select name="quien" defaultValue={who} className="input w-auto">
+              <option value="">Todo el equipo</option>
+              {team?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          )}
+          <button className="btn-secondary">Filtrar</button>
+        </form>
+      </div>
+
+      {orders.length === 0 ? (
+        <Empty>Todavía no hay pedidos. <Link className="text-fucsia underline" href="/pedidos/nuevo">Crea el primero</Link>.</Empty>
+      ) : view === "lista" ? (
+        <ListView orders={orders} />
+      ) : view === "entregas" ? (
+        <DeliveryView orders={orders} />
+      ) : (
+        <Board orders={orders} who={who} />
+      )}
+    </div>
+  );
+}
+
+function Board({ orders, who }: { orders: Order[]; who: string }) {
+  const items = orders.flatMap((o) =>
+    (o.order_items ?? []).filter((i) => !who || i.assigned_to === who).map((i) => ({ ...i, order: o })),
+  );
+  const cols = STAGES.filter((s) => s.key !== "entregado");
+  const sortItems = (a: (typeof items)[number], b: (typeof items)[number]) => {
+    if (a.order.urgent !== b.order.urgent) return a.order.urgent ? -1 : 1;
+    return (daysUntil(a.order.due_date) ?? 9999) - (daysUntil(b.order.due_date) ?? 9999);
+  };
+  const delivered = items.filter((i) => i.stage === "entregado").length;
+  return (
+    <>
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
+        {cols.map((c) => {
+          const colItems = items.filter((i) => i.stage === c.key).sort(sortItems);
+          return (
+            <section key={c.key} className="w-72 shrink-0 snap-start rounded-2xl bg-black/[.03] p-2 md:w-auto">
+              <header className="mb-2 flex items-baseline justify-between px-2 pt-1">
+                <h2 className="text-sm font-semibold">{c.label}</h2>
+                <span className="text-xs text-gris">{colItems.length}</span>
+              </header>
+              <div className="space-y-2">
+                {colItems.map((i) => <ItemCard key={i.id} item={i} order={i.order} />)}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <p className="text-xs text-gris">{delivered} piezas ya entregadas no se muestran en el tablero.</p>
+    </>
+  );
+}
+
+function ItemCard({ item, order }: { item: OrderItem; order: Order }) {
+  const p = priorityOf(order.due_date, order.urgent);
+  const next = nextStage(item.stage);
+  const prev = prevStage(item.stage);
+  return (
+    <article className={`card p-3 ${item.blocked ? "ring-2 ring-red-300" : ""}`}>
+      <Link href={`/pedidos/${order.id}`} className="block">
+        <div className="flex items-start justify-between gap-2">
+          <div className="font-medium leading-tight">{order.customers?.name ?? "Sin cliente"}</div>
+          <span className="text-xs text-gris">#{order.number}</span>
+        </div>
+        <div className="mt-0.5 text-sm text-gris">{itemTitle(item)}{item.qty > 1 ? ` ×${item.qty}` : ""}</div>
+        <div className="mt-2 flex flex-wrap gap-1">
+          <PriorityChip p={p} text={dueLabel(order.due_date)} />
+          {order.urgent && <span className="chip bg-fucsia text-white ring-fucsia">Urgente</span>}
+          {order.payment_status === "pendiente" && <PaymentChip status="pendiente" />}
+        </div>
+        {item.blocked && <div className="mt-2 text-xs text-red-600">⚠ {item.blocked_reason || "Bloqueado"}</div>}
+        {item.team_members?.name && <div className="mt-2 font-hand text-sm text-lavanda">{item.team_members.name}</div>}
+      </Link>
+      <div className="mt-2 flex justify-between">
+        {prev ? (
+          <form action={setItemStage.bind(null, item.id, prev)}>
+            <button className="btn-ghost btn-sm" title={`Regresar a ${stageLabel(prev)}`}>←</button>
+          </form>
+        ) : <span />}
+        {next && (
+          <form action={setItemStage.bind(null, item.id, next)}>
+            <button className="btn-secondary btn-sm">{stageLabel(next)} →</button>
+          </form>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function ListView({ orders }: { orders: Order[] }) {
+  const open = orders.filter((o) => !isDone(o));
+  const groups = [
+    { key: "atrasado", label: "Atrasados", list: open.filter((o) => (daysUntil(o.due_date) ?? 1) < 0) },
+    { key: "semana", label: "Esta semana", list: open.filter((o) => { const d = daysUntil(o.due_date); return d !== null && d >= 0 && d <= 7; }) },
+    { key: "luego", label: "Más adelante", list: open.filter((o) => (daysUntil(o.due_date) ?? -1) > 7) },
+    { key: "sin", label: "Sin fecha de entrega", list: open.filter((o) => o.due_date === null) },
+    { key: "hecho", label: "Entregados", list: orders.filter(isDone) },
+  ];
+  return (
+    <div className="space-y-6">
+      {groups.filter((g) => g.list.length).map((g) => (
+        <section key={g.key}>
+          <h2 className="h2 mb-2">{g.label} <span className="text-base font-normal text-gris">({g.list.length})</span></h2>
+          <div className="card overflow-x-auto">
+            <table className="table">
+              <thead>
+                <tr><th>#</th><th>Cliente</th><th>Piezas</th><th>Entrega</th><th>Etapa</th><th>Pago</th><th className="text-right">Total</th><th className="text-right">Por cobrar</th></tr>
+              </thead>
+              <tbody>
+                {g.list.map((o) => {
+                  const done = isDone(o);
+                  return (
+                    <tr key={o.id} className="hover:bg-fucsia-50/40">
+                      <td><Link className="text-fucsia" href={`/pedidos/${o.id}`}>#{o.number}</Link></td>
+                      <td><Link href={`/pedidos/${o.id}`}>{o.customers?.name ?? "—"}</Link>{o.urgent && <span className="ml-1 text-fucsia">●</span>}</td>
+                      <td className="text-gris">{(o.order_items ?? []).map((i) => itemTitle(i)).join(", ")}</td>
+                      <td><PriorityChip p={priorityOf(o.due_date, o.urgent, done)} text={done ? "Entregado" : dueLabel(o.due_date)} /></td>
+                      <td>{stageLabel(orderStage(o))}</td>
+                      <td><PaymentChip status={o.payment_status} /></td>
+                      <td className="text-right tabular-nums">{money(orderTotal(o))}</td>
+                      <td className="text-right tabular-nums">{orderBalance(o) ? money(orderBalance(o)) : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function DeliveryView({ orders }: { orders: Order[] }) {
+  const ready = orders.filter((o) => {
+    const s = orderStage(o);
+    return s === "empacado" || s === "listo";
+  });
+  const byPlace = new Map<string, Order[]>();
+  for (const o of ready) {
+    const k = o.delivery_method === "delivery" ? "Delivery a domicilio" : `Pickup · ${o.pickup_point ?? "sin punto"}`;
+    byPlace.set(k, [...(byPlace.get(k) ?? []), o]);
+  }
+  if (!ready.length) return <Empty>No hay pedidos listos o empacados para entregar.</Empty>;
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {[...byPlace.entries()].map(([place, list]) => (
+        <section key={place} className="card p-4">
+          <h2 className="h2 mb-3">{place}</h2>
+          <ul className="divide-y divide-black/5">
+            {list.map((o) => (
+              <li key={o.id} className="py-2">
+                <Link href={`/pedidos/${o.id}`} className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-medium">{o.customers?.name} <span className="text-xs text-gris">#{o.number}</span></div>
+                    <div className="text-xs text-gris">{o.delivery_method === "delivery" ? o.address : `${(o.order_items ?? []).length} piezas`} · {stageLabel(orderStage(o))}</div>
+                  </div>
+                  <div className="text-right">
+                    <PaymentChip status={o.payment_status} />
+                    {orderBalance(o) > 0 && <div className="mt-1 text-xs text-red-600">Cobrar {money(orderBalance(o))}</div>}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

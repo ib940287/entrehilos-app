@@ -1,0 +1,68 @@
+export const STAGES = [
+  { key: "nuevo", label: "Nuevo", hint: "Por confirmar" },
+  { key: "confirmado", label: "Confirmado", hint: "Con abono o pago" },
+  { key: "bordado", label: "En bordado", hint: "En producción" },
+  { key: "listo", label: "Listo", hint: "Control de calidad" },
+  { key: "empacado", label: "Empacado", hint: "Listo para entregar" },
+  { key: "entregado", label: "Entregado", hint: "" },
+] as const;
+export type Stage = (typeof STAGES)[number]["key"];
+
+export const stageLabel = (s: string) => STAGES.find((x) => x.key === s)?.label ?? s;
+export const nextStage = (s: Stage): Stage | null => {
+  const i = STAGES.findIndex((x) => x.key === s);
+  return i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1].key : null;
+};
+export const prevStage = (s: Stage): Stage | null => {
+  const i = STAGES.findIndex((x) => x.key === s);
+  return i > 0 ? STAGES[i - 1].key : null;
+};
+
+export const PAYMENT_STATUS = [
+  { key: "pendiente", label: "Pendiente" },
+  { key: "abono", label: "Abono" },
+  { key: "pagado", label: "Pagado" },
+  { key: "cortesia", label: "Cortesía / canje" },
+] as const;
+
+export const PAYMENT_METHODS = ["Yappy", "Transferencia", "Efectivo", "Cuanto (tarjeta)", "Otro"];
+export const CHANNELS = ["Instagram", "WhatsApp", "Cuanto App", "Referido", "Evento / feria", "Otro"];
+export const PICKUP_POINTS = ["El Cangrejo", "Tumba Muerto", "Ibu"];
+
+export const PRODUCT_KINDS = [
+  { key: "tshirt", label: "T-shirt" },
+  { key: "tank", label: "Tank top" },
+  { key: "camisa", label: "Camisa" },
+  { key: "tote", label: "Tote" },
+  { key: "cartera", label: "Cartera" },
+  { key: "otro", label: "Otro" },
+];
+export const kindLabel = (k: string) => PRODUCT_KINDS.find((x) => x.key === k)?.label ?? k;
+
+export const SIZES = [
+  "regular fit", "oversize fit", "kids", "propio",
+  "tank top (S)", "tank top (M)", "tank top (L)",
+  "S", "M", "L", "XL", "única",
+];
+
+export const EXPENSE_CATEGORIES = [
+  "Materia prima (blanks)",
+  "Insumos de bordado",
+  "Empaque",
+  "Mano de obra",
+  "Delivery / envíos",
+  "Marketing",
+  "Herramientas",
+  "Comisiones / bancos",
+  "Otros",
+];
+
+export const MATERIAL_CATEGORIES = ["Materia prima (blanks)", "Insumos de bordado", "Empaque", "Otros"];
+
+export const EXPENSE_SCOPES = [
+  { key: "drop", label: "Drop" },
+  { key: "producto", label: "Producto" },
+  { key: "insumo", label: "Insumo" },
+  { key: "pedido", label: "Pedido" },
+  { key: "general", label: "General" },
+] as const;

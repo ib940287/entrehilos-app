@@ -1,0 +1,128 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { ORDER_SELECT, itemTitle, orderBalance, orderCost, orderStage, orderTotal, isDone } from "@/lib/orders";
+import { STAGES, SIZES, stageLabel } from "@/lib/constants";
+import { dueLabel, money, priorityOf, shortDate } from "@/lib/format";
+import type { Order } from "@/lib/types";
+import { OrderFields } from "@/components/OrderFields";
+import { PaymentChip, PriorityChip } from "@/components/ui";
+import { addItem, deleteItem, deleteOrder, markPaid, updateItem, updateOrder } from "../actions";
+
+export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const [{ data }, { data: customers }, { data: drops }, { data: products }, { data: team }] = await Promise.all([
+    supabase.from("orders").select(ORDER_SELECT).eq("id", id).maybeSingle(),
+    supabase.from("customers").select("id,name").order("name"),
+    supabase.from("drops").select("id,name").order("created_at", { ascending: false }),
+    supabase.from("products").select("id,name,price").eq("active", true).order("name"),
+    supabase.from("team_members").select("id,name").eq("active", true).order("name"),
+  ]);
+  if (!data) notFound();
+  const o = data as Order;
+  const total = orderTotal(o);
+  const cost = orderCost(o);
+  const done = isDone(o);
+  const items = [...(o.order_items ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link href="/pedidos" className="text-sm text-gris">← Pedidos</Link>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h1 className="h1">#{o.number} · {o.customers?.name ?? "Sin cliente"}</h1>
+          <PriorityChip p={priorityOf(o.due_date, o.urgent, done)} text={done ? "Entregado" : dueLabel(o.due_date)} />
+          <PaymentChip status={o.payment_status} />
+          {o.urgent && <span className="chip bg-fucsia text-white ring-fucsia">Urgente</span>}
+        </div>
+        <p className="mt-1 text-sm text-gris">
+          Pedido el {shortDate(o.order_date)} · {o.channel ?? "—"} · {o.drops?.name ?? "Custom"} · Etapa: {stageLabel(orderStage(o))}
+          {o.customers && <> · <Link className="underline" href={`/clientes/${o.customers.id}`}>ver cliente</Link></>}
+        </p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-4">
+        <div className="card p-4"><div className="label">Total</div><div className="text-xl font-bold">{money(total)}</div></div>
+        <div className="card p-4"><div className="label">Cobrado</div><div className="text-xl font-bold">{money(o.payment_status === "pagado" ? total : o.amount_paid)}</div></div>
+        <div className="card p-4"><div className="label">Por cobrar</div><div className={`text-xl font-bold ${orderBalance(o) ? "text-red-600" : ""}`}>{money(orderBalance(o))}</div></div>
+        <div className="card p-4"><div className="label">Ganancia estimada</div><div className="text-xl font-bold">{cost ? money(total - cost) : "—"}</div><div className="text-xs text-gris">{cost ? `costo ${money(cost)}` : "sin receta de costo"}</div></div>
+      </div>
+      {o.payment_status !== "pagado" && o.payment_status !== "cortesia" && (
+        <form action={markPaid.bind(null, o.id)}><button className="btn-secondary">✓ Marcar pagado completo</button></form>
+      )}
+
+      <section className="card p-5">
+        <h2 className="h2 mb-4">Piezas</h2>
+        <div className="space-y-3">
+          {items.map((i) => (
+            <form key={i.id} action={updateItem.bind(null, i.id)} className={`grid grid-cols-2 gap-2 rounded-xl p-3 md:grid-cols-12 ${i.blocked ? "bg-red-50" : "bg-black/[.03]"}`}>
+              <div className="col-span-2 md:col-span-12 flex items-center justify-between">
+                <strong>{itemTitle(i)}</strong>
+                <span className="text-xs text-gris">costo {i.unit_cost != null ? money(i.unit_cost) : "—"}</span>
+              </div>
+              <div className="md:col-span-2">
+                <label className="label">Etapa</label>
+                <select name="stage" defaultValue={i.stage} className="input">
+                  {STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+                </select>
+              </div>
+              <div className="md:col-span-3"><label className="label">Diseño / detalle</label><input name="design" defaultValue={i.design ?? ""} className="input" /></div>
+              <div className="md:col-span-2"><label className="label">Talla</label><input name="size" list="sizes" defaultValue={i.size ?? ""} className="input" /></div>
+              <div className="md:col-span-1"><label className="label">Cant.</label><input name="qty" type="number" min={1} defaultValue={i.qty} className="input" /></div>
+              <div className="md:col-span-1"><label className="label">Precio</label><input name="unit_price" inputMode="decimal" defaultValue={i.unit_price} className="input" /></div>
+              <div className="md:col-span-3">
+                <label className="label">Asignada a</label>
+                <select name="assigned_to" defaultValue={i.assigned_to ?? ""} className="input">
+                  <option value="">—</option>
+                  {team?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </div>
+              <label className="col-span-2 flex items-center gap-2 text-sm md:col-span-3">
+                <input type="checkbox" name="blocked" defaultChecked={i.blocked} className="h-4 w-4 accent-red-600" /> Bloqueada
+              </label>
+              <div className="col-span-2 md:col-span-9"><input name="blocked_reason" defaultValue={i.blocked_reason ?? ""} placeholder="Motivo (falta material, esperando diseño...)" className="input" /></div>
+              <div className="col-span-2 md:col-span-12"><input name="notes" defaultValue={i.notes ?? ""} placeholder="Notas de la pieza" className="input" /></div>
+              <div className="col-span-2 flex justify-between md:col-span-12">
+                <button formAction={deleteItem.bind(null, i.id, o.id)} className="btn-ghost btn-sm text-red-600">Eliminar pieza</button>
+                <button className="btn-secondary btn-sm">Guardar pieza</button>
+              </div>
+            </form>
+          ))}
+        </div>
+        <datalist id="sizes">{SIZES.map((s) => <option key={s} value={s} />)}</datalist>
+
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm text-fucsia">+ Agregar pieza</summary>
+          <form action={addItem.bind(null, o.id)} className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-6">
+            <select name="product_id" className="input col-span-2">
+              <option value="">Producto…</option>
+              {products?.map((p) => <option key={p.id} value={p.id}>{p.name} · {money(p.price)}</option>)}
+            </select>
+            <input name="design" placeholder="Diseño" className="input" />
+            <input name="size" list="sizes" placeholder="Talla" className="input" />
+            <input name="qty" type="number" min={1} defaultValue={1} className="input" />
+            <input name="unit_price" inputMode="decimal" placeholder="Precio" className="input" />
+            <select name="assigned_to" className="input col-span-2">
+              <option value="">Asignar a…</option>
+              {team?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+            <button className="btn-primary col-span-2 md:col-span-1">Agregar</button>
+          </form>
+        </details>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="h2 mb-4">Datos del pedido</h2>
+        <form action={updateOrder.bind(null, o.id)} className="space-y-4">
+          <OrderFields order={o} customers={customers ?? []} drops={drops ?? []} />
+          <button className="btn-primary">Guardar cambios</button>
+        </form>
+      </section>
+
+      <form action={deleteOrder.bind(null, o.id)} className="text-right">
+        <button className="btn-ghost btn-sm text-red-600">Eliminar pedido</button>
+      </form>
+    </div>
+  );
+}

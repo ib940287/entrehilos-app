@@ -1,0 +1,194 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { num, str } from "@/lib/format";
+import type { Stage } from "@/lib/constants";
+
+type ItemInput = {
+  product_id: string | null; design: string | null; size: string | null; qty: number;
+  unit_price: number; assigned_to: string | null; notes: string | null;
+};
+
+async function costOf(supabase: Awaited<ReturnType<typeof createClient>>, productId: string | null) {
+  if (!productId) return null;
+  const { data } = await supabase.from("product_costs").select("unit_cost").eq("product_id", productId).single();
+  return data ? Number(data.unit_cost) : null;
+}
+
+async function ensureCustomer(supabase: Awaited<ReturnType<typeof createClient>>, fd: FormData) {
+  const id = str(fd.get("customer_id"));
+  if (id) return id;
+  const name = str(fd.get("customer_name"));
+  if (!name) return null;
+  const { data: existing } = await supabase.from("customers").select("id").ilike("name", name).maybeSingle();
+  if (existing) return existing.id as string;
+  const { data, error } = await supabase
+    .from("customers")
+    .insert({ name, phone: str(fd.get("customer_phone")), instagram: str(fd.get("customer_instagram")), address: str(fd.get("address")) })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+function orderFields(fd: FormData) {
+  return {
+    drop_id: str(fd.get("drop_id")),
+    channel: str(fd.get("channel")),
+    order_date: str(fd.get("order_date")) ?? undefined,
+    due_date: str(fd.get("due_date")),
+    delivery_method: (str(fd.get("delivery_method")) ?? "pickup") as "pickup" | "delivery",
+    pickup_point: str(fd.get("pickup_point")),
+    address: str(fd.get("address")),
+    payment_status: str(fd.get("payment_status")) ?? "pendiente",
+    payment_method: str(fd.get("payment_method")),
+    amount_paid: num(fd.get("amount_paid")) ?? 0,
+    urgent: fd.get("urgent") === "on",
+    notes: str(fd.get("notes")),
+  };
+}
+
+export async function createOrder(fd: FormData) {
+  const supabase = await createClient();
+  const customer_id = await ensureCustomer(supabase, fd);
+  const items: ItemInput[] = JSON.parse(String(fd.get("items") || "[]"));
+  const fields = orderFields(fd);
+  const { data: order, error } = await supabase
+    .from("orders")
+    .insert({ ...fields, customer_id })
+    .select("id")
+    .single();
+  if (error) throw error;
+
+  const confirmed = fields.payment_status !== "pendiente";
+  const rows = await Promise.all(
+    items.filter((i) => i.product_id || i.design).map(async (i) => ({
+      order_id: order.id,
+      product_id: i.product_id || null,
+      design: i.design || null,
+      size: i.size || null,
+      qty: Number(i.qty) || 1,
+      unit_price: Number(i.unit_price) || 0,
+      unit_cost: await costOf(supabase, i.product_id || null),
+      assigned_to: i.assigned_to || null,
+      notes: i.notes || null,
+      stage: (confirmed ? "confirmado" : "nuevo") as Stage,
+    })),
+  );
+  if (rows.length) {
+    const { error: e2 } = await supabase.from("order_items").insert(rows);
+    if (e2) throw e2;
+  }
+  revalidatePath("/pedidos");
+  redirect(`/pedidos/${order.id}`);
+}
+
+export async function updateOrder(id: string, fd: FormData) {
+  const supabase = await createClient();
+  const customer_id = await ensureCustomer(supabase, fd);
+  const { error } = await supabase.from("orders").update({ ...orderFields(fd), customer_id }).eq("id", id);
+  if (error) throw error;
+  revalidatePath(`/pedidos/${id}`);
+  revalidatePath("/pedidos");
+}
+
+export async function deleteOrder(id: string) {
+  const supabase = await createClient();
+  await supabase.from("orders").delete().eq("id", id);
+  revalidatePath("/pedidos");
+  redirect("/pedidos");
+}
+
+export async function setItemStage(itemId: string, stage: Stage) {
+  const supabase = await createClient();
+  const { data: item } = await supabase.from("order_items").select("stage, product_id, qty").eq("id", itemId).single();
+  await supabase.from("order_items").update({ stage }).eq("id", itemId);
+  // Inventario: cuando una pieza entra a bordado se descuentan los insumos de su receta (una sola vez).
+  if (item && item.product_id && stage === "bordado" && ["nuevo", "confirmado"].includes(item.stage)) {
+    await consumeMaterials(supabase, item.product_id, item.qty, -1);
+  } else if (item && item.product_id && ["nuevo", "confirmado"].includes(stage) && !["nuevo", "confirmado"].includes(item.stage)) {
+    await consumeMaterials(supabase, item.product_id, item.qty, +1);
+  }
+  // Productos con stock (ya hechos): baja al entregar
+  if (item && item.product_id && stage === "entregado" && item.stage !== "entregado") {
+    await adjustProductStock(supabase, item.product_id, -item.qty);
+  } else if (item && item.product_id && item.stage === "entregado" && stage !== "entregado") {
+    await adjustProductStock(supabase, item.product_id, item.qty);
+  }
+  revalidatePath("/pedidos", "layout");
+  revalidatePath("/");
+}
+
+async function consumeMaterials(supabase: Awaited<ReturnType<typeof createClient>>, productId: string, qty: number, sign: 1 | -1) {
+  const { data: recipe } = await supabase
+    .from("product_materials")
+    .select("qty, materials(id, stock)")
+    .eq("product_id", productId);
+  for (const r of recipe ?? []) {
+    const m = r.materials as unknown as { id: string; stock: number } | null;
+    if (!m) continue;
+    await supabase.from("materials").update({ stock: Number(m.stock) + sign * Number(r.qty) * qty }).eq("id", m.id);
+  }
+}
+
+async function adjustProductStock(supabase: Awaited<ReturnType<typeof createClient>>, productId: string, delta: number) {
+  const { data: p } = await supabase.from("products").select("stock").eq("id", productId).single();
+  if (p && p.stock !== null) {
+    await supabase.from("products").update({ stock: Math.max(0, p.stock + delta) }).eq("id", productId);
+  }
+}
+
+export async function updateItem(itemId: string, fd: FormData) {
+  const supabase = await createClient();
+  const stage = str(fd.get("stage")) as Stage | null;
+  const { data: current } = await supabase.from("order_items").select("stage").eq("id", itemId).single();
+  await supabase
+    .from("order_items")
+    .update({
+      design: str(fd.get("design")),
+      size: str(fd.get("size")),
+      qty: num(fd.get("qty")) ?? 1,
+      unit_price: num(fd.get("unit_price")) ?? 0,
+      assigned_to: str(fd.get("assigned_to")),
+      blocked: fd.get("blocked") === "on",
+      blocked_reason: str(fd.get("blocked_reason")),
+      notes: str(fd.get("notes")),
+    })
+    .eq("id", itemId);
+  if (stage && current && stage !== current.stage) await setItemStage(itemId, stage);
+  revalidatePath("/pedidos", "layout");
+}
+
+export async function addItem(orderId: string, fd: FormData) {
+  const supabase = await createClient();
+  const product_id = str(fd.get("product_id"));
+  await supabase.from("order_items").insert({
+    order_id: orderId,
+    product_id,
+    design: str(fd.get("design")),
+    size: str(fd.get("size")),
+    qty: num(fd.get("qty")) ?? 1,
+    unit_price: num(fd.get("unit_price")) ?? 0,
+    unit_cost: await costOf(supabase, product_id),
+    assigned_to: str(fd.get("assigned_to")),
+  });
+  revalidatePath(`/pedidos/${orderId}`);
+}
+
+export async function deleteItem(itemId: string, orderId: string) {
+  const supabase = await createClient();
+  await supabase.from("order_items").delete().eq("id", itemId);
+  revalidatePath(`/pedidos/${orderId}`);
+}
+
+export async function markPaid(orderId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("order_items").select("qty, unit_price").eq("order_id", orderId);
+  const total = (data ?? []).reduce((s, i) => s + Number(i.unit_price) * i.qty, 0);
+  await supabase.from("orders").update({ payment_status: "pagado", amount_paid: total }).eq("id", orderId);
+  // Al pagar, las piezas nuevas pasan a confirmado
+  await supabase.from("order_items").update({ stage: "confirmado" }).eq("order_id", orderId).eq("stage", "nuevo");
+  revalidatePath("/pedidos", "layout");
+  revalidatePath("/");
+}

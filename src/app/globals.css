@@ -1,26 +1,71 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --color-fucsia: #ec1763;
+  --color-fucsia-50: #fdeef4;
+  --color-fucsia-100: #fbd5e3;
+  --color-fucsia-700: #c40f50;
+  --color-lima: #cdd629;
+  --color-lima-50: #f8f9e1;
+  --color-lima-700: #8f961a;
+  --color-lavanda: #5568af;
+  --color-lavanda-50: #eef0f8;
+  --color-tinta: #2b2d42;
+  --color-gris: #6c7286;
+  --color-crema: #fffaf7;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-hand: var(--font-hand), cursive;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-crema);
+  color: var(--color-tinta);
+}
+
+@utility card {
+    @apply rounded-2xl bg-white ring-1 ring-black/5 shadow-sm;
+}
+@utility btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition active:scale-[.98] disabled:opacity-50;
+}
+@utility btn-primary {
+    @apply btn bg-fucsia text-white hover:bg-fucsia-700;
+}
+@utility btn-secondary {
+    @apply btn bg-white text-tinta ring-1 ring-black/10 hover:bg-fucsia-50;
+}
+@utility btn-ghost {
+    @apply btn text-gris hover:bg-black/5;
+}
+@utility btn-sm {
+    @apply px-3 py-1 text-xs;
+}
+@utility input {
+    @apply w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-fucsia focus:ring-2 focus:ring-fucsia/20;
+}
+@utility label {
+    @apply mb-1 block text-xs font-medium uppercase tracking-wide text-gris;
+}
+@utility chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1;
+}
+@utility h1 {
+    @apply font-serif text-3xl font-bold text-tinta;
+}
+@utility h2 {
+    @apply font-serif text-xl font-bold text-tinta;
+}
+@utility table {
+    @apply w-full text-sm;
+}
+
+@layer components {
+.table th {
+    @apply border-b border-black/5 px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-gris;
+}
+.table td {
+    @apply border-b border-black/5 px-3 py-2 align-top;
+}
 }

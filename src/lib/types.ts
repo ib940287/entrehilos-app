@@ -1,0 +1,47 @@
+import type { Stage } from "./constants";
+
+export type TeamMember = { id: string; name: string; role: "socio" | "artesana"; active: boolean };
+export type Drop = {
+  id: string; name: string; start_date: string | null; end_date: string | null;
+  goal_units: number | null; status: string; notes: string | null;
+};
+export type Material = {
+  id: string; name: string; category: string; unit: string; unit_cost: number;
+  stock: number; min_stock: number; supplier: string | null; notes: string | null;
+};
+export type Product = {
+  id: string; name: string; kind: string; design: string | null; drop_id: string | null;
+  price: number; labor_cost: number; sizes: string[]; stock: number | null;
+  image_url: string | null; cuanto_url: string | null; description: string | null;
+  is_public: boolean; active: boolean;
+};
+export type Customer = {
+  id: string; name: string; phone: string | null; instagram: string | null;
+  address: string | null; notes: string | null;
+};
+export type OrderItem = {
+  id: string; order_id: string; product_id: string | null; design: string | null; size: string | null;
+  qty: number; unit_price: number; unit_cost: number | null; stage: Stage; blocked: boolean;
+  blocked_reason: string | null; assigned_to: string | null; notes: string | null;
+  stage_changed_at: string; created_at: string;
+  products?: { name: string } | null;
+  team_members?: { name: string } | null;
+};
+export type Order = {
+  id: string; number: number; customer_id: string | null; drop_id: string | null; channel: string | null;
+  order_date: string; due_date: string | null; delivery_method: "pickup" | "delivery";
+  pickup_point: string | null; address: string | null; payment_status: string;
+  payment_method: string | null; amount_paid: number; urgent: boolean; notes: string | null;
+  created_at: string;
+  customers?: { id: string; name: string; phone: string | null } | null;
+  drops?: { name: string } | null;
+  order_items?: OrderItem[];
+};
+export type Expense = {
+  id: string; date: string; concept: string; supplier: string | null; category: string; amount: number;
+  quantity: number | null; scope: string; drop_id: string | null; product_id: string | null;
+  material_id: string | null; order_id: string | null; paid_by: string; reimbursed: boolean;
+  receipt_url: string | null; notes: string | null;
+  drops?: { name: string } | null; products?: { name: string } | null;
+  materials?: { name: string } | null; orders?: { number: number } | null;
+};
