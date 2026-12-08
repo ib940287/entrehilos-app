@@ -13,3 +13,13 @@ export async function toggleMember(id: string, active: boolean) {
   await supabase.from("team_members").update({ active }).eq("id", id);
   revalidatePath("/ajustes");
 }
+
+export async function changePassword(fd: FormData) {
+  const pw = String(fd.get("password") ?? "");
+  if (pw.length < 8) throw new Error("La contraseña debe tener al menos 8 caracteres.");
+  if (pw !== String(fd.get("confirm") ?? "")) throw new Error("Las contraseñas no coinciden.");
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: pw });
+  if (error) throw new Error(error.message);
+  revalidatePath("/ajustes");
+}

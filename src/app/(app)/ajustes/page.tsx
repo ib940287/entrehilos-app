@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui";
-import { addMember, toggleMember } from "./actions";
+import { addMember, changePassword, toggleMember } from "./actions";
 
 export default async function AjustesPage() {
   const supabase = await createClient();
@@ -26,8 +26,14 @@ export default async function AjustesPage() {
         <select name="role" className="input w-auto"><option value="artesana">Artesana</option><option value="socio">Socio</option></select>
         <button className="btn-primary">Agregar</button>
       </form>
+      <form action={changePassword} className="card mt-6 grid gap-2 p-4">
+        <h2 className="h2">Cambiar mi contraseña</h2>
+        <input name="password" type="password" minLength={8} required placeholder="Nueva contraseña" className="input" autoComplete="new-password" />
+        <input name="confirm" type="password" minLength={8} required placeholder="Repítela" className="input" autoComplete="new-password" />
+        <button className="btn-primary w-fit">Guardar contraseña</button>
+      </form>
       <p className="mt-6 text-sm text-gris">
-        Para dar acceso al app a un socio, se crea su usuario en Supabase → Authentication → Users → &quot;Add user&quot; (correo y contraseña). Los registros públicos están apagados, así que nadie más puede entrar.
+        Para dar acceso a otro socio: se crea su usuario en Supabase → Authentication → Users → &quot;Add user&quot; y se agrega su correo a la tabla app_users. Sin ese paso no ve ningún dato.
       </p>
     </div>
   );
