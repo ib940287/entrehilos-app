@@ -14,9 +14,12 @@ const hand = Architects_Daughter({ variable: "--font-hand", subsets: ["latin"], 
 export const metadata: Metadata = {
   title: "EntreHilos",
   description: "Gestión interna de EntreHilos",
+  // Al agregarlo a la pantalla de inicio se abre como app (sin barras del navegador)
+  appleWebApp: { capable: true, title: "EntreHilos", statusBarStyle: "default" },
+  icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#ec1763" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
