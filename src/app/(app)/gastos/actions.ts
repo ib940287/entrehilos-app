@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { fail } from "@/lib/action";
 import { num, str } from "@/lib/format";
 import { uploadFile } from "@/lib/storage";
 
@@ -28,7 +29,7 @@ export async function createExpense(fd: FormData) {
     receipt_url,
     notes: str(fd.get("notes")),
   });
-  if (error) throw error;
+  if (error) return fail(error);
 
   // Compra de insumo: suma al stock y actualiza su costo unitario con el precio nuevo
   if (material_id && quantity && fd.get("update_material") === "on") {
@@ -46,13 +47,19 @@ export async function createExpense(fd: FormData) {
 
 export async function deleteExpense(id: string) {
   const supabase = await createClient();
-  await supabase.from("expenses").delete().eq("id", id);
+  {
+    const { error: err } = await supabase.from("expenses").delete().eq("id", id);
+    if (err) return fail(err);
+  }
   revalidatePath("/gastos");
 }
 
 export async function markReimbursed(ids: string[]) {
   const supabase = await createClient();
-  await supabase.from("expenses").update({ reimbursed: true }).in("id", ids);
+  {
+    const { error: err } = await supabase.from("expenses").update({ reimbursed: true }).in("id", ids);
+    if (err) return fail(err);
+  }
   revalidatePath("/gastos");
   revalidatePath("/");
 }

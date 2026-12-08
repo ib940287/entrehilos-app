@@ -5,6 +5,7 @@ import { money, pct } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { ProductFields } from "@/components/ProductFields";
 import { addRecipeLine, copyRecipe, deleteProduct, removeRecipeLine, updateProduct } from "../actions";
+import { ActionForm } from "@/components/ActionForm";
 
 export default async function ProductoPage({ params }: PageProps<"/catalogo/[id]">) {
   const { id } = await params;
@@ -46,43 +47,43 @@ export default async function ProductoPage({ params }: PageProps<"/catalogo/[id]
                 <td className="text-right">{l.qty} {l.m.unit}</td>
                 <td className="text-right">{money(l.m.unit_cost, 3)}</td>
                 <td className="text-right">{money(l.qty * Number(l.m.unit_cost))}</td>
-                <td className="text-right"><form action={removeRecipeLine.bind(null, id, l.m.id)}><button className="text-xs text-red-600">quitar</button></form></td>
+                <td className="text-right"><ActionForm action={removeRecipeLine.bind(null, id, l.m.id)} success="Insumo quitado de la receta"><button className="text-xs text-red-600">quitar</button></ActionForm></td>
               </tr>
             ))}
             <tr><td>Mano de obra</td><td /><td /><td className="text-right">{money(product.labor_cost)}</td><td /></tr>
             <tr className="font-semibold"><td>Costo por pieza</td><td /><td /><td className="text-right">{money(unitCost)}</td><td /></tr>
           </tbody>
         </table>
-        <form action={addRecipeLine.bind(null, id)} className="mt-4 flex flex-wrap gap-2">
+        <ActionForm action={addRecipeLine.bind(null, id)} success="Receta actualizada" resetOnSuccess className="mt-4 flex flex-wrap gap-2">
           <select name="material_id" className="input w-auto flex-1" required>
             <option value="">Agregar insumo…</option>
             {materials?.map((m) => <option key={m.id} value={m.id}>{m.name} ({money(m.unit_cost, 3)}/{m.unit})</option>)}
           </select>
           <input name="qty" inputMode="decimal" defaultValue="1" className="input w-24" />
           <button className="btn-secondary">Agregar</button>
-        </form>
+        </ActionForm>
         {lines.length === 0 && (others?.length ?? 0) > 0 && (
-          <form action={copyRecipe.bind(null, id)} className="mt-2 flex flex-wrap gap-2">
+          <ActionForm action={copyRecipe.bind(null, id)} success="Receta copiada" className="mt-2 flex flex-wrap gap-2">
             <select name="from_product" className="input w-auto flex-1">
               <option value="">…o copiar la receta de otro producto</option>
               {others?.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
             </select>
             <button className="btn-ghost">Copiar</button>
-          </form>
+          </ActionForm>
         )}
         <p className="mt-2 text-xs text-gris">¿Falta un insumo? Créalo en <Link className="underline" href="/insumos">Insumos</Link>.</p>
       </section>
 
       <section className="card p-5">
         <h2 className="h2 mb-4">Datos del producto</h2>
-        <form action={updateProduct.bind(null, id)} className="space-y-4">
+        <ActionForm action={updateProduct.bind(null, id)} success="Producto actualizado" className="space-y-4">
           <ProductFields p={product} drops={drops ?? []} />
           <button className="btn-primary">Guardar</button>
-        </form>
+        </ActionForm>
       </section>
-      <form action={deleteProduct.bind(null, id)} className="text-right">
+      <ActionForm action={deleteProduct.bind(null, id)} success="Producto eliminado" confirm="¿Eliminar este producto? Si tiene pedidos, solo se desactiva." className="text-right">
         <button className="btn-ghost btn-sm text-red-600">Eliminar (o desactivar si tiene pedidos)</button>
-      </form>
+      </ActionForm>
     </div>
   );
 }

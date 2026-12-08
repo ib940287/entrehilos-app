@@ -6,6 +6,7 @@ import type { Product } from "@/lib/types";
 import { Empty, PageHeader } from "@/components/ui";
 import { ProductFields } from "@/components/ProductFields";
 import { createProduct, togglePublic } from "./actions";
+import { ActionForm } from "@/components/ActionForm";
 
 export default async function CatalogoPage() {
   const supabase = await createClient();
@@ -25,10 +26,10 @@ export default async function CatalogoPage() {
       />
       <details className="card mb-6 p-5">
         <summary className="cursor-pointer font-medium text-fucsia">+ Nuevo producto</summary>
-        <form action={createProduct} className="mt-4 space-y-4">
+        <ActionForm action={createProduct} success="Producto creado" className="mt-4 space-y-4">
           <ProductFields drops={drops ?? []} />
           <button className="btn-primary">Crear producto</button>
-        </form>
+        </ActionForm>
       </details>
       {list.length === 0 ? <Empty>Agrega tus productos (t-shirt regular, oversize, tank top, totes, carteras…).</Empty> : (
         <div className="card overflow-x-auto">
@@ -48,11 +49,11 @@ export default async function CatalogoPage() {
                     <td className={`text-right tabular-nums ${margin < 0.4 ? "text-red-600" : "text-emerald-700"}`}>{cost ? pct(margin) : "—"}</td>
                     <td>{p.stock === null ? <span className="text-gris">a pedido</span> : p.stock}</td>
                     <td>
-                      <form action={togglePublic.bind(null, p.id, !p.is_public)}>
+                      <ActionForm action={togglePublic.bind(null, p.id, !p.is_public)} success="Tienda actualizada">
                         <button className={`chip ${p.is_public ? "bg-lima-50 text-lima-700 ring-lima/40" : "bg-white text-gris ring-black/10"}`}>
                           {p.is_public ? "Visible" : "Oculto"}
                         </button>
-                      </form>
+                      </ActionForm>
                       {p.is_public && !p.cuanto_url && <div className="mt-1 text-[11px] text-amber-700">falta link Cuanto</div>}
                     </td>
                   </tr>

@@ -8,6 +8,7 @@ import type { Order } from "@/lib/types";
 import { OrderFields } from "@/components/OrderFields";
 import { PaymentChip, PriorityChip } from "@/components/ui";
 import { addItem, deleteItem, deleteOrder, markPaid, updateItem, updateOrder } from "../actions";
+import { ActionForm } from "@/components/ActionForm";
 
 export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">) {
   const { id } = await params;
@@ -49,14 +50,19 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
         <div className="card p-4"><div className="label">Ganancia estimada</div><div className="text-xl font-bold">{cost ? money(total - cost) : "—"}</div><div className="text-xs text-gris">{cost ? `costo ${money(cost)}` : "sin receta de costo"}</div></div>
       </div>
       {o.payment_status !== "pagado" && o.payment_status !== "cortesia" && (
-        <form action={markPaid.bind(null, o.id)}><button className="btn-secondary">✓ Marcar pagado completo</button></form>
+        <ActionForm action={markPaid.bind(null, o.id)} success="Pedido marcado como pagado"><button className="btn-secondary">✓ Marcar pagado completo</button></ActionForm>
       )}
 
       <section className="card p-5">
         <h2 className="h2 mb-4">Piezas</h2>
         <div className="space-y-3">
           {items.map((i) => (
-            <form key={i.id} action={updateItem.bind(null, i.id)} className={`grid grid-cols-2 gap-2 rounded-xl p-3 md:grid-cols-12 ${i.blocked ? "bg-red-50" : "bg-black/[.03]"}`}>
+            <ActionForm
+              key={i.id}
+              action={updateItem.bind(null, i.id)}
+              success="Pieza actualizada"
+              alt={{ delete: { action: deleteItem.bind(null, i.id, o.id), success: "Pieza eliminada", confirm: "¿Eliminar esta pieza del pedido?" } }}
+              className={`grid grid-cols-2 gap-2 rounded-xl p-3 md:grid-cols-12 ${i.blocked ? "bg-red-50" : "bg-black/[.03]"}`}>
               <div className="col-span-2 md:col-span-12 flex items-center justify-between">
                 <strong>{itemTitle(i)}</strong>
                 <span className="text-xs text-gris">costo {i.unit_cost != null ? money(i.unit_cost) : "—"}</span>
@@ -84,17 +90,17 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
               <div className="col-span-2 md:col-span-9"><input name="blocked_reason" defaultValue={i.blocked_reason ?? ""} placeholder="Motivo (falta material, esperando diseño...)" className="input" /></div>
               <div className="col-span-2 md:col-span-12"><input name="notes" defaultValue={i.notes ?? ""} placeholder="Notas de la pieza" className="input" /></div>
               <div className="col-span-2 flex justify-between md:col-span-12">
-                <button formAction={deleteItem.bind(null, i.id, o.id)} className="btn-ghost btn-sm text-red-600">Eliminar pieza</button>
+                <button name="intent" value="delete" className="btn-ghost btn-sm text-red-600">Eliminar pieza</button>
                 <button className="btn-secondary btn-sm">Guardar pieza</button>
               </div>
-            </form>
+            </ActionForm>
           ))}
         </div>
         <datalist id="sizes">{SIZES.map((s) => <option key={s} value={s} />)}</datalist>
 
         <details className="mt-4">
           <summary className="cursor-pointer text-sm text-fucsia">+ Agregar pieza</summary>
-          <form action={addItem.bind(null, o.id)} className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-6">
+          <ActionForm action={addItem.bind(null, o.id)} success="Pieza agregada" resetOnSuccess className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-6">
             <select name="product_id" className="input col-span-2">
               <option value="">Producto…</option>
               {products?.map((p) => <option key={p.id} value={p.id}>{p.name} · {money(p.price)}</option>)}
@@ -108,21 +114,21 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
               {team?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
             <button className="btn-primary col-span-2 md:col-span-1">Agregar</button>
-          </form>
+          </ActionForm>
         </details>
       </section>
 
       <section className="card p-5">
         <h2 className="h2 mb-4">Datos del pedido</h2>
-        <form action={updateOrder.bind(null, o.id)} className="space-y-4">
+        <ActionForm action={updateOrder.bind(null, o.id)} success="Pedido actualizado" className="space-y-4">
           <OrderFields order={o} customers={customers ?? []} drops={drops ?? []} />
           <button className="btn-primary">Guardar cambios</button>
-        </form>
+        </ActionForm>
       </section>
 
-      <form action={deleteOrder.bind(null, o.id)} className="text-right">
+      <ActionForm action={deleteOrder.bind(null, o.id)} success="Pedido eliminado" confirm="¿Eliminar este pedido completo? No se puede deshacer." className="text-right">
         <button className="btn-ghost btn-sm text-red-600">Eliminar pedido</button>
-      </form>
+      </ActionForm>
     </div>
   );
 }

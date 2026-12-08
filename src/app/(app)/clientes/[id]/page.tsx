@@ -7,6 +7,7 @@ import { money, shortDate } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { PaymentChip } from "@/components/ui";
 import { saveCustomer } from "../actions";
+import { ActionForm } from "@/components/ActionForm";
 
 export default async function ClientePage({ params }: PageProps<"/clientes/[id]">) {
   const { id } = await params;
@@ -24,14 +25,14 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
       <h1 className="h1">{c.name}</h1>
       <p className="text-sm text-gris">{orders.length} pedidos · {money(total)} en total</p>
       <div className="grid gap-6 md:grid-cols-3">
-        <form action={saveCustomer.bind(null, id)} className="card grid gap-2 p-5 md:col-span-1">
+        <ActionForm action={saveCustomer.bind(null, id)} success="Clienta actualizada" className="card grid gap-2 p-5 md:col-span-1">
           <label className="label">Nombre</label><input name="name" defaultValue={c.name} className="input" />
           <label className="label">Teléfono</label><input name="phone" defaultValue={c.phone ?? ""} className="input" />
           <label className="label">Instagram</label><input name="instagram" defaultValue={c.instagram ?? ""} className="input" />
           <label className="label">Dirección</label><input name="address" defaultValue={c.address ?? ""} className="input" />
           <label className="label">Notas</label><textarea name="notes" defaultValue={c.notes ?? ""} className="input" rows={3} />
           <button className="btn-primary mt-2">Guardar</button>
-        </form>
+        </ActionForm>
         <div className="card overflow-x-auto md:col-span-2">
           <table className="table">
             <thead><tr><th>#</th><th>Fecha</th><th>Piezas</th><th>Etapa</th><th>Pago</th><th className="text-right">Total</th></tr></thead>

@@ -4,6 +4,7 @@ import { money } from "@/lib/format";
 import type { Material } from "@/lib/types";
 import { Empty, PageHeader } from "@/components/ui";
 import { deleteMaterial, saveMaterial } from "./actions";
+import { ActionForm } from "@/components/ActionForm";
 
 function Fields({ m }: { m?: Material }) {
   return (
@@ -37,10 +38,10 @@ export default async function InsumosPage() {
       )}
       <details className="card mb-6 p-5">
         <summary className="cursor-pointer font-medium text-fucsia">+ Nuevo insumo</summary>
-        <form action={saveMaterial.bind(null, null)} className="mt-4 grid gap-2 md:grid-cols-4">
+        <ActionForm action={saveMaterial.bind(null, null)} success="Insumo agregado" resetOnSuccess className="mt-4 grid gap-2 md:grid-cols-4">
           <Fields />
           <button className="btn-primary md:col-span-4 md:w-fit">Guardar</button>
-        </form>
+        </ActionForm>
       </details>
       {list.length === 0 ? <Empty>Agrega tus insumos: t-shirts blancos por talla, tank tops, totes, beads, cajas, stickers, tissue, tarjetas…</Empty> : (
         <div className="space-y-2">
@@ -58,13 +59,13 @@ export default async function InsumosPage() {
                     <span className={isLow ? "font-semibold text-red-600" : ""}>{Number(m.stock)} en stock</span>
                   </div>
                 </summary>
-                <form action={saveMaterial.bind(null, m.id)} className="grid gap-2 border-t border-black/5 p-4 md:grid-cols-4">
+                <ActionForm action={saveMaterial.bind(null, m.id)} success="Insumo actualizado" alt={{ delete: { action: deleteMaterial.bind(null, m.id), success: "Insumo eliminado", confirm: `¿Eliminar ${m.name}?` } }} className="grid gap-2 border-t border-black/5 p-4 md:grid-cols-4">
                   <Fields m={m} />
                   <div className="flex gap-2 md:col-span-4">
                     <button className="btn-primary btn-sm">Guardar</button>
-                    <button formAction={deleteMaterial.bind(null, m.id)} className="btn-ghost btn-sm text-red-600">Eliminar</button>
+                    <button name="intent" value="delete" className="btn-ghost btn-sm text-red-600">Eliminar</button>
                   </div>
-                </form>
+                </ActionForm>
               </details>
             );
           })}

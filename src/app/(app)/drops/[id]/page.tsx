@@ -8,6 +8,7 @@ import type { Drop, Order } from "@/lib/types";
 import { BarList, Stat } from "@/components/ui";
 import { saveDrop } from "../actions";
 import { DropFields } from "@/components/DropFields";
+import { ActionForm } from "@/components/ActionForm";
 
 export default async function DropPage({ params }: PageProps<"/drops/[id]">) {
   const { id } = await params;
@@ -52,10 +53,10 @@ export default async function DropPage({ params }: PageProps<"/drops/[id]">) {
       </div>
       <details className="card p-5">
         <summary className="cursor-pointer font-medium">Editar drop</summary>
-        <form action={saveDrop.bind(null, id)} className="mt-4 grid gap-2 md:grid-cols-4">
+        <ActionForm action={saveDrop.bind(null, id)} success="Drop actualizado" className="mt-4 grid gap-2 md:grid-cols-4">
           <DropFields d={drop} />
           <button className="btn-primary md:w-fit">Guardar</button>
-        </form>
+        </ActionForm>
       </details>
     </div>
   );

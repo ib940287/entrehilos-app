@@ -7,6 +7,7 @@ import type { Drop, Order } from "@/lib/types";
 import { DropFields } from "@/components/DropFields";
 import { Empty, PageHeader } from "@/components/ui";
 import { saveDrop } from "./actions";
+import { ActionForm } from "@/components/ActionForm";
 
 export default async function DropsPage() {
   const supabase = await createClient();
@@ -20,10 +21,10 @@ export default async function DropsPage() {
       <PageHeader title="Drops" subtitle="cada colección con sus números" />
       <details className="card mb-6 p-5">
         <summary className="cursor-pointer font-medium text-fucsia">+ Nuevo drop</summary>
-        <form action={saveDrop.bind(null, null)} className="mt-4 grid gap-2 md:grid-cols-4">
+        <ActionForm action={saveDrop.bind(null, null)} success="Drop creado" resetOnSuccess className="mt-4 grid gap-2 md:grid-cols-4">
           <DropFields />
           <button className="btn-primary md:w-fit">Crear</button>
-        </form>
+        </ActionForm>
       </details>
       {!drops?.length ? <Empty>Crea tu primer drop.</Empty> : (
         <div className="grid gap-4 md:grid-cols-2">

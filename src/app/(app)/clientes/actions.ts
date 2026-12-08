@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { fail } from "@/lib/action";
 import { str } from "@/lib/format";
 
 export async function saveCustomer(id: string | null, fd: FormData) {
@@ -12,7 +13,7 @@ export async function saveCustomer(id: string | null, fd: FormData) {
     address: str(fd.get("address")),
     notes: str(fd.get("notes")),
   };
-  if (id) await supabase.from("customers").update(row).eq("id", id);
-  else await supabase.from("customers").insert(row);
+  const { error } = id ? await supabase.from("customers").update(row).eq("id", id) : await supabase.from("customers").insert(row);
+  if (error) return fail(error);
   revalidatePath("/clientes", "layout");
 }

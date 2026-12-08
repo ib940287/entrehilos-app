@@ -2,6 +2,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { money, pct } from "@/lib/format";
 import { deleteScenario, saveScenario } from "@/app/(app)/simulador/actions";
+import { toast } from "./toast";
 
 export type SimMaterial = { id: string; name: string; unit: string; cost: number; supplier: string | null };
 export type SimProduct = {
@@ -230,7 +231,9 @@ export function Simulator({
             onClick={() =>
               start(async () => {
                 const summary: Summary = { investment: sim.investment, revenue: sim.revenue, profit: sim.profit, margin: sim.margin, breakEven: sim.breakEven, units: sim.units };
-                await saveScenario(name, drop || null, { state, summary });
+                const r = await saveScenario(name, drop || null, { state, summary });
+                if (r?.error) return toast(r.error, "error");
+                toast("Escenario guardado");
                 setName("");
               })
             }
@@ -256,7 +259,13 @@ export function Simulator({
                       <td className="text-right tabular-nums">{x.breakEven ?? "—"} / {x.units}</td>
                       <td className="whitespace-nowrap text-right">
                         <button className="mr-2 text-xs text-fucsia" onClick={() => setState(sc.data.state)}>cargar</button>
-                        <button className="text-xs text-gris hover:text-red-600" onClick={() => start(() => deleteScenario(sc.id))}>borrar</button>
+                        <button className="text-xs text-gris hover:text-red-600" onClick={() => {
+                            if (!confirm(`¿Borrar el escenario "${sc.name}"?`)) return;
+                            start(async () => {
+                              const r = await deleteScenario(sc.id);
+                              toast(r?.error ?? "Escenario borrado", r?.error ? "error" : "ok");
+                            });
+                          }}>borrar</button>
                       </td>
                     </tr>
                   );

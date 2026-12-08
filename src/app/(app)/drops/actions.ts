@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { fail } from "@/lib/action";
 import { num, str } from "@/lib/format";
 
 export async function saveDrop(id: string | null, fd: FormData) {
@@ -13,7 +14,7 @@ export async function saveDrop(id: string | null, fd: FormData) {
     status: str(fd.get("status")) ?? "activo",
     notes: str(fd.get("notes")),
   };
-  if (id) await supabase.from("drops").update(row).eq("id", id);
-  else await supabase.from("drops").insert(row);
+  const { error } = id ? await supabase.from("drops").update(row).eq("id", id) : await supabase.from("drops").insert(row);
+  if (error) return fail(error);
   revalidatePath("/drops", "layout");
 }

@@ -6,6 +6,7 @@ import { daysUntil, dueLabel, money, priorityOf } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
 import { Empty, PageHeader, PaymentChip, PriorityChip, Tabs } from "@/components/ui";
 import { setItemStage } from "./actions";
+import { ActionForm } from "@/components/ActionForm";
 
 export default async function PedidosPage({ searchParams }: PageProps<"/pedidos">) {
   const sp = await searchParams;
@@ -125,14 +126,14 @@ function ItemCard({ item, order }: { item: OrderItem; order: Order }) {
       </Link>
       <div className="mt-2 flex justify-between">
         {prev ? (
-          <form action={setItemStage.bind(null, item.id, prev)}>
+          <ActionForm action={setItemStage.bind(null, item.id, prev)} success="Etapa actualizada">
             <button className="btn-ghost btn-sm" title={`Regresar a ${stageLabel(prev)}`}>←</button>
-          </form>
+          </ActionForm>
         ) : <span />}
         {next && (
-          <form action={setItemStage.bind(null, item.id, next)}>
+          <ActionForm action={setItemStage.bind(null, item.id, next)} success="Etapa actualizada">
             <button className="btn-secondary btn-sm">{stageLabel(next)} →</button>
-          </form>
+          </ActionForm>
         )}
       </div>
     </article>

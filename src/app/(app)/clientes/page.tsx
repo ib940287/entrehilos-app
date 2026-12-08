@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { money, shortDate } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/ui";
 import { saveCustomer } from "./actions";
+import { ActionForm } from "@/components/ActionForm";
 
 export default async function ClientesPage({ searchParams }: PageProps<"/clientes">) {
   const { q } = await searchParams;
@@ -26,13 +27,13 @@ export default async function ClientesPage({ searchParams }: PageProps<"/cliente
         </form>
         <details>
           <summary className="btn-primary list-none cursor-pointer">+ Cliente</summary>
-          <form action={saveCustomer.bind(null, null)} className="card mt-2 grid gap-2 p-4 md:w-96">
+          <ActionForm action={saveCustomer.bind(null, null)} success="Clienta agregada" resetOnSuccess className="card mt-2 grid gap-2 p-4 md:w-96">
             <input name="name" required placeholder="Nombre" className="input" />
             <input name="phone" placeholder="Teléfono" className="input" />
             <input name="instagram" placeholder="@instagram" className="input" />
             <input name="address" placeholder="Dirección" className="input" />
             <button className="btn-primary">Guardar</button>
-          </form>
+          </ActionForm>
         </details>
       </div>
       {rows.length === 0 ? <Empty>No hay clientes todavía.</Empty> : (

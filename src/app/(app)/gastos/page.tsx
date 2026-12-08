@@ -6,6 +6,7 @@ import type { Expense } from "@/lib/types";
 import { BarList, Empty, PageHeader, Stat } from "@/components/ui";
 import { ExpenseForm } from "@/components/ExpenseForm";
 import { createExpense, deleteExpense, markReimbursed } from "./actions";
+import { ActionForm } from "@/components/ActionForm";
 
 export default async function GastosPage({ searchParams }: PageProps<"/gastos">) {
   const sp = await searchParams;
@@ -76,7 +77,7 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
             {[...owed.entries()].map(([who, v]) => (
               <li key={who} className="flex items-center justify-between gap-2 text-sm">
                 <span>EntreHilos le debe a <strong>{who}</strong> {money(v.total)}</span>
-                <form action={markReimbursed.bind(null, v.ids)}><button className="btn-secondary btn-sm">Marcar devuelto</button></form>
+                <ActionForm action={markReimbursed.bind(null, v.ids)} success="Marcado como devuelto"><button className="btn-secondary btn-sm">Marcar devuelto</button></ActionForm>
               </li>
             ))}
           </ul>
@@ -125,7 +126,7 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
                   <td className="text-right tabular-nums">{money(e.amount)}</td>
                   <td className="whitespace-nowrap text-right">
                     {e.receipt_url && <Link href={`/gastos/recibo/${e.id}`} target="_blank" className="mr-2 text-xs text-fucsia">recibo</Link>}
-                    <form action={deleteExpense.bind(null, e.id)} className="inline"><button className="text-xs text-gris hover:text-red-600">borrar</button></form>
+                    <ActionForm action={deleteExpense.bind(null, e.id)} success="Gasto borrado" confirm="¿Borrar este gasto?" className="inline"><button className="text-xs text-gris hover:text-red-600">borrar</button></ActionForm>
                   </td>
                 </tr>
               ))}

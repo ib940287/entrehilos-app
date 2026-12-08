@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fail } from "@/lib/action";
 import { num, str } from "@/lib/format";
 import { uploadFile } from "@/lib/storage";
 
@@ -27,7 +28,7 @@ export async function createProduct(fd: FormData) {
   const supabase = await createClient();
   const image_url = await uploadFile(supabase, "products", fd.get("image"));
   const { data, error } = await supabase.from("products").insert({ ...productFields(fd), image_url }).select("id").single();
-  if (error) throw error;
+  if (error) return fail(error);
   revalidatePath("/catalogo");
   redirect(`/catalogo/${data.id}`);
 }
@@ -36,7 +37,7 @@ export async function updateProduct(id: string, fd: FormData) {
   const supabase = await createClient();
   const image_url = await uploadFile(supabase, "products", fd.get("image"));
   const { error } = await supabase.from("products").update({ ...productFields(fd), ...(image_url && { image_url }) }).eq("id", id);
-  if (error) throw error;
+  if (error) return fail(error);
   revalidatePath("/catalogo", "layout");
   revalidatePath("/tienda");
 }
@@ -55,13 +56,19 @@ export async function addRecipeLine(productId: string, fd: FormData) {
   const supabase = await createClient();
   const material_id = str(fd.get("material_id"));
   if (!material_id) return;
-  await supabase.from("product_materials").upsert({ product_id: productId, material_id, qty: num(fd.get("qty")) ?? 1 });
+  {
+    const { error: err } = await supabase.from("product_materials").upsert({ product_id: productId, material_id, qty: num(fd.get("qty")) ?? 1 });
+    if (err) return fail(err);
+  }
   revalidatePath(`/catalogo/${productId}`);
 }
 
 export async function removeRecipeLine(productId: string, materialId: string) {
   const supabase = await createClient();
-  await supabase.from("product_materials").delete().eq("product_id", productId).eq("material_id", materialId);
+  {
+    const { error: err } = await supabase.from("product_materials").delete().eq("product_id", productId).eq("material_id", materialId);
+    if (err) return fail(err);
+  }
   revalidatePath(`/catalogo/${productId}`);
 }
 
@@ -78,7 +85,10 @@ export async function copyRecipe(productId: string, fd: FormData) {
 
 export async function togglePublic(id: string, value: boolean) {
   const supabase = await createClient();
-  await supabase.from("products").update({ is_public: value }).eq("id", id);
+  {
+    const { error: err } = await supabase.from("products").update({ is_public: value }).eq("id", id);
+    if (err) return fail(err);
+  }
   revalidatePath("/catalogo");
   revalidatePath("/tienda");
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ActionForm } from "./ActionForm";
 import { EXPENSE_CATEGORIES, EXPENSE_SCOPES } from "@/lib/constants";
 
 type Opt = { id: string; name: string };
@@ -7,12 +8,12 @@ type Opt = { id: string; name: string };
 export function ExpenseForm({
   action, drops, products, materials, orders, payers, today,
 }: {
-  action: (fd: FormData) => Promise<void>;
+  action: (fd: FormData) => Promise<unknown>;
   drops: Opt[]; products: Opt[]; materials: Opt[]; orders: Opt[]; payers: string[]; today: string;
 }) {
   const [scope, setScope] = useState("general");
   return (
-    <form action={action} className="grid gap-3 md:grid-cols-4">
+    <ActionForm action={action} success="Gasto registrado" resetOnSuccess className="grid gap-3 md:grid-cols-4">
       <div><label className="label">Fecha</label><input type="date" name="date" defaultValue={today} className="input" /></div>
       <div className="md:col-span-2"><label className="label">Concepto</label><input name="concept" required className="input" placeholder="ej. 25 tank tops, beads dorados, quincena Brice" /></div>
       <div><label className="label">Monto ($)</label><input name="amount" required inputMode="decimal" className="input" /></div>
@@ -60,6 +61,6 @@ export function ExpenseForm({
       <div className="md:col-span-2"><label className="label">Foto del recibo</label><input type="file" name="receipt" accept="image/*,application/pdf" capture="environment" className="input" /></div>
       <div className="md:col-span-2"><label className="label">Notas</label><input name="notes" className="input" /></div>
       <button className="btn-primary md:col-span-4 md:w-fit">Guardar gasto</button>
-    </form>
+    </ActionForm>
   );
 }
