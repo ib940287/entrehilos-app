@@ -172,3 +172,26 @@ export async function deletePopupExpense(id: string, popupId: string) {
   if (error) return fail(error);
   refresh(popupId);
 }
+
+/** Elimina el pop-up con sus ventas (las piezas vuelven al stock) y sus gastos. */
+export async function deletePopup(id: string) {
+  const supabase = await createClient();
+  const { data: orders } = await supabase.from("orders").select("id, order_items(product_id, qty)").eq("popup_id", id);
+  for (const o of orders ?? []) {
+    for (const i of (o.order_items ?? []) as { product_id: string | null; qty: number }[]) {
+      if (i.product_id) await adjustStock(supabase, i.product_id, i.qty);
+    }
+  }
+  if (orders?.length) {
+    const { error } = await supabase.from("orders").delete().in("id", orders.map((o) => o.id));
+    if (error) return fail(error);
+  }
+  {
+    const { error } = await supabase.from("expenses").delete().eq("popup_id", id);
+    if (error) return fail(error);
+  }
+  const { error } = await supabase.from("popups").delete().eq("id", id);
+  if (error) return fail(error);
+  refresh();
+  redirect("/popup");
+}

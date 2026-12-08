@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { money, shortDate } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
 import { BarList, Stat } from "@/components/ui";
-import { deletePopupExpense, deleteSale, setPopupStatus, updatePopup } from "../actions";
+import { deletePopup, deletePopupExpense, deleteSale, setPopupStatus, updatePopup } from "../actions";
 
 type Sale = {
   id: string; number: number; created_at: string; payment_method: string | null; amount_paid: number;
@@ -158,6 +158,15 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
           <button className="btn-primary md:col-span-2 md:w-fit">Guardar</button>
         </ActionForm>
       </details>
+
+      <ActionForm
+        action={deletePopup.bind(null, id)}
+        success="Pop-up eliminado"
+        confirm={`¿Eliminar "${popup.name}"? Se borran sus ${sales.length} ventas (las piezas vuelven al stock) y sus ${expenses?.length ?? 0} gastos. No se puede deshacer.`}
+        className="mt-6 text-right"
+      >
+        <button className="btn-ghost btn-sm text-red-600">Eliminar pop-up</button>
+      </ActionForm>
     </div>
   );
 }
