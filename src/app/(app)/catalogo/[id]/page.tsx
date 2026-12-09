@@ -6,6 +6,7 @@ import type { Product } from "@/lib/types";
 import { ProductFields } from "@/components/ProductFields";
 import { addRecipeLine, copyRecipe, deleteProduct, removeRecipeLine, updateProduct } from "../actions";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 export default async function ProductoPage({ params }: PageProps<"/catalogo/[id]">) {
   const { id } = await params;
@@ -31,7 +32,7 @@ export default async function ProductoPage({ params }: PageProps<"/catalogo/[id]
         {product.image_url && <img src={product.image_url} alt="" className="h-20 w-20 rounded-2xl object-cover" />}
         <div>
           <h1 className="h1">{product.name}</h1>
-          <p className="text-sm text-gris">Costo {money(unitCost)} · Precio {money(product.price)} · Ganancia {money(margin)} ({product.price ? pct(margin / Number(product.price)) : "—"})</p>
+          <p className="text-sm text-gris">Costo {cash(unitCost)} · Precio {cash(product.price)} · Ganancia {cash(margin)} ({product.price ? pct(margin / Number(product.price)) : "—"})</p>
         </div>
       </div>
 
@@ -45,13 +46,13 @@ export default async function ProductoPage({ params }: PageProps<"/catalogo/[id]
               <tr key={l.m.id}>
                 <td>{l.m.name}</td>
                 <td className="text-right">{l.qty} {l.m.unit}</td>
-                <td className="text-right">{money(l.m.unit_cost, 3)}</td>
-                <td className="text-right">{money(l.qty * Number(l.m.unit_cost))}</td>
+                <td className="text-right">{cash(l.m.unit_cost, 3)}</td>
+                <td className="text-right">{cash(l.qty * Number(l.m.unit_cost))}</td>
                 <td className="text-right"><ActionForm action={removeRecipeLine.bind(null, id, l.m.id)} success="Insumo quitado de la receta"><button className="text-xs text-red-600">quitar</button></ActionForm></td>
               </tr>
             ))}
-            <tr><td>Mano de obra</td><td /><td /><td className="text-right">{money(product.labor_cost)}</td><td /></tr>
-            <tr className="font-semibold"><td>Costo por pieza</td><td /><td /><td className="text-right">{money(unitCost)}</td><td /></tr>
+            <tr><td>Mano de obra</td><td /><td /><td className="text-right">{cash(product.labor_cost)}</td><td /></tr>
+            <tr className="font-semibold"><td>Costo por pieza</td><td /><td /><td className="text-right">{cash(unitCost)}</td><td /></tr>
           </tbody>
         </table>
         <ActionForm action={addRecipeLine.bind(null, id)} success="Receta actualizada" resetOnSuccess className="mt-4 flex flex-wrap gap-2">

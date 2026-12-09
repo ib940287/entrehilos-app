@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display, Architects_Daughter } from "next/font/google";
 import "./globals.css";
+import { PRIVACY_BOOT } from "@/components/PrivacyToggle";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const playfair = Playfair_Display({
@@ -23,7 +24,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${inter.variable} ${playfair.variable} ${hand.variable} h-full antialiased`}>
+    <html lang="es" suppressHydrationWarning className={`${inter.variable} ${playfair.variable} ${hand.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PRIVACY_BOOT }} />
+      </head>
       <body className="min-h-full">{children}</body>
     </html>
   );

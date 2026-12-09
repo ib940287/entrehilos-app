@@ -7,6 +7,7 @@ import { EXPENSE_CATEGORIES, PICKUP_POINTS } from "@/lib/constants";
 import { money } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
 import { toast } from "./toast";
+import { cash } from "@/lib/cash";
 
 type QProduct = { id: string; name: string; price: number; sizes: string[] };
 type Opt = { id: string; name: string };
@@ -185,7 +186,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
 
       <button disabled={pending} className="btn-primary mt-2 w-full justify-between py-3 text-base">
         <span>{pending ? "Guardando…" : "Registrar venta"}</span>
-        <span className="tabular-nums">{money(total)}</span>
+        <span className="tabular-nums">{cash(total)}</span>
       </button>
     </form>
   );

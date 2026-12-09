@@ -7,6 +7,7 @@ import { daysUntil, money, pct, todayISO } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { BarList } from "@/components/ui";
 import { MonthlyChart } from "@/components/MonthlyChart";
+import { cash } from "@/lib/cash";
 
 export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
@@ -90,7 +91,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   if (late.length) todos.push({ tone: "red", text: <><strong>{late.length} {late.length === 1 ? "pedido atrasado" : "pedidos atrasados"}</strong> · ya pasó su fecha de entrega</>, href: "/pedidos?vista=lista" });
   if (soon.length) todos.push({ tone: "fucsia", text: <><strong>{soon.length} {soon.length === 1 ? "pedido vence" : "pedidos vencen"}</strong> en los próximos 3 días</>, href: "/pedidos?vista=lista" });
   if (toDeliver.length) todos.push({ tone: "lima", text: <><strong>{toDeliver.length} {toDeliver.length === 1 ? "pedido listo" : "pedidos listos"}</strong> para entregar</>, href: "/pedidos?vista=entregas" });
-  if (unpaid.length) todos.push({ tone: "lavanda", text: <><strong>Te deben {money(receivableAll, 0)}</strong> · {unpaid.length} {unpaid.length === 1 ? "pedido sin pagar completo" : "pedidos sin pagar completo"}</>, href: "/pedidos?vista=lista" });
+  if (unpaid.length) todos.push({ tone: "lavanda", text: <><strong>Te deben {cash(receivableAll, 0)}</strong> · {unpaid.length} {unpaid.length === 1 ? "pedido sin pagar completo" : "pedidos sin pagar completo"}</>, href: "/pedidos?vista=lista" });
   if (low.length) todos.push({ tone: "fucsia", text: <>Comprar insumos: <strong>{low.map((m) => m.name).join(", ")}</strong></>, href: "/insumos" });
   if (blocked.length) todos.push({ tone: "red", text: <><strong>{blocked.length} {blocked.length === 1 ? "pieza detenida" : "piezas detenidas"}</strong> (falta algo para seguir)</>, href: "/pedidos" });
   const dot = { red: "bg-red-500", fucsia: "bg-fucsia", lavanda: "bg-lavanda", lima: "bg-lima" };
@@ -163,26 +164,26 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
           <div className="rounded-2xl bg-fucsia-50 p-4 text-center">
             <div className="text-sm text-gris">Vendiste</div>
-            <div className="text-3xl font-bold text-fucsia tabular-nums">{money(s.revenue, 0)}</div>
+            <div className="text-3xl font-bold text-fucsia tabular-nums">{cash(s.revenue, 0)}</div>
             <div className="text-xs text-gris">{s.units} piezas</div>
           </div>
           <div className="text-center text-2xl text-gris">−</div>
           <div className="rounded-2xl bg-lavanda-50 p-4 text-center">
             <div className="text-sm text-gris">Gastaste</div>
-            <div className="text-3xl font-bold text-lavanda tabular-nums">{money(spent, 0)}</div>
+            <div className="text-3xl font-bold text-lavanda tabular-nums">{cash(spent, 0)}</div>
             <div className="text-xs text-gris">materiales, empaque, pagos…</div>
           </div>
           <div className="text-center text-2xl text-gris">=</div>
           <div className={`rounded-2xl p-4 text-center ${profit >= 0 ? "bg-lima-50" : "bg-red-50"}`}>
             <div className="text-sm text-gris">{profit >= 0 ? "Ganaste" : "Perdiste"}</div>
-            <div className={`text-3xl font-bold tabular-nums ${profit >= 0 ? "text-lima-700" : "text-red-600"}`}>{money(Math.abs(profit), 0)}</div>
+            <div className={`text-3xl font-bold tabular-nums ${profit >= 0 ? "text-lima-700" : "text-red-600"}`}>{cash(Math.abs(profit), 0)}</div>
             <div className="text-xs text-gris">{keepOf10 !== null ? `de cada $10 vendidos te quedan $${keepOf10}` : "ventas menos gastos"}</div>
           </div>
         </div>
         {receivableAll > 0 && (
           <p className="mt-3 text-sm text-gris">
             Ojo: de las ventas, todavía te deben{" "}
-            <Link href="/pedidos?vista=lista" className="font-medium text-fucsia underline">{money(receivableAll, 0)}</Link>.
+            <Link href="/pedidos?vista=lista" className="font-medium text-fucsia underline">{cash(receivableAll, 0)}</Link>.
           </p>
         )}
       </section>
@@ -203,12 +204,12 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
       <details className="card p-5">
         <summary className="cursor-pointer text-sm text-gris">Más números</summary>
         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-          <div><dt className="text-gris">Compra promedio por pedido</dt><dd className="text-lg font-semibold">{money(avgTicket)}</dd></div>
+          <div><dt className="text-gris">Compra promedio por pedido</dt><dd className="text-lg font-semibold">{cash(avgTicket)}</dd></div>
           <div><dt className="text-gris">Clientas que han vuelto a comprar</dt><dd className="text-lg font-semibold">{pct(repeatRate)} <span className="text-sm font-normal text-gris">de {custCounts.length}</span></dd></div>
           <div><dt className="text-gris">Pedidos entregados a tiempo</dt><dd className="text-lg font-semibold">{delivered.length ? pct(onTime.length / delivered.length) : "—"}</dd></div>
           <div><dt className="text-gris">Días que tarda una pieza en bordarse</dt><dd className="text-lg font-semibold">{avgDays === null ? "—" : `${avgDays.toFixed(1)} días`}</dd></div>
           <div><dt className="text-gris">Ganancia de las piezas (antes de gastos fijos)</dt><dd className="text-lg font-semibold">{s.revenue ? pct(s.gross / s.revenue) : "—"}</dd></div>
-          <div><dt className="text-gris">Piezas regaladas en PR ({periodName})</dt><dd className="text-lg font-semibold">{prPieces} <span className="text-sm font-normal text-gris">· costaron {money(prCost, 0)}</span></dd></div>
+          <div><dt className="text-gris">Piezas regaladas en PR ({periodName})</dt><dd className="text-lg font-semibold">{prPieces} <span className="text-sm font-normal text-gris">· costaron {cash(prCost, 0)}</span></dd></div>
           <div className="sm:col-span-2">
             <dt className="mb-2 text-gris">En qué se va el dinero ({periodName})</dt>
             <dd><BarList rows={byCat} format={(n) => money(n, 0)} /></dd>

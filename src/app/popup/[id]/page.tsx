@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { BarList, Stat } from "@/components/ui";
 import { WithNav } from "../WithNav";
 import { deletePopup, deletePopupExpense, deleteSale, setPopupStatus, updatePopup } from "../actions";
+import { cash } from "@/lib/cash";
 
 type Sale = {
   id: string; number: number; created_at: string; payment_method: string | null; amount_paid: number;
@@ -75,10 +76,10 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Vendido" value={money(revenue)} hint={`${sales.length} ventas · ${pieces} piezas`} />
-        <Stat label="Gastos del evento" value={money(spent)} />
-        <Stat label="Costo de las piezas" value={money(cost)} hint="según recetas" />
-        <Stat label="Ganancia" tone="fucsia" value={money(profit)} hint={revenue ? `${Math.round((profit / revenue) * 100)}% margen` : undefined} />
+        <Stat label="Vendido" value={cash(revenue)} hint={`${sales.length} ventas · ${pieces} piezas`} />
+        <Stat label="Gastos del evento" value={cash(spent)} />
+        <Stat label="Costo de las piezas" value={cash(cost)} hint="según recetas" />
+        <Stat label="Ganancia" tone="fucsia" value={cash(profit)} hint={revenue ? `${Math.round((profit / revenue) * 100)}% margen` : undefined} />
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">
@@ -86,8 +87,8 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
           <h2 className="h2 mb-3">Cuadre de caja</h2>
           <BarList rows={[...byMethod.entries()].map(([label, value]) => ({ label, value }))} format={(n) => money(n)} />
           <div className="mt-4 rounded-xl bg-lima-50 p-3 text-sm">
-            Efectivo que debería haber: <strong>{money(cashExpected)}</strong>
-            <div className="text-xs text-gris">{money(popup.cash_start)} inicial + {money(byMethod.get("Efectivo") ?? 0)} en ventas</div>
+            Efectivo que debería haber: <strong>{cash(cashExpected)}</strong>
+            <div className="text-xs text-gris">{cash(popup.cash_start)} inicial + {cash(byMethod.get("Efectivo") ?? 0)} en ventas</div>
           </div>
         </section>
         <section className="card p-5 md:col-span-2">
@@ -119,7 +120,7 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
                     <td>{o.order_items.map((i) => `${i.qty}× ${i.products?.name ?? i.design ?? "pieza"}${i.size ? ` (${i.size})` : ""}`).join(", ")}</td>
                     <td>{o.customers?.name ?? "—"}</td>
                     <td>{o.payment_method}</td>
-                    <td className="text-right font-medium tabular-nums">{money(o.amount_paid)}</td>
+                    <td className="text-right font-medium tabular-nums">{cash(o.amount_paid)}</td>
                     <td className="text-right">
                       <ActionForm action={deleteSale.bind(null, o.id, id)} success="Venta borrada" confirm="¿Borrar esta venta? Las piezas vuelven al stock.">
                         <button className="text-xs text-gris hover:text-red-600">borrar</button>
@@ -141,7 +142,7 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
               {expenses.map((e) => (
                 <tr key={e.id}>
                   <td>{e.concept}<div className="text-xs text-gris">{e.category} · pagó {e.paid_by}</div></td>
-                  <td className="text-right tabular-nums">{money(e.amount)}</td>
+                  <td className="text-right tabular-nums">{cash(e.amount)}</td>
                   <td className="text-right">
                     <ActionForm action={deletePopupExpense.bind(null, e.id, id)} success="Gasto borrado" confirm="¿Borrar este gasto?">
                       <button className="text-xs text-gris hover:text-red-600">borrar</button>

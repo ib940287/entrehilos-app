@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "./Wordmark";
+import { PrivacyToggle } from "./PrivacyToggle";
 
 /** 5 secciones; las que agrupan varias páginas muestran pestañas arriba (SectionTabs). */
 export const SECTIONS = [
@@ -61,6 +62,7 @@ export function Nav({ email }: { email: string }) {
             </Link>
           ))}
         </nav>
+        <PrivacyToggle className="mb-2 w-fit" />
         <Link href="/tienda" target="_blank" className="mb-2 rounded-xl bg-lima-50 px-3 py-2 text-xs text-lima-700">
           Ver tienda pública ↗
         </Link>
@@ -75,6 +77,7 @@ export function Nav({ email }: { email: string }) {
           <Wordmark />
         </Link>
         <div className="flex items-center gap-1">
+          <PrivacyToggle />
           <Link href="/tienda" target="_blank" className="rounded-full px-3 py-1.5 text-xs text-lima-700">Tienda ↗</Link>
           <Link
             href="/ajustes"

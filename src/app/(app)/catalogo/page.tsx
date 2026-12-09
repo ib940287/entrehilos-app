@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { kindLabel } from "@/lib/constants";
-import { money, pct } from "@/lib/format";
+import { pct } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { Empty, PageHeader } from "@/components/ui";
 import { ProductFields } from "@/components/ProductFields";
 import { createProduct, togglePublic } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 export default async function CatalogoPage() {
   const supabase = await createClient();
@@ -44,8 +45,8 @@ export default async function CatalogoPage() {
                     <td className="w-12">{p.image_url ? <img src={p.image_url} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <div className="h-10 w-10 rounded-lg bg-fucsia-50" />}</td>
                     <td><Link href={`/catalogo/${p.id}`} className="font-medium text-fucsia">{p.name}</Link><div className="text-xs text-gris">{kindLabel(p.kind)}{p.design ? ` · ${p.design}` : ""}</div></td>
                     <td className="text-gris">{p.drops?.name ?? "—"}</td>
-                    <td className="text-right tabular-nums">{cost ? money(cost) : <span className="text-amber-700">sin receta</span>}</td>
-                    <td className="text-right tabular-nums">{money(p.price)}</td>
+                    <td className="text-right tabular-nums">{cost ? cash(cost) : <span className="text-amber-700">sin receta</span>}</td>
+                    <td className="text-right tabular-nums">{cash(p.price)}</td>
                     <td className={`text-right tabular-nums ${margin < 0.4 ? "text-red-600" : "text-emerald-700"}`}>{cost ? pct(margin) : "—"}</td>
                     <td>{p.stock === null ? <span className="text-gris">a pedido</span> : p.stock}</td>
                     <td>

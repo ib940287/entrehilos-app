@@ -1,10 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { MATERIAL_CATEGORIES } from "@/lib/constants";
-import { money } from "@/lib/format";
 import type { Material } from "@/lib/types";
 import { Empty, PageHeader } from "@/components/ui";
 import { deleteMaterial, saveMaterial } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 function Fields({ m }: { m?: Material }) {
   return (
@@ -30,7 +30,7 @@ export default async function InsumosPage() {
   const value = list.reduce((s, m) => s + Number(m.stock) * Number(m.unit_cost), 0);
   return (
     <div>
-      <PageHeader title="Insumos e inventario" subtitle={`blanks, beads, cajas y empaque · ${money(value)} en inventario`} />
+      <PageHeader title="Insumos e inventario" subtitle={<>blanks, beads, cajas y empaque · {cash(value)} en inventario</>} />
       {low.length > 0 && (
         <div className="mb-4 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
           <strong>Queda poco:</strong> {low.map((m) => `${m.name} (${Number(m.stock)})`).join(", ")}
@@ -55,7 +55,7 @@ export default async function InsumosPage() {
                     <div className="text-xs text-gris">{m.category}{m.supplier ? ` · ${m.supplier}` : ""}</div>
                   </div>
                   <div className="flex items-center gap-4 text-sm tabular-nums">
-                    <span>{money(m.unit_cost, 3)} / {m.unit}</span>
+                    <span>{cash(m.unit_cost, 3)} / {m.unit}</span>
                     <span className={isLow ? "font-semibold text-red-600" : ""}>{Number(m.stock)} en stock</span>
                   </div>
                 </summary>

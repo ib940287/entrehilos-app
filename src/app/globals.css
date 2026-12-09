@@ -84,3 +84,12 @@ input[type="date"].input {
 input[type="date"].input::-webkit-date-and-time-value {
   text-align: left;
 }
+
+/* Modo privado (botón "Ocultar $"): difumina los montos de la empresa */
+html.privado .money {
+  filter: blur(7px);
+  user-select: none;
+}
+.money {
+  transition: filter 0.2s;
+}

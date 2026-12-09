@@ -4,6 +4,7 @@ import { archiveRecurring, logRecurring, saveRecurring } from "@/app/(app)/gasto
 import { EXPENSE_CATEGORIES } from "@/lib/constants";
 import { money, shortDate } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
+import { cash } from "@/lib/cash";
 
 export type Recurring = {
   id: string; name: string; amount: number; unit: string; category: string; paid_by: string; drop_id: string | null;
@@ -78,7 +79,7 @@ function Card({ r, payers, drops, today }: { r: Recurring; payers: string[]; dro
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="font-semibold">{r.name}</div>
-          <div className="text-sm text-gris">{money(r.amount)} {u.per} · {r.category}</div>
+          <div className="text-sm text-gris">{cash(r.amount)} {u.per} · {r.category}</div>
         </div>
         <button onClick={() => setEditing(true)} className="text-xs text-gris hover:text-fucsia">editar</button>
       </div>
@@ -91,11 +92,11 @@ function Card({ r, payers, drops, today }: { r: Recurring; payers: string[]; dro
         </div>
         <input type="date" name="date" defaultValue={today} className="input w-auto flex-1" aria-label="Fecha" />
         <input name="detail" placeholder={r.unit === "dia" ? "ej. lun, mié y vie" : "nota (opcional)"} className="input basis-full" />
-        <button className="btn-primary w-full">Registrar {money(Number(r.amount) * qty)}</button>
+        <button className="btn-primary w-full">Registrar {cash(Number(r.amount) * qty)}</button>
       </ActionForm>
       <div className="mt-2 flex justify-between text-xs text-gris">
         <span>{r.last ? `Último: ${shortDate(r.last.date)}${r.last.quantity ? ` · ${r.last.quantity} ${r.last.quantity === 1 ? u.one : u.many}` : ""}` : "Aún sin registros"}</span>
-        <span>Este mes: {money(r.monthTotal)}</span>
+        <span>Este mes: {cash(r.monthTotal)}</span>
       </div>
     </div>
   );

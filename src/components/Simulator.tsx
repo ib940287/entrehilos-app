@@ -1,8 +1,9 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
-import { money, pct } from "@/lib/format";
+import { pct } from "@/lib/format";
 import { deleteScenario, saveScenario } from "@/app/(app)/simulador/actions";
 import { toast } from "./toast";
+import { cash } from "@/lib/cash";
 
 export type SimMaterial = { id: string; name: string; unit: string; cost: number; supplier: string | null };
 export type SimProduct = {
@@ -89,9 +90,9 @@ export function Simulator({
     <div className="space-y-6">
       {/* Resultado */}
       <div className="sticky top-14 z-10 grid grid-cols-2 gap-2 rounded-2xl bg-crema/95 py-2 backdrop-blur md:top-0 md:grid-cols-5">
-        <Kpi label="Inversión" value={money(sim.investment, 0)} base={changed ? money(base.investment, 0) : undefined} />
-        <Kpi label="Ingreso esperado" value={money(sim.revenue, 0)} />
-        <Kpi label="Ganancia" value={money(sim.profit, 0)} tone={sim.profit >= 0 ? "ok" : "bad"} base={changed ? `${delta >= 0 ? "+" : ""}${money(delta, 0)} vs hoy` : undefined} />
+        <Kpi label="Inversión" value={cash(sim.investment, 0)} base={changed ? cash(base.investment, 0) : undefined} />
+        <Kpi label="Ingreso esperado" value={cash(sim.revenue, 0)} />
+        <Kpi label="Ganancia" value={cash(sim.profit, 0)} tone={sim.profit >= 0 ? "ok" : "bad"} base={changed ? <>{delta >= 0 ? "+" : ""}{cash(delta, 0)} vs hoy</> : undefined} />
         <Kpi label="Margen" value={pct(sim.margin)} />
         <Kpi label="Punto de equilibrio" value={sim.breakEven === null ? "—" : `${sim.breakEven} pzs`} base={`de ${sim.units} piezas`} />
       </div>
@@ -139,9 +140,9 @@ export function Simulator({
                     <td><input type="number" min={0} className="input w-20" value={l.qty} onChange={(e) => setLine(l.key, { qty: Number(e.target.value) })} /></td>
                     <td><input inputMode="decimal" className="input w-20" value={l.price} onChange={(e) => setLine(l.key, { price: Number(e.target.value) || 0 })} /></td>
                     <td><input inputMode="decimal" className="input w-20" value={l.labor} onChange={(e) => setLine(l.key, { labor: Number(e.target.value) || 0 })} /></td>
-                    <td className="text-right tabular-nums">{money(l.unitCost)}</td>
-                    <td className={`text-right tabular-nums ${l.unitProfit < 0 ? "text-red-600" : "text-emerald-700"}`}>{money(l.unitProfit)} <span className="text-xs text-gris">({l.netPrice ? pct(l.unitProfit / l.netPrice) : "—"})</span></td>
-                    <td className="text-right tabular-nums">{money(l.invest, 0)}</td>
+                    <td className="text-right tabular-nums">{cash(l.unitCost)}</td>
+                    <td className={`text-right tabular-nums ${l.unitProfit < 0 ? "text-red-600" : "text-emerald-700"}`}>{cash(l.unitProfit)} <span className="text-xs text-gris">({l.netPrice ? pct(l.unitProfit / l.netPrice) : "—"})</span></td>
+                    <td className="text-right tabular-nums">{cash(l.invest, 0)}</td>
                     <td><button className="text-xs text-gris hover:text-red-600" onClick={() => setState((s) => ({ ...s, lines: s.lines.filter((x) => x.key !== l.key) }))}>quitar</button></td>
                   </tr>
                 ))}
@@ -174,7 +175,7 @@ export function Simulator({
                   return (
                     <tr key={m.id}>
                       <td>{m.name}<div className="text-xs text-gris">{m.supplier ?? ""} · por {m.unit}</div></td>
-                      <td className="text-right tabular-nums">{money(m.cost, 3)}</td>
+                      <td className="text-right tabular-nums">{cash(m.cost, 3)}</td>
                       <td>
                         <div className="flex items-center gap-2">
                           <input inputMode="decimal" className="input w-24" value={v} onChange={(e) => setCost(m.id, e.target.value === "" ? null : Number(e.target.value))} />
@@ -252,9 +253,9 @@ export function Simulator({
                     <tr key={sc.id} className={compare.includes(sc.id) ? "bg-fucsia-50/50" : ""}>
                       <td><input type="checkbox" className="accent-fucsia" checked={compare.includes(sc.id)} onChange={(e) => setCompare((c) => (e.target.checked ? [...c, sc.id] : c.filter((i) => i !== sc.id)))} /></td>
                       <td className="font-medium">{sc.name}</td>
-                      <td className="text-right tabular-nums">{money(x.investment, 0)}</td>
-                      <td className="text-right tabular-nums">{money(x.revenue, 0)}</td>
-                      <td className={`text-right tabular-nums ${x.profit < 0 ? "text-red-600" : ""}`}>{money(x.profit, 0)}</td>
+                      <td className="text-right tabular-nums">{cash(x.investment, 0)}</td>
+                      <td className="text-right tabular-nums">{cash(x.revenue, 0)}</td>
+                      <td className={`text-right tabular-nums ${x.profit < 0 ? "text-red-600" : ""}`}>{cash(x.profit, 0)}</td>
                       <td className="text-right tabular-nums">{pct(x.margin)}</td>
                       <td className="text-right tabular-nums">{x.breakEven ?? "—"} / {x.units}</td>
                       <td className="whitespace-nowrap text-right">
@@ -280,7 +281,7 @@ export function Simulator({
   );
 }
 
-function Kpi({ label, value, base, tone }: { label: string; value: string; base?: string; tone?: "ok" | "bad" }) {
+function Kpi({ label, value, base, tone }: { label: string; value: React.ReactNode; base?: React.ReactNode; tone?: "ok" | "bad" }) {
   return (
     <div className="rounded-2xl bg-white p-3 ring-1 ring-black/5">
       <div className="text-[11px] font-medium uppercase tracking-wide text-gris">{label}</div>
@@ -296,7 +297,7 @@ function CompareBox({ items }: { items: Saved[] }) {
   const diff = best.data.summary.profit - worst.data.summary.profit;
   return (
     <p className="mt-3 rounded-xl bg-lima-50 p-3 text-sm">
-      <strong>{best.name}</strong> deja {money(diff, 0)} más de ganancia que <strong>{worst.name}</strong>.
+      <strong>{best.name}</strong> deja {cash(diff, 0)} más de ganancia que <strong>{worst.name}</strong>.
     </p>
   );
 }

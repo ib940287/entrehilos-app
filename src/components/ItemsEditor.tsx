@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { SIZES } from "@/lib/constants";
-import { money } from "@/lib/format";
+import { cash } from "@/lib/cash";
 
 type P = { id: string; name: string; price: number; design: string | null };
 type T = { id: string; name: string };
@@ -67,7 +67,7 @@ export function ItemsEditor({ products, team }: { products: P[]; team: T[] }) {
       <datalist id="sizes-list">{SIZES.map((s) => <option key={s} value={s} />)}</datalist>
       <div className="mt-3 flex items-center justify-between">
         <button type="button" className="btn-secondary btn-sm" onClick={() => setRows((r) => [...r, blank()])}>+ Otra pieza</button>
-        <div className="text-sm">Total: <strong>{money(total)}</strong></div>
+        <div className="text-sm">Total: <strong>{cash(total)}</strong></div>
       </div>
     </div>
   );

@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_SELECT, itemTitle, orderStage, orderTotal } from "@/lib/orders";
 import { stageLabel } from "@/lib/constants";
-import { money, shortDate } from "@/lib/format";
+import { shortDate } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { PaymentChip } from "@/components/ui";
 import { saveCustomer } from "../actions";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 export default async function ClientePage({ params }: PageProps<"/clientes/[id]">) {
   const { id } = await params;
@@ -23,7 +24,7 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
     <div className="space-y-6">
       <Link href="/clientes" className="text-sm text-gris">← Clientes</Link>
       <h1 className="h1">{c.name}</h1>
-      <p className="text-sm text-gris">{orders.length} pedidos · {money(total)} en total</p>
+      <p className="text-sm text-gris">{orders.length} pedidos · {cash(total)} en total</p>
       <div className="grid gap-6 md:grid-cols-3">
         <ActionForm action={saveCustomer.bind(null, id)} success="Clienta actualizada" className="card grid gap-2 p-5 md:col-span-1">
           <label className="label">Nombre</label><input name="name" defaultValue={c.name} className="input" />
@@ -45,7 +46,7 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
                   <td className="text-gris">{(o.order_items ?? []).map(itemTitle).join(", ")}</td>
                   <td>{stageLabel(orderStage(o))}</td>
                   <td><PaymentChip status={o.payment_status} /></td>
-                  <td className="text-right">{money(orderTotal(o))}</td>
+                  <td className="text-right">{cash(orderTotal(o))}</td>
                 </tr>
               ))}
             </tbody>

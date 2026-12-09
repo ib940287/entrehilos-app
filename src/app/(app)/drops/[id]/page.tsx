@@ -9,6 +9,7 @@ import { BarList, Stat } from "@/components/ui";
 import { saveDrop } from "../actions";
 import { DropFields } from "@/components/DropFields";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 export default async function DropPage({ params }: PageProps<"/drops/[id]">) {
   const { id } = await params;
@@ -33,13 +34,13 @@ export default async function DropPage({ params }: PageProps<"/drops/[id]">) {
       <Link href="/drops" className="text-sm text-gris">← Drops</Link>
       <h1 className="h1">{drop.name}</h1>
       <div className="grid gap-3 md:grid-cols-4">
-        <Stat label="Ventas" value={money(s.revenue)} hint={`${s.units} piezas · ${orders.length} pedidos`} tone="fucsia" />
-        <Stat label="Gastos del drop" value={money(exp)} hint="registrados en Gastos" />
-        <Stat label="Resultado (caja)" value={money(s.revenue - exp)} hint={s.revenue ? `margen ${pct((s.revenue - exp) / s.revenue)}` : undefined} tone="lima" />
-        <Stat label="Por cobrar" value={money(s.receivable)} tone="lavanda" />
+        <Stat label="Ventas" value={cash(s.revenue)} hint={`${s.units} piezas · ${orders.length} pedidos`} tone="fucsia" />
+        <Stat label="Gastos del drop" value={cash(exp)} hint="registrados en Gastos" />
+        <Stat label="Resultado (caja)" value={cash(s.revenue - exp)} hint={s.revenue ? `margen ${pct((s.revenue - exp) / s.revenue)}` : undefined} tone="lima" />
+        <Stat label="Por cobrar" value={cash(s.receivable)} tone="lavanda" />
       </div>
       <p className="text-xs text-gris">
-        Costo de receta de lo vendido: {money(s.cogs)} (ganancia bruta {money(s.gross)}). &quot;Resultado (caja)&quot; usa lo que realmente se gastó; si sobra inventario, el costo de receta es la mejor referencia.
+        Costo de receta de lo vendido: {cash(s.cogs)} (ganancia bruta {cash(s.gross)}). &quot;Resultado (caja)&quot; usa lo que realmente se gastó; si sobra inventario, el costo de receta es la mejor referencia.
       </p>
       <div className="grid gap-4 md:grid-cols-3">
         <div className="card p-5"><h2 className="label mb-3">Piezas por diseño</h2><BarList rows={byDesign} format={(n) => `${n}`} /></div>

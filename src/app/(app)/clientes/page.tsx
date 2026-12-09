@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { money, shortDate } from "@/lib/format";
+import { shortDate } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/ui";
 import { saveCustomer } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 export default async function ClientesPage({ searchParams }: PageProps<"/clientes">) {
   const { q } = await searchParams;
@@ -46,7 +47,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/cliente
                   <td><Link href={`/clientes/${c.id}`} className="font-medium text-fucsia">{c.name}</Link>{c.count > 1 && <span className="chip ml-2 bg-lima-50 text-lima-700 ring-lima/40">recurrente</span>}</td>
                   <td className="text-gris">{[c.phone, c.instagram].filter(Boolean).join(" · ") || "—"}</td>
                   <td className="text-right tabular-nums">{c.count}</td>
-                  <td className="text-right tabular-nums">{money(c.total)}</td>
+                  <td className="text-right tabular-nums">{cash(c.total)}</td>
                   <td>{shortDate(c.last)}</td>
                 </tr>
               ))}

@@ -2,12 +2,13 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_SELECT } from "@/lib/orders";
 import { salesSummary } from "@/lib/finance";
-import { money, shortDate } from "@/lib/format";
+import { shortDate } from "@/lib/format";
 import type { Drop, Order } from "@/lib/types";
 import { DropFields } from "@/components/DropFields";
 import { Empty, PageHeader } from "@/components/ui";
 import { saveDrop } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 export default async function DropsPage() {
   const supabase = await createClient();
@@ -39,9 +40,9 @@ export default async function DropsPage() {
                 </div>
                 <p className="text-xs text-gris">{shortDate(d.start_date)} – {shortDate(d.end_date)}</p>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
-                  <div><div className="label">Ventas</div>{money(s.revenue)}</div>
-                  <div><div className="label">Gastos</div>{money(exp)}</div>
-                  <div><div className="label">Resultado</div><span className={s.revenue - exp >= 0 ? "text-emerald-700" : "text-red-600"}>{money(s.revenue - exp)}</span></div>
+                  <div><div className="label">Ventas</div>{cash(s.revenue)}</div>
+                  <div><div className="label">Gastos</div>{cash(exp)}</div>
+                  <div><div className="label">Resultado</div><span className={s.revenue - exp >= 0 ? "text-emerald-700" : "text-red-600"}>{cash(s.revenue - exp)}</span></div>
                 </div>
                 {d.goal_units ? (
                   <div className="mt-3">

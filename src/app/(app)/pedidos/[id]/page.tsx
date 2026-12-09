@@ -9,6 +9,7 @@ import { OrderFields } from "@/components/OrderFields";
 import { PaymentChip, PriorityChip } from "@/components/ui";
 import { addItem, deleteItem, deleteOrder, markPaid, sendInvoice, updateItem, updateOrder } from "../actions";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">) {
   const { id } = await params;
@@ -39,7 +40,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
         </div>
         <p className="mt-1 text-sm text-gris">
           {o.for_stock
-            ? <>Creada el {shortDate(o.order_date)} · costo estimado {money(cost)} · Etapa: {stageLabel(orderStage(o))} · al terminar se suma al stock</>
+            ? <>Creada el {shortDate(o.order_date)} · costo estimado {cash(cost)} · Etapa: {stageLabel(orderStage(o))} · al terminar se suma al stock</>
             : <>Pedido el {shortDate(o.order_date)} · {o.channel ?? "—"} · {o.drops?.name ?? "Custom"} · Etapa: {stageLabel(orderStage(o))}</>}
           {o.customers && <> · <Link className="underline" href={`/clientes/${o.customers.id}`}>ver cliente</Link></>}
         </p>
@@ -48,10 +49,10 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
       {!o.for_stock && (
         <>
       <div className="grid gap-3 sm:grid-cols-4">
-        <div className="card p-4"><div className="label">Total</div><div className="text-xl font-bold">{money(total)}</div></div>
-        <div className="card p-4"><div className="label">Cobrado</div><div className="text-xl font-bold">{money(o.payment_status === "pagado" ? total : o.amount_paid)}</div></div>
-        <div className="card p-4"><div className="label">Por cobrar</div><div className={`text-xl font-bold ${orderBalance(o) ? "text-red-600" : ""}`}>{money(orderBalance(o))}</div></div>
-        <div className="card p-4"><div className="label">Ganancia estimada</div><div className="text-xl font-bold">{cost ? money(total - cost) : "—"}</div><div className="text-xs text-gris">{cost ? `costo ${money(cost)}` : "sin receta de costo"}</div></div>
+        <div className="card p-4"><div className="label">Total</div><div className="text-xl font-bold">{cash(total)}</div></div>
+        <div className="card p-4"><div className="label">Cobrado</div><div className="text-xl font-bold">{cash(o.payment_status === "pagado" ? total : o.amount_paid)}</div></div>
+        <div className="card p-4"><div className="label">Por cobrar</div><div className={`text-xl font-bold ${orderBalance(o) ? "text-red-600" : ""}`}>{cash(orderBalance(o))}</div></div>
+        <div className="card p-4"><div className="label">Ganancia estimada</div><div className="text-xl font-bold">{cost ? cash(total - cost) : "—"}</div><div className="text-xs text-gris">{cost ? <>costo {cash(cost)}</> : "sin receta de costo"}</div></div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {o.payment_status !== "pagado" && o.payment_status !== "cortesia" && (
@@ -91,7 +92,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
               className={`grid grid-cols-2 gap-2 rounded-xl p-3 md:grid-cols-12 ${i.blocked ? "bg-red-50" : "bg-black/[.03]"}`}>
               <div className="col-span-2 md:col-span-12 flex items-center justify-between">
                 <strong>{itemTitle(i)}</strong>
-                <span className="text-xs text-gris">costo {i.unit_cost != null ? money(i.unit_cost) : "—"}</span>
+                <span className="text-xs text-gris">costo {i.unit_cost != null ? cash(i.unit_cost) : "—"}</span>
               </div>
               <div className="md:col-span-2">
                 <label className="label">Etapa</label>

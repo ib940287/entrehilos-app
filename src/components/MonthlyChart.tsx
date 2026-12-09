@@ -1,4 +1,4 @@
-import { money } from "@/lib/format";
+import { cash } from "@/lib/cash";
 
 type Row = { month: string; ventas: number; gastos: number };
 
@@ -21,7 +21,7 @@ export function MonthlyChart({ rows }: { rows: Row[] }) {
             <div className="w-1/3 max-w-5 rounded-t bg-fucsia" style={{ height: `${(r.ventas / max) * 100}%` }} />
             <div className="w-1/3 max-w-5 rounded-t bg-lavanda" style={{ height: `${(r.gastos / max) * 100}%` }} />
             <div className="pointer-events-none absolute -top-2 left-1/2 z-10 hidden -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-tinta px-2 py-1 text-xs text-white group-hover:block">
-              {label(r.month)} · Ventas {money(r.ventas, 0)} · Gastos {money(r.gastos, 0)}
+              {label(r.month)} · Ventas {cash(r.ventas, 0)} · Gastos {cash(r.gastos, 0)}
             </div>
           </div>
         ))}
@@ -33,7 +33,7 @@ export function MonthlyChart({ rows }: { rows: Row[] }) {
         <summary className="cursor-pointer">Ver tabla</summary>
         <table className="table mt-1">
           <thead><tr><th>Mes</th><th className="text-right">Ventas</th><th className="text-right">Gastos</th><th className="text-right">Resultado</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.month}><td>{r.month}</td><td className="text-right">{money(r.ventas)}</td><td className="text-right">{money(r.gastos)}</td><td className="text-right">{money(r.ventas - r.gastos)}</td></tr>)}</tbody>
+          <tbody>{rows.map((r) => <tr key={r.month}><td>{r.month}</td><td className="text-right">{cash(r.ventas)}</td><td className="text-right">{cash(r.gastos)}</td><td className="text-right">{cash(r.ventas - r.gastos)}</td></tr>)}</tbody>
         </table>
       </details>
     </figure>

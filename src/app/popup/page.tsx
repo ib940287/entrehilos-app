@@ -2,11 +2,12 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/server";
-import { dateRange, money, todayISO } from "@/lib/format";
+import { dateRange, todayISO } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
 import { PopupPOS, type PosProduct } from "@/components/PopupPOS";
 import { createPopup } from "./actions";
 import { WithNav } from "./WithNav";
+import { cash } from "@/lib/cash";
 
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 
@@ -88,7 +89,7 @@ async function Setup() {
                       <div className="font-medium">{p.name}</div>
                       <div className="text-xs text-gris">{dateRange(p.date, p.end_date)}{p.location ? ` · ${p.location}` : ""}</div>
                     </div>
-                    <span className="font-semibold tabular-nums">{money(sold, 0)}</span>
+                    <span className="font-semibold tabular-nums">{cash(sold, 0)}</span>
                   </Link>
                 );
               })}

@@ -2,11 +2,12 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { STAGES, nextStage, prevStage, stageLabel } from "@/lib/constants";
 import { ORDER_SELECT, itemTitle, orderBalance, orderStage, orderTotal, isDone } from "@/lib/orders";
-import { daysUntil, dueLabel, money, priorityOf } from "@/lib/format";
+import { daysUntil, dueLabel, priorityOf } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
 import { Empty, PageHeader, PaymentChip, PriorityChip, Tabs } from "@/components/ui";
 import { setItemStage } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 export default async function PedidosPage({ searchParams }: PageProps<"/pedidos">) {
   const sp = await searchParams;
@@ -221,8 +222,8 @@ function ListView({ orders, stock }: { orders: Order[]; stock: Order[] }) {
                       <td><PriorityChip p={priorityOf(o.due_date, o.urgent, done)} text={done ? "Entregado" : dueLabel(o.due_date)} /></td>
                       <td>{stageLabel(orderStage(o))}</td>
                       <td>{o.for_stock ? "—" : <PaymentChip status={o.payment_status} />}</td>
-                      <td className="text-right tabular-nums">{money(orderTotal(o))}</td>
-                      <td className="text-right tabular-nums">{orderBalance(o) ? money(orderBalance(o)) : "—"}</td>
+                      <td className="text-right tabular-nums">{cash(orderTotal(o))}</td>
+                      <td className="text-right tabular-nums">{orderBalance(o) ? cash(orderBalance(o)) : "—"}</td>
                     </tr>
                   );
                 })}
@@ -261,7 +262,7 @@ function DeliveryView({ orders }: { orders: Order[] }) {
                   </div>
                   <div className="text-right">
                     <PaymentChip status={o.payment_status} />
-                    {orderBalance(o) > 0 && <div className="mt-1 text-xs text-red-600">Cobrar {money(orderBalance(o))}</div>}
+                    {orderBalance(o) > 0 && <div className="mt-1 text-xs text-red-600">Cobrar {cash(orderBalance(o))}</div>}
                   </div>
                 </Link>
               </li>

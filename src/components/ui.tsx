@@ -3,7 +3,7 @@ import { PRIORITY_STYLE, type Priority } from "@/lib/format";
 
 export function PageHeader({
   title, subtitle, action,
-}: { title: string; subtitle?: string; action?: React.ReactNode }) {
+}: { title: string; subtitle?: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -84,7 +84,7 @@ export function BarList({ rows, format }: { rows: { label: string; value: number
         <li key={r.label}>
           <div className="mb-0.5 flex justify-between gap-2 text-sm">
             <span className="truncate">{r.label}</span>
-            <span className="tabular-nums text-gris">{format(r.value)}{r.sub ? ` · ${r.sub}` : ""}</span>
+            <span className="tabular-nums text-gris"><span className={format(r.value).includes("$") ? "money" : undefined}>{format(r.value)}</span>{r.sub ? ` · ${r.sub}` : ""}</span>
           </div>
           <div className="h-2 rounded-full bg-black/5">
             <div className="h-2 rounded-full bg-fucsia" style={{ width: `${(Math.abs(r.value) / max) * 100}%` }} />

@@ -8,6 +8,7 @@ import { ExpenseForm } from "@/components/ExpenseForm";
 import { RecurringExpenses, type Recurring } from "@/components/RecurringExpenses";
 import { createExpense, deleteExpense } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
+import { cash } from "@/lib/cash";
 
 export default async function GastosPage({ searchParams }: PageProps<"/gastos">) {
   const sp = await searchParams;
@@ -97,7 +98,7 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
       </form>
 
       <div className="mb-6 grid gap-4 md:grid-cols-3">
-        <Stat label="Total del período" value={money(total)} hint={`${list.length} gastos`} tone="fucsia" />
+        <Stat label="Total del período" value={cash(total)} hint={`${list.length} gastos`} tone="fucsia" />
         <div className="card p-4 md:col-span-2">
           <div className="label mb-2">Por categoría</div>
           <BarList rows={[...byCat.entries()].sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value }))} format={(n) => money(n)} />
@@ -119,7 +120,7 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
                     {e.scope !== "drop" && e.drops?.name && e.scope !== "general" ? ` · ${e.drops.name}` : e.scope === "general" && e.drops?.name ? ` · ${e.drops.name}` : ""}
                   </td>
                   <td>{e.paid_by}{e.paid_by !== "EntreHilos" && <div className={`text-xs ${e.reimbursed ? "text-emerald-700" : "text-lavanda"}`}>{e.reimbursed ? "devuelto" : "por devolver"}</div>}</td>
-                  <td className="text-right tabular-nums">{money(e.amount)}</td>
+                  <td className="text-right tabular-nums">{cash(e.amount)}</td>
                   <td className="whitespace-nowrap text-right">
                     {e.receipt_url && <Link href={`/gastos/recibo/${e.id}`} target="_blank" className="mr-2 text-xs text-fucsia">recibo</Link>}
                     <ActionForm action={deleteExpense.bind(null, e.id)} success="Gasto borrado" confirm="¿Borrar este gasto?" className="inline"><button className="text-xs text-gris hover:text-red-600">borrar</button></ActionForm>
