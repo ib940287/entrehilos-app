@@ -10,6 +10,11 @@ function isRedirect(e: unknown) {
   return typeof d === "string" && d.startsWith("NEXT_REDIRECT");
 }
 
+function textOf(r: unknown, key: "notice" | "warn"): string | null {
+  const v = r && typeof r === "object" ? (r as Record<string, unknown>)[key] : null;
+  return typeof v === "string" ? v : null;
+}
+
 function errorOf(r: unknown): string | null {
   if (r && typeof r === "object" && "error" in r && typeof (r as { error: unknown }).error === "string") {
     return (r as { error: string }).error;
@@ -49,10 +54,15 @@ export function ActionForm({
     const chosen = pick(fd.get("intent"));
     allowReset.current = false;
     try {
-      const err = errorOf(await chosen.action(fd));
+      const result = await chosen.action(fd);
+      const err = errorOf(result);
       if (err) toast(err, "error");
       else {
         toast(chosen.success);
+        const notice = textOf(result, "notice");
+        const warn = textOf(result, "warn");
+        if (notice) toast(notice);
+        if (warn) toast(warn, "error");
         allowReset.current = resetOnSuccess;
         onSuccess?.();
       }

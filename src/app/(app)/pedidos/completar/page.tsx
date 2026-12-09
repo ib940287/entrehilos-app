@@ -63,6 +63,9 @@ export default async function CompletarPage({ searchParams }: PageProps<"/pedido
                       <div><label className="label">Instagram</label><input name="instagram" placeholder="@usuario" className="input" /></div>
                     </>
                   )}
+                  {(has("email") || has("cliente")) && (
+                    <div className="sm:col-span-2"><label className="label">Email (para la factura)</label><input name="email" type="email" inputMode="email" className="input" /></div>
+                  )}
                   {has("fecha") && (
                     <div><label className="label">Fecha de entrega</label><input name="due_date" type="date" className="input" /></div>
                   )}

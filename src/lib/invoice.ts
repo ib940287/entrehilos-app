@@ -22,7 +22,7 @@ export type InvoiceOrder = {
 };
 
 export const INVOICE_SELECT =
-  "number, order_date, delivery_method, pickup_point, address, payment_status, payment_method, amount_paid, customers(name, phone, email), order_items(qty, unit_price, size, design, products(name))";
+  "number, order_date, invoice_sent_at, delivery_method, pickup_point, address, payment_status, payment_method, amount_paid, customers(name, phone, email), order_items(qty, unit_price, size, design, products(name))";
 
 /** Las fuentes estándar del PDF solo aceptan caracteres latinos (WinAnsi): quitamos emojis y símbolos. */
 function clean(s: string) {
@@ -40,6 +40,70 @@ function fit(s: string, font: PDFFont, size: number, max: number) {
   let c = clean(s);
   while (c.length > 3 && font.widthOfTextAtSize(c, size) > max) c = c.slice(0, -2);
   return c === clean(s) ? c : `${c.trimEnd()}...`;
+}
+
+/** Parte un texto en líneas que caben en `max` puntos. */
+function wrap(s: string, font: PDFFont, size: number, max: number) {
+  const lines: string[] = [];
+  let line = "";
+  for (const w of clean(s).split(/\s+/)) {
+    const next = line ? `${line} ${w}` : w;
+    if (line && font.widthOfTextAtSize(next, size) > max) {
+      lines.push(line);
+      line = w;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
+
+/** Política de cambios y devoluciones que va en cada factura. */
+const POLICY: { title: string; body: string }[] = [
+  { title: "Piezas de stock:", body: "tienes 30 días desde la entrega para solicitar un cambio o devolución. La pieza debe estar sin usar, sin lavar, con sus etiquetas y empaque original, y con esta factura." },
+  { title: "Pedidos personalizados (custom):", body: "se bordan a mano especialmente para ti, por eso no aceptan cambios ni devoluciones." },
+  { title: "Revisa tu pieza al recibirla:", body: "no se aceptan reclamos por defectos o daños visibles reportados después de la entrega, ni por daños causados por uso, lavado o cuidado inadecuado." },
+  { title: "Hecho a mano:", body: "pequeñas variaciones en el bordado, el color o la posición de los detalles son parte de cada pieza y no se consideran defectos." },
+  { title: "Inspección:", body: "todo cambio o devolución se inspecciona antes de ser aprobado. Los costos de envío no son reembolsables." },
+  { title: "¿Cómo lo solicito?", body: `escríbenos por Instagram @${IG} con tu número de pedido dentro de los 30 días.` },
+];
+
+const POLICY_SIZE = 8.5;
+const POLICY_LEAD = 11;
+
+function policyLayout(font: PDFFont, bold: PDFFont, max: number) {
+  return POLICY.map((p) => {
+    // La primera línea empieza después del título en negrita
+    const indent = bold.widthOfTextAtSize(clean(p.title), POLICY_SIZE) + 3;
+    const firstWords: string[] = [];
+    const words = clean(p.body).split(/\s+/);
+    while (words.length && font.widthOfTextAtSize([...firstWords, words[0]].join(" "), POLICY_SIZE) <= max - indent) firstWords.push(words.shift()!);
+    const rest = wrap(words.join(" "), font, POLICY_SIZE, max);
+    return { title: clean(p.title), indent, first: firstWords.join(" "), rest };
+  });
+}
+
+function policyHeight(layout: ReturnType<typeof policyLayout>) {
+  return 22 + layout.reduce((h, p) => h + (1 + p.rest.length) * POLICY_LEAD + 4, 0) + 10;
+}
+
+function drawPolicy(page: PDFPage, layout: ReturnType<typeof policyLayout>, x: number, yTop: number, w: number, sans: PDFFont, bold: PDFFont, serifIt: PDFFont) {
+  const h = policyHeight(layout);
+  page.drawRectangle({ x, y: yTop - h, width: w, height: h, color: rgb(1, 1, 1), borderColor: LINEA, borderWidth: 0.5 });
+  let y = yTop - 18;
+  text(page, "Cambios y devoluciones", x + 14, y, serifIt, 12, FUCSIA);
+  y -= 16;
+  for (const p of layout) {
+    page.drawCircle({ x: x + 17, y: y + 3, size: 1.6, color: FUCSIA });
+    text(page, p.title, x + 24, y, bold, POLICY_SIZE, TINTA);
+    text(page, p.first, x + 24 + p.indent, y, sans, POLICY_SIZE, GRIS);
+    for (const l of p.rest) {
+      y -= POLICY_LEAD;
+      text(page, l, x + 24, y, sans, POLICY_SIZE, GRIS);
+    }
+    y -= POLICY_LEAD + 4;
+  }
 }
 
 export async function buildInvoicePdf(o: InvoiceOrder): Promise<Uint8Array> {
@@ -124,11 +188,25 @@ export async function buildInvoicePdf(o: InvoiceOrder): Promise<Uint8Array> {
     text(page, "PAGADO", M + 20, y + 4, bold, 11, TINTA);
   }
 
+  // Política de cambios: debajo de los totales, o en una segunda página si no cabe
+  const boxW = width - 2 * M;
+  const layout = policyLayout(sans, bold, boxW - 38);
+  const ph = policyHeight(layout);
+  const policyTop = y - 34;
+  if (policyTop - ph >= 122) {
+    drawPolicy(page, layout, M, policyTop, boxW, sans, bold, serifIt);
+  } else {
+    const p2 = pdf.addPage([width, height]);
+    p2.drawRectangle({ x: 0, y: 0, width, height, color: CREMA });
+    text(p2, `Pedido #${o.number}`, M, height - 60, serif, 16, FUCSIA);
+    drawPolicy(p2, layout, M, height - 80, boxW, sans, bold, serifIt);
+  }
+
   // Pie
   page.drawLine({ start: { x: M, y: 110 }, end: { x: width - M, y: 110 }, thickness: 0.5, color: LINEA });
   text(page, "Gracias por apoyar lo hecho a mano.", M, 86, serifIt, 14, FUCSIA);
   text(page, "Cada pieza es única, como tú.", M, 68, sans, 10, GRIS);
-  right(page, `@${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}`, width - M, 86, bold, 10, TINTA);
+  right(page, `@${IG}`, width - M, 86, bold, 10, TINTA);
   right(page, "made in pty", width - M, 68, sans, 10, GRIS);
 
   return pdf.save();

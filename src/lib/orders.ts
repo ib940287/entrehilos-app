@@ -38,6 +38,8 @@ export function missingOf(o: Order): Missing[] {
   const c = o.customers;
   if (!c) out.push({ key: "cliente", label: "Clienta" });
   else if (!c.phone && !c.instagram && !c.email) out.push({ key: "contacto", label: "Contacto de la clienta" });
+  // El email es necesario para enviar la factura (los PR no llevan factura)
+  if (open && c && !c.email && o.payment_status !== "cortesia") out.push({ key: "email", label: "Email de la clienta" });
   if (open && !o.due_date) out.push({ key: "fecha", label: "Fecha de entrega" });
   if (open && o.delivery_method === "pickup" && !o.pickup_point) out.push({ key: "lugar", label: "Lugar de retiro" });
   if (open && o.delivery_method === "delivery" && !o.address) out.push({ key: "direccion", label: "Dirección de envío" });

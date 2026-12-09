@@ -32,8 +32,8 @@ export function OrderFields({ order, customers, drops }: { order?: Order; custom
             <input className="input" name="customer_instagram" placeholder="@usuario" />
           </div>
           <div className="md:col-span-2">
-            <label className="label">Email (para la factura)</label>
-            <input className="input" name="customer_email" type="email" inputMode="email" />
+            <label className="label">Email (para la factura) *</label>
+            <input className="input" name="customer_email" type="email" inputMode="email" required />
           </div>
         </>
       )}

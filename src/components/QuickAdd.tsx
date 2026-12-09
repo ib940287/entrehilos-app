@@ -87,6 +87,8 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
       });
       if ("error" in r) return toast(r.error, "error");
       toast(`Pedido #${r.number} registrado ✿`);
+      if (r.notice) toast(r.notice);
+      if (r.warn) toast(r.warn, "error");
       setCreated(r);
     });
   }
@@ -118,7 +120,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
       <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Nombre" className="input" autoFocus />
       <div className="grid grid-cols-2 gap-2">
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Celular" inputMode="tel" className="input" />
-        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" inputMode="email" className="input" />
+        <input value={email} onChange={(e) => setEmail(e.target.value)} required={total > 0} placeholder={total > 0 ? "Email (factura) *" : "Email"} type="email" inputMode="email" className="input" />
       </div>
 
       <Seg value={delivery} onChange={setDelivery} options={[{ key: "pickup", label: "Retiro" }, { key: "delivery", label: "Envío" }]} />
