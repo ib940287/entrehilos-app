@@ -112,7 +112,8 @@ export async function deleteOrder(id: string) {
 
 export async function setItemStage(itemId: string, stage: Stage) {
   const supabase = await createClient();
-  const { data: item } = await supabase.from("order_items").select("stage, product_id, qty").eq("id", itemId).single();
+  const { data: item } = await supabase.from("order_items").select("stage, product_id, qty, orders(for_stock)").eq("id", itemId).single();
+  const forStock = !!(item?.orders as unknown as { for_stock: boolean } | null)?.for_stock;
   {
     const { error: err } = await supabase.from("order_items").update({ stage }).eq("id", itemId);
     if (err) return fail(err);
@@ -123,12 +124,15 @@ export async function setItemStage(itemId: string, stage: Stage) {
   } else if (item && item.product_id && ["nuevo", "confirmado"].includes(stage) && !["nuevo", "confirmado"].includes(item.stage)) {
     await consumeMaterials(supabase, item.product_id, item.qty, +1);
   }
-  // Productos con stock (ya hechos): baja al entregar
+  // Inventario del producto: un pedido de clienta lo baja al entregar;
+  // la producción para stock lo sube al terminar ("Entregado" = ya está en stock).
+  const sign = forStock ? 1 : -1;
   if (item && item.product_id && stage === "entregado" && item.stage !== "entregado") {
-    await adjustProductStock(supabase, item.product_id, -item.qty);
+    await adjustProductStock(supabase, item.product_id, sign * item.qty, forStock);
   } else if (item && item.product_id && item.stage === "entregado" && stage !== "entregado") {
-    await adjustProductStock(supabase, item.product_id, item.qty);
+    await adjustProductStock(supabase, item.product_id, -sign * item.qty, forStock);
   }
+  if (forStock) revalidatePath("/catalogo", "layout");
   revalidatePath("/pedidos", "layout");
   revalidatePath("/");
 }
@@ -150,11 +154,12 @@ async function consumeForItems(supabase: Awaited<ReturnType<typeof createClient>
   for (const i of items) if (i.product_id) await consumeMaterials(supabase, i.product_id, i.qty, -1);
 }
 
-async function adjustProductStock(supabase: Awaited<ReturnType<typeof createClient>>, productId: string, delta: number) {
+async function adjustProductStock(supabase: Awaited<ReturnType<typeof createClient>>, productId: string, delta: number, startStock = false) {
   const { data: p } = await supabase.from("products").select("stock").eq("id", productId).single();
-  if (p && p.stock !== null) {
-    await supabase.from("products").update({ stock: Math.max(0, p.stock + delta) }).eq("id", productId);
-  }
+  if (!p) return;
+  // Productos "hechos a pedido" (stock vacío) empiezan a llevar stock cuando se producen para stock
+  if (p.stock === null && !startStock) return;
+  await supabase.from("products").update({ stock: Math.max(0, (p.stock ?? 0) + delta) }).eq("id", productId);
 }
 
 export async function updateItem(itemId: string, fd: FormData) {
@@ -343,4 +348,46 @@ export async function sendInvoice(orderId: string) {
   }
   await supabase.from("orders").update({ invoice_sent_at: new Date().toISOString() }).eq("id", orderId);
   revalidatePath(`/pedidos/${orderId}`);
+}
+
+export type StockLine = { product_id: string; size: string | null; qty: number; assigned_to: string | null };
+
+/** Producción para stock: un "pedido" sin clienta que al terminar suma al inventario. */
+export async function createStockBatch(input: { lines: StockLine[]; due_date: string | null; notes: string | null }) {
+  const lines = input.lines.filter((l) => l.product_id && l.qty > 0);
+  if (!lines.length) return fail("Elige al menos un producto.");
+  const supabase = await createClient();
+  const { data: order, error } = await supabase
+    .from("orders")
+    .insert({
+      for_stock: true,
+      channel: "Stock",
+      due_date: input.due_date,
+      notes: input.notes,
+      payment_status: "pagado",
+      amount_paid: 0,
+    })
+    .select("id, number")
+    .single();
+  if (error) return fail(error);
+  const rows = await Promise.all(
+    lines.map(async (l) => ({
+      order_id: order.id,
+      product_id: l.product_id,
+      size: l.size,
+      qty: l.qty,
+      unit_price: 0,
+      unit_cost: await costOf(supabase, l.product_id),
+      assigned_to: l.assigned_to,
+      stage: "nuevo" as Stage,
+    })),
+  );
+  const { error: e2 } = await supabase.from("order_items").insert(rows);
+  if (e2) {
+    await supabase.from("orders").delete().eq("id", order.id);
+    return fail(e2);
+  }
+  revalidatePath("/pedidos", "layout");
+  revalidatePath("/");
+  return { id: order.id as string, number: order.number as number };
 }

@@ -32,17 +32,21 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
       <div>
         <Link href="/pedidos" className="text-sm text-gris">← Pedidos</Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="h1">#{o.number} · {o.customers?.name ?? "Sin cliente"}</h1>
+          <h1 className="h1">#{o.number} · {o.for_stock ? <span className="text-lavanda">Producción para stock</span> : o.customers?.name ?? "Sin cliente"}</h1>
           <PriorityChip p={priorityOf(o.due_date, o.urgent, done)} text={done ? "Entregado" : dueLabel(o.due_date)} />
-          <PaymentChip status={o.payment_status} />
+          {!o.for_stock && <PaymentChip status={o.payment_status} />}
           {o.urgent && <span className="chip bg-fucsia text-white ring-fucsia">Urgente</span>}
         </div>
         <p className="mt-1 text-sm text-gris">
-          Pedido el {shortDate(o.order_date)} · {o.channel ?? "—"} · {o.drops?.name ?? "Custom"} · Etapa: {stageLabel(orderStage(o))}
+          {o.for_stock
+            ? <>Creada el {shortDate(o.order_date)} · costo estimado {money(cost)} · Etapa: {stageLabel(orderStage(o))} · al terminar se suma al stock</>
+            : <>Pedido el {shortDate(o.order_date)} · {o.channel ?? "—"} · {o.drops?.name ?? "Custom"} · Etapa: {stageLabel(orderStage(o))}</>}
           {o.customers && <> · <Link className="underline" href={`/clientes/${o.customers.id}`}>ver cliente</Link></>}
         </p>
       </div>
 
+      {!o.for_stock && (
+        <>
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="card p-4"><div className="label">Total</div><div className="text-xl font-bold">{money(total)}</div></div>
         <div className="card p-4"><div className="label">Cobrado</div><div className="text-xl font-bold">{money(o.payment_status === "pagado" ? total : o.amount_paid)}</div></div>
@@ -71,6 +75,9 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
               : null}
         </span>
       </div>
+
+        </>
+      )}
 
       <section className="card p-5">
         <h2 className="h2 mb-4">Piezas</h2>
@@ -137,6 +144,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
         </details>
       </section>
 
+      {!o.for_stock && (
       <section className="card p-5">
         <h2 className="h2 mb-4">Datos del pedido</h2>
         <ActionForm action={updateOrder.bind(null, o.id)} success="Pedido actualizado" className="space-y-4">
@@ -144,6 +152,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
           <button className="btn-primary">Guardar cambios</button>
         </ActionForm>
       </section>
+      )}
 
       <ActionForm action={deleteOrder.bind(null, o.id)} success="Pedido eliminado" confirm="¿Eliminar este pedido completo? No se puede deshacer." className="text-right">
         <button className="btn-ghost btn-sm text-red-600">Eliminar pedido</button>

@@ -4,6 +4,7 @@ import type { Order } from "./types";
 export function salesSummary(orders: Order[]) {
   let revenue = 0, cogs = 0, units = 0, collected = 0, receivable = 0;
   for (const o of orders) {
+    if (o.for_stock) continue; // producción para stock no es venta
     const items = o.order_items ?? [];
     const total = items.reduce((s, i) => s + Number(i.unit_price) * i.qty, 0);
     const c = items.reduce((s, i) => s + Number(i.unit_cost ?? 0) * i.qty, 0);

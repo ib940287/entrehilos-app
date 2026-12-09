@@ -13,6 +13,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
   const view = (sp.vista as string) ?? "tablero";
   const dropFilter = (sp.drop as string) ?? "";
   const who = (sp.quien as string) ?? "";
+  const tipo = (sp.tipo as string) ?? "";
   const supabase = await createClient();
 
   let q = supabase.from("orders").select(ORDER_SELECT).order("due_date", { ascending: true, nullsFirst: false });
@@ -22,16 +23,33 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
     supabase.from("drops").select("id,name").order("created_at", { ascending: false }),
     supabase.from("team_members").select("id,name").eq("active", true).order("name"),
   ]);
-  const orders = (ordersRaw ?? []) as Order[];
+  const everything = (ordersRaw ?? []) as Order[];
+  const clientOrders = everything.filter((o) => !o.for_stock);
+  const stockOrders = everything.filter((o) => o.for_stock);
+  const boardOrders = tipo === "clientes" ? clientOrders : tipo === "stock" ? stockOrders : everything;
+  const openCount = (list: Order[]) => list.reduce((a, o) => a + (o.order_items ?? []).filter((i) => i.stage !== "entregado").reduce((x, i) => x + i.qty, 0), 0);
   const qs = (o: Record<string, string>) =>
-    "?" + new URLSearchParams({ vista: view, ...(dropFilter && { drop: dropFilter }), ...(who && { quien: who }), ...o }).toString();
+    "?" + new URLSearchParams({ vista: view, ...(dropFilter && { drop: dropFilter }), ...(who && { quien: who }), ...(tipo && { tipo }), ...o }).toString();
+  const tipoChip = (k: string, label: string, n: number) => (
+    <Link
+      href={qs({ tipo: k })}
+      className={`rounded-full px-4 py-2 text-sm font-medium ring-1 ${tipo === k ? (k === "stock" ? "bg-lavanda text-white ring-lavanda" : "bg-tinta text-white ring-tinta") : "bg-white ring-black/10"}`}
+    >
+      {label} <span className="opacity-70">{n}</span>
+    </Link>
+  );
 
   return (
     <div>
       <PageHeader
         title="Pedidos"
         subtitle="qué hay que hacer, para cuándo y quién lo hace"
-        action={<Link href="/pedidos/nuevo" className="btn-primary">+ Nuevo pedido</Link>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/pedidos/stock" className="btn-secondary">+ Producir para stock</Link>
+            <Link href="/pedidos/nuevo" className="btn-primary">+ Nuevo pedido</Link>
+          </div>
+        }
       />
       <div className="flex flex-wrap items-center gap-3">
         <Tabs
@@ -44,6 +62,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
         />
         <form className="mb-4 flex flex-wrap gap-2">
           <input type="hidden" name="vista" value={view} />
+          {tipo && <input type="hidden" name="tipo" value={tipo} />}
           <select name="drop" defaultValue={dropFilter} className="input w-auto">
             <option value="">Todos los drops</option>
             {drops?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -58,14 +77,22 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
         </form>
       </div>
 
-      {orders.length === 0 ? (
+      {view === "tablero" && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {tipoChip("", "Todo", openCount(everything))}
+          {tipoChip("clientes", "Pedidos de clientes", openCount(clientOrders))}
+          {tipoChip("stock", "Para stock", openCount(stockOrders))}
+        </div>
+      )}
+
+      {everything.length === 0 ? (
         <Empty>Todavía no hay pedidos. <Link className="text-fucsia underline" href="/pedidos/nuevo">Crea el primero</Link>.</Empty>
       ) : view === "lista" ? (
-        <ListView orders={orders} />
+        <ListView orders={clientOrders} stock={stockOrders} />
       ) : view === "entregas" ? (
-        <DeliveryView orders={orders} />
+        <DeliveryView orders={clientOrders} />
       ) : (
-        <Board orders={orders} who={who} />
+        <Board orders={boardOrders} who={who} />
       )}
     </div>
   );
@@ -113,7 +140,7 @@ function Board({ orders, who }: { orders: Order[]; who: string }) {
               className="max-w-full truncate rounded-full bg-white px-2.5 py-1 text-xs ring-1 ring-black/5 hover:ring-fucsia"
               title={itemTitle(i)}
             >
-              <span className="text-gris">#{i.order.number}</span> {i.order.customers?.name ?? "Sin cliente"}
+              <span className="text-gris">#{i.order.number}</span> {i.order.for_stock ? "stock" : i.order.customers?.name ?? "Sin cliente"}
             </Link>
           ))}
         </div>
@@ -130,17 +157,19 @@ function ItemCard({ item, order }: { item: OrderItem; order: Order }) {
   const next = nextStage(item.stage);
   const prev = prevStage(item.stage);
   return (
-    <article className={`card p-3 ${item.blocked ? "ring-2 ring-red-300" : ""}`}>
+    <article className={`card p-3 ${item.blocked ? "ring-2 ring-red-300" : order.for_stock ? "border-l-4 border-lavanda" : ""}`}>
       <Link href={`/pedidos/${order.id}`} className="block">
         <div className="flex items-start justify-between gap-2">
-          <div className="font-medium leading-tight">{order.customers?.name ?? "Sin cliente"}</div>
+          <div className="font-medium leading-tight">
+            {order.for_stock ? <span className="text-lavanda">Para stock</span> : order.customers?.name ?? "Sin cliente"}
+          </div>
           <span className="text-xs text-gris">#{order.number}</span>
         </div>
         <div className="mt-0.5 text-sm text-gris">{itemTitle(item)}{item.qty > 1 ? ` ×${item.qty}` : ""}</div>
         <div className="mt-2 flex flex-wrap gap-1">
           <PriorityChip p={p} text={dueLabel(order.due_date)} />
           {order.urgent && <span className="chip bg-fucsia text-white ring-fucsia">Urgente</span>}
-          {order.payment_status === "pendiente" && <PaymentChip status="pendiente" />}
+          {!order.for_stock && order.payment_status === "pendiente" && <PaymentChip status="pendiente" />}
         </div>
         {item.blocked && <div className="mt-2 text-xs text-red-600">⚠ {item.blocked_reason || "Bloqueado"}</div>}
         {item.team_members?.name && <div className="mt-2 font-hand text-sm text-lavanda">{item.team_members.name}</div>}
@@ -161,13 +190,14 @@ function ItemCard({ item, order }: { item: OrderItem; order: Order }) {
   );
 }
 
-function ListView({ orders }: { orders: Order[] }) {
+function ListView({ orders, stock }: { orders: Order[]; stock: Order[] }) {
   const open = orders.filter((o) => !isDone(o));
   const groups = [
     { key: "atrasado", label: "Atrasados", list: open.filter((o) => (daysUntil(o.due_date) ?? 1) < 0) },
     { key: "semana", label: "Esta semana", list: open.filter((o) => { const d = daysUntil(o.due_date); return d !== null && d >= 0 && d <= 7; }) },
     { key: "luego", label: "Más adelante", list: open.filter((o) => (daysUntil(o.due_date) ?? -1) > 7) },
     { key: "sin", label: "Sin fecha de entrega", list: open.filter((o) => o.due_date === null) },
+    { key: "stock", label: "Producción para stock (en proceso)", list: stock.filter((o) => !isDone(o)) },
     { key: "hecho", label: "Entregados", list: orders.filter(isDone) },
   ];
   return (
@@ -186,11 +216,11 @@ function ListView({ orders }: { orders: Order[] }) {
                   return (
                     <tr key={o.id} className="hover:bg-fucsia-50/40">
                       <td><Link className="text-fucsia" href={`/pedidos/${o.id}`}>#{o.number}</Link></td>
-                      <td><Link href={`/pedidos/${o.id}`}>{o.customers?.name ?? "—"}</Link>{o.urgent && <span className="ml-1 text-fucsia">●</span>}</td>
+                      <td><Link href={`/pedidos/${o.id}`}>{o.for_stock ? <span className="text-lavanda">Para stock</span> : o.customers?.name ?? "—"}</Link>{o.urgent && <span className="ml-1 text-fucsia">●</span>}</td>
                       <td className="text-gris">{(o.order_items ?? []).map((i) => itemTitle(i)).join(", ")}</td>
                       <td><PriorityChip p={priorityOf(o.due_date, o.urgent, done)} text={done ? "Entregado" : dueLabel(o.due_date)} /></td>
                       <td>{stageLabel(orderStage(o))}</td>
-                      <td><PaymentChip status={o.payment_status} /></td>
+                      <td>{o.for_stock ? "—" : <PaymentChip status={o.payment_status} />}</td>
                       <td className="text-right tabular-nums">{money(orderTotal(o))}</td>
                       <td className="text-right tabular-nums">{orderBalance(o) ? money(orderBalance(o)) : "—"}</td>
                     </tr>

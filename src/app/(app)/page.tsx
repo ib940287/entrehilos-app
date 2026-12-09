@@ -18,7 +18,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     supabase.from("materials").select("name, stock, min_stock"),
     supabase.from("item_stage_log").select("item_id, stage, changed_at").in("stage", ["confirmado", "bordado", "listo", "empacado", "entregado"]),
   ]);
-  const all = (ordersRaw ?? []) as Order[];
+  const everything = (ordersRaw ?? []) as Order[];
+  // Pedidos de clientes (la producción para stock va aparte)
+  const all = everything.filter((o) => !o.for_stock);
+  const stockOpen = everything.filter((o) => o.for_stock).flatMap((o) => (o.order_items ?? []).filter((i) => i.stage !== "entregado"));
   const today = todayISO();
   const month = today.slice(0, 7);
   const year = today.slice(0, 4);
@@ -34,7 +37,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const open = all.filter((o) => !isDone(o));
   const late = open.filter((o) => (daysUntil(o.due_date) ?? 1) < 0);
   const soon = open.filter((o) => { const d = daysUntil(o.due_date); return d !== null && d >= 0 && d <= 3; });
-  const openItems = all.flatMap((o) => (o.order_items ?? []).filter((i) => i.stage !== "entregado"));
+  const openItems = everything.flatMap((o) => (o.order_items ?? []).filter((i) => i.stage !== "entregado"));
   const blocked = openItems.filter((i) => i.blocked);
   const byPerson = groupSum(openItems, (i) => i.team_members?.name ?? "Sin asignar", (i) => i.qty);
 
@@ -146,7 +149,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             </Link>
           ))}
         </div>
-        <p className="mt-2 text-center text-xs text-gris">piezas en cada etapa</p>
+        <p className="mt-2 text-center text-xs text-gris">
+          piezas en cada etapa{stockOpen.length > 0 && <> · <Link href="/pedidos?tipo=stock" className="text-lavanda underline">{stockOpen.reduce((a, i) => a + i.qty, 0)} son para stock</Link></>}
+        </p>
       </section>
 
       {/* 3. Cómo va la plata */}
