@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { ORDER_SELECT, isDone } from "@/lib/orders";
+import { ORDER_SELECT, isDone, missingOf } from "@/lib/orders";
 import { groupSum, salesSummary } from "@/lib/finance";
 import { STAGES } from "@/lib/constants";
 import { daysUntil, money, pct, todayISO } from "@/lib/format";
@@ -93,6 +93,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   if (toDeliver.length) todos.push({ tone: "lima", text: <><strong>{toDeliver.length} {toDeliver.length === 1 ? "pedido listo" : "pedidos listos"}</strong> para entregar</>, href: "/pedidos?vista=entregas" });
   if (unpaid.length) todos.push({ tone: "lavanda", text: <><strong>Te deben {cash(receivableAll, 0)}</strong> · {unpaid.length} {unpaid.length === 1 ? "pedido sin pagar completo" : "pedidos sin pagar completo"}</>, href: "/pedidos?vista=lista" });
   if (low.length) todos.push({ tone: "fucsia", text: <>Comprar insumos: <strong>{low.map((m) => m.name).join(", ")}</strong></>, href: "/insumos" });
+  const incomplete = open.filter((o) => missingOf(o).length > 0).length;
+  if (incomplete) todos.push({ tone: "fucsia", text: <><strong>{incomplete} {incomplete === 1 ? "pedido con datos incompletos" : "pedidos con datos incompletos"}</strong> (fecha, talla, precio…)</>, href: "/pedidos/completar" });
   if (blocked.length) todos.push({ tone: "red", text: <><strong>{blocked.length} {blocked.length === 1 ? "pieza detenida" : "piezas detenidas"}</strong> (falta algo para seguir)</>, href: "/pedidos" });
   const dot = { red: "bg-red-500", fucsia: "bg-fucsia", lavanda: "bg-lavanda", lima: "bg-lima" };
 

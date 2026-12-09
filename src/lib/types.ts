@@ -24,7 +24,7 @@ export type OrderItem = {
   qty: number; unit_price: number; unit_cost: number | null; stage: Stage; blocked: boolean;
   blocked_reason: string | null; assigned_to: string | null; notes: string | null;
   stage_changed_at: string; created_at: string;
-  products?: { name: string } | null;
+  products?: { name: string; sizes?: string[] | null } | null;
   team_members?: { name: string } | null;
 };
 export type Order = {
@@ -33,7 +33,7 @@ export type Order = {
   pickup_point: string | null; address: string | null; payment_status: string;
   payment_method: string | null; amount_paid: number; urgent: boolean; notes: string | null;
   created_at: string;
-  customers?: { id: string; name: string; phone: string | null; email?: string | null; address?: string | null } | null;
+  customers?: { id: string; name: string; phone: string | null; email?: string | null; address?: string | null; instagram?: string | null } | null;
   popup_id?: string | null; invoice_sent_at?: string | null; for_stock?: boolean;
   drops?: { name: string } | null;
   order_items?: OrderItem[];

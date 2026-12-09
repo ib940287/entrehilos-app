@@ -391,3 +391,49 @@ export async function createStockBatch(input: { lines: StockLine[]; due_date: st
   revalidatePath("/");
   return { id: order.id as string, number: order.number as number };
 }
+
+/** Guarda solo los datos que faltaban (campos vacíos se ignoran). */
+export async function completeOrder(orderId: string, fd: FormData) {
+  const supabase = await createClient();
+  const orderPatch: Record<string, string> = {};
+  for (const k of ["due_date", "pickup_point", "address"]) {
+    const v = str(fd.get(k));
+    if (v) orderPatch[k] = v;
+  }
+  if (fd.get("is_pr") === "on") orderPatch.payment_status = "cortesia";
+  if (Object.keys(orderPatch).length) {
+    const { error } = await supabase.from("orders").update(orderPatch).eq("id", orderId);
+    if (error) return fail(error);
+  }
+
+  // Clienta: crear si no hay, o agregarle contacto
+  const customerId = str(fd.get("customer_id"));
+  const newName = str(fd.get("customer_name"));
+  const contact: Record<string, string> = {};
+  const phone = str(fd.get("phone"));
+  const ig = str(fd.get("instagram"));
+  const email = str(fd.get("email"));
+  if (phone) contact.phone = phone;
+  if (ig) contact.instagram = ig.replace(/^@/, "");
+  if (email) contact.email = email;
+  if (customerId && Object.keys(contact).length) {
+    const { error } = await supabase.from("customers").update(contact).eq("id", customerId);
+    if (error) return fail(error);
+  } else if (!customerId && newName) {
+    const { data, error } = await supabase.from("customers").insert({ name: newName, ...contact }).select("id").single();
+    if (error) return fail(error);
+    await supabase.from("orders").update({ customer_id: data.id }).eq("id", orderId);
+  }
+
+  // Piezas
+  for (const [k, v] of fd.entries()) {
+    const m = /^(size|price|design)_(.+)$/.exec(k);
+    const val = typeof v === "string" ? v.trim() : "";
+    if (!m || !val) continue;
+    const patch = m[1] === "size" ? { size: val } : m[1] === "design" ? { design: val } : { unit_price: num(val) ?? 0 };
+    const { error } = await supabase.from("order_items").update(patch).eq("id", m[2]).eq("order_id", orderId);
+    if (error) return fail(error);
+  }
+  revalidatePath("/pedidos", "layout");
+  revalidatePath("/");
+}

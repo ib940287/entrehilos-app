@@ -2,7 +2,7 @@ import { STAGES, type Stage } from "./constants";
 import type { Order, OrderItem } from "./types";
 
 export const ORDER_SELECT =
-  "*, customers(id,name,phone,email,address), drops(name), order_items(*, products(name), team_members(name))";
+  "*, customers(id,name,phone,email,address,instagram), drops(name), order_items(*, products(name,sizes), team_members(name))";
 
 export function orderTotal(o: Order) {
   return (o.order_items ?? []).reduce((s, i) => s + Number(i.unit_price) * i.qty, 0);
@@ -26,4 +26,27 @@ export function isDone(o: Order) {
 }
 export function itemTitle(i: OrderItem) {
   return [i.products?.name, i.design, i.size].filter(Boolean).join(" · ") || "Pieza";
+}
+
+export type Missing = { key: string; label: string; itemId?: string };
+
+/** Qué datos le faltan a un pedido de clienta (para completarlos rápido). */
+export function missingOf(o: Order): Missing[] {
+  if (o.for_stock) return [];
+  const out: Missing[] = [];
+  const open = !isDone(o);
+  const c = o.customers;
+  if (!c) out.push({ key: "cliente", label: "Clienta" });
+  else if (!c.phone && !c.instagram && !c.email) out.push({ key: "contacto", label: "Contacto de la clienta" });
+  if (open && !o.due_date) out.push({ key: "fecha", label: "Fecha de entrega" });
+  if (open && o.delivery_method === "pickup" && !o.pickup_point) out.push({ key: "lugar", label: "Lugar de retiro" });
+  if (open && o.delivery_method === "delivery" && !o.address) out.push({ key: "direccion", label: "Dirección de envío" });
+  const items = o.order_items ?? [];
+  if (!items.length) out.push({ key: "piezas", label: "Piezas del pedido" });
+  for (const i of items) {
+    if (!i.product_id && !i.design) out.push({ key: "pieza", label: "Qué pieza es", itemId: i.id });
+    if (!i.size && (i.products?.sizes?.length ?? 0) > 1) out.push({ key: "talla", label: "Talla", itemId: i.id });
+    if (Number(i.unit_price) === 0 && o.payment_status !== "cortesia") out.push({ key: "precio", label: "Precio", itemId: i.id });
+  }
+  return out;
 }

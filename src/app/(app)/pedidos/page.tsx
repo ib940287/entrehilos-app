@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { STAGES, nextStage, prevStage, stageLabel } from "@/lib/constants";
-import { ORDER_SELECT, itemTitle, orderBalance, orderStage, orderTotal, isDone } from "@/lib/orders";
+import { ORDER_SELECT, missingOf, itemTitle, orderBalance, orderStage, orderTotal, isDone } from "@/lib/orders";
 import { daysUntil, dueLabel, priorityOf } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
 import { Empty, PageHeader, PaymentChip, PriorityChip, Tabs } from "@/components/ui";
@@ -26,6 +26,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
   ]);
   const everything = (ordersRaw ?? []) as Order[];
   const clientOrders = everything.filter((o) => !o.for_stock);
+  const incomplete = clientOrders.filter((o) => !isDone(o) && missingOf(o).length > 0).length;
   const stockOrders = everything.filter((o) => o.for_stock);
   const boardOrders = tipo === "clientes" ? clientOrders : tipo === "stock" ? stockOrders : everything;
   const openCount = (list: Order[]) => list.reduce((a, o) => a + (o.order_items ?? []).filter((i) => i.stage !== "entregado").reduce((x, i) => x + i.qty, 0), 0);
@@ -59,6 +60,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
             { key: "tablero", label: "Tablero", href: qs({ vista: "tablero" }) },
             { key: "lista", label: "Por fecha", href: qs({ vista: "lista" }) },
             { key: "entregas", label: "Entregas", href: qs({ vista: "entregas" }) },
+            { key: "completar", label: `Por completar${incomplete ? ` (${incomplete})` : ""}`, href: "/pedidos/completar" },
           ]}
         />
         <form className="mb-4 flex flex-wrap gap-2">
