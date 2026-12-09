@@ -138,8 +138,8 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
         <PickedCustomer name={name} isNew={!customerId} onChange={() => { setPicked(false); setCustomerId(null); }} />
       )}
       {picked && <div className="grid grid-cols-2 gap-2">
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Celular" inputMode="tel" className="input" />
-        <input value={email} onChange={(e) => setEmail(e.target.value)} required={total > 0} placeholder={total > 0 ? "Email (factura) *" : "Email"} type="email" inputMode="email" className="input" />
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} required placeholder="Celular *" inputMode="tel" className="input" />
+        <input value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="Email *" type="email" inputMode="email" className="input" />
       </div>}
 
       <Seg value={delivery} onChange={setDelivery} options={[{ key: "pickup", label: "Retiro" }, { key: "delivery", label: "Envío" }]} />

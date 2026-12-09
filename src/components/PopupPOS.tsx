@@ -6,6 +6,7 @@ import { EXPENSE_CATEGORIES } from "@/lib/constants";
 import { money } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
 import { toast } from "./toast";
+import { CustomerPicker, PickedCustomer } from "./CustomerPicker";
 
 export type PosProduct = {
   id: string; name: string; price: number; sizes: string[]; stock: number | null;
@@ -30,7 +31,10 @@ export function PopupPOS({
   const [lines, setLines] = useState<Line[]>([]);
   const [picking, setPicking] = useState<string | null>(null);
   const [method, setMethod] = useState("Yappy");
-  const [who, setWho] = useState("");
+  const [client, setClient] = useState<{ id: string | null; name: string } | null>(null);
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const clientOk = !!client && !!phone.trim() && /\S+@\S+\.\S+/.test(email);
   const [cartOpen, setCartOpen] = useState(false);
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [custom, setCustom] = useState<{ name: string; price: string } | null>(null);
@@ -68,19 +72,25 @@ export function PopupPOS({
   }
 
   function charge() {
-    const w = who.trim();
-    const isIg = w.startsWith("@");
+    if (!client) return toast("Busca la clienta o créala como nueva.", "error");
+    if (!clientOk) return toast("Falta el celular o un email válido de la clienta.", "error");
     start(async () => {
       const r = await recordSale(popup.id, {
         lines: lines.map(({ product_id, name, size, qty, price }) => ({ product_id, name, size, qty, price })),
         payment_method: method,
-        customer_name: w && !isIg ? w : null,
-        customer_instagram: isIg ? w.slice(1) : null,
+        customer_id: client.id,
+        customer_name: client.name,
+        customer_phone: phone,
+        customer_email: email,
       });
-      if (r?.error) return toast(r.error, "error");
+      if (r && "error" in r) return toast(r.error, "error");
       toast(`¡Venta registrada! ${money(total)} ✿`);
+      if (r?.notice) toast(r.notice);
+      if (r?.warn) toast(r.warn, "error");
       setLines([]);
-      setWho("");
+      setClient(null);
+      setPhone("");
+      setEmail("");
       setCartOpen(false);
     });
   }
@@ -131,13 +141,26 @@ export function PopupPOS({
             </button>
           ))}
         </div>
-        <input
-          value={who}
-          onChange={(e) => setWho(e.target.value)}
-          placeholder="Nombre o @instagram (opcional)"
-          className="input mt-3"
-        />
-        <button onClick={charge} disabled={!lines.length || pending} className="btn-primary mt-3 w-full py-3 text-base">
+        <div className="mt-3 space-y-2">
+          {client ? (
+            <>
+              <PickedCustomer name={client.name} isNew={!client.id} onChange={() => setClient(null)} />
+              <div className="grid grid-cols-2 gap-2">
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Celular *" inputMode="tel" className="input" />
+                <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email *" type="email" inputMode="email" className="input" />
+              </div>
+            </>
+          ) : (
+            <CustomerPicker
+              onPick={(c, name) => {
+                setClient({ id: c?.id ?? null, name });
+                setPhone(c?.phone ?? "");
+                setEmail(c?.email ?? "");
+              }}
+            />
+          )}
+        </div>
+        <button onClick={charge} disabled={!lines.length || !clientOk || pending} className="btn-primary mt-3 w-full py-3 text-base">
           {pending ? "Guardando…" : `Registrar venta${count ? ` · ${count} ${count === 1 ? "pieza" : "piezas"}` : ""}`}
         </button>
       </div>

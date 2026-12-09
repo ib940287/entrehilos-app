@@ -2,9 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import nodemailer from "nodemailer";
 import { fail } from "@/lib/action";
-import { INVOICE_SELECT, buildInvoicePdf, type InvoiceOrder } from "@/lib/invoice";
+import { autoInvoice, deliverInvoice } from "@/lib/invoice-mail";
 import { num, str } from "@/lib/format";
 import type { Stage } from "@/lib/constants";
 
@@ -275,7 +274,7 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
   const items = input.items.filter((i) => (i.product_id || i.design) && i.qty > 0);
   if (!items.length) return fail("Agrega al menos una pieza.");
   if (input.delivery === "delivery" && !input.address?.trim()) return fail("Escribe la dirección de envío.");
-  if (items.some((i) => i.price > 0) && !input.email?.trim()) return fail("Escribe el email de la clienta para enviarle la factura.");
+  if (!input.phone?.trim() || !input.email?.trim()) return fail("Faltan datos de la clienta: celular y email son obligatorios.");
   const supabase = await createClient();
 
   // Clienta elegida en el buscador: se le actualizan los datos que se escribieron
@@ -352,46 +351,6 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
   const sent = input.paid && total > 0 ? await autoInvoice(supabase, order.id) : {};
   revalidatePath("/", "layout");
   return { id: order.id, number: order.number, ...sent };
-}
-
-type Supa = Awaited<ReturnType<typeof createClient>>;
-
-/** Arma el PDF y lo envía por Gmail. Devuelve un mensaje de error, o null si se envió. */
-async function deliverInvoice(supabase: Supa, orderId: string, onlyIfUnsent = false): Promise<{ error: string } | { to: string } | null> {
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
-  const { data } = await supabase.from("orders").select(INVOICE_SELECT).eq("id", orderId).maybeSingle();
-  if (!data) return { error: "No se encontró el pedido." };
-  const o = data as unknown as InvoiceOrder & { invoice_sent_at?: string | null };
-  if (onlyIfUnsent && o.invoice_sent_at) return null;
-  const to = o.customers?.email;
-  if (!to) return { error: "La clienta no tiene email. Agrégalo en su ficha." };
-  if (!user || !pass) return { error: "Falta configurar el correo de envío (GMAIL_USER y GMAIL_APP_PASSWORD en Vercel)." };
-
-  const pdf = await buildInvoicePdf(o);
-  const first = o.customers?.name.split(" ")[0] ?? "";
-  try {
-    const transport = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
-    await transport.sendMail({
-      from: `EntreHilos <${user}>`,
-      to,
-      subject: `Pedido #${o.number}`,
-      text: `Hola ${first}!\n\nGracias por tu compra en EntreHilos. Te adjuntamos la factura de tu pedido #${o.number}.\n\nCualquier cosa nos escribes por Instagram @${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}.\n\nCon cariño,\nEntreHilos · bordado a mano en Panamá`,
-      attachments: [{ filename: `EntreHilos-Pedido-${o.number}.pdf`, content: Buffer.from(pdf), contentType: "application/pdf" }],
-    });
-  } catch (e) {
-    return { error: `No se pudo enviar el correo: ${e instanceof Error ? e.message : "error desconocido"}` };
-  }
-  await supabase.from("orders").update({ invoice_sent_at: new Date().toISOString() }).eq("id", orderId);
-  return { to };
-}
-
-/** Envío automático al quedar pagado: nunca hace fallar la venta, solo avisa. */
-async function autoInvoice(supabase: Supa, orderId: string): Promise<{ notice?: string; warn?: string }> {
-  const r = await deliverInvoice(supabase, orderId, true);
-  if (!r) return {};
-  if ("error" in r) return { warn: `Guardado, pero la factura no se envió: ${r.error}` };
-  return { notice: `Factura enviada a ${r.to}` };
 }
 
 /** Botón "Enviar factura": envía (o reenvía) cuando la clienta lo pida. */

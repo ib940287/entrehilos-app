@@ -25,8 +25,8 @@ export function NewCustomerFields() {
         <input type="hidden" name="customer_name" value={picked.name} />
       </div>
       <div>
-        <label className="label">Teléfono / WhatsApp</label>
-        <input className="input" name="customer_phone" inputMode="tel" defaultValue={c?.phone ?? ""} />
+        <label className="label">Teléfono / WhatsApp *</label>
+        <input className="input" name="customer_phone" inputMode="tel" required defaultValue={c?.phone ?? ""} />
       </div>
       <div>
         <label className="label">Instagram</label>

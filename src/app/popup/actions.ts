@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/action";
 import { num, str, todayISO } from "@/lib/format";
+import { autoInvoice } from "@/lib/invoice-mail";
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
@@ -67,21 +68,21 @@ export type SaleLine = { product_id: string | null; name: string; size: string |
 export type SaleInput = {
   lines: SaleLine[];
   payment_method: string;
-  customer_name: string | null;
-  customer_instagram: string | null;
+  customer_id: string | null;
+  customer_name: string;
+  customer_phone: string;
+  customer_email: string;
 };
 
-async function customerFor(supabase: Supa, name: string | null, instagram: string | null) {
-  if (!name && !instagram) return null;
-  const label = name ?? `@${instagram!.replace(/^@/, "")}`;
-  const { data: existing } = await supabase.from("customers").select("id").ilike("name", label).maybeSingle();
-  if (existing) return existing.id as string;
-  const { data } = await supabase
-    .from("customers")
-    .insert({ name: label, instagram: instagram?.replace(/^@/, "") ?? null })
-    .select("id")
-    .single();
-  return (data?.id as string) ?? null;
+/** Clienta elegida en el buscador (se actualizan sus datos) o nueva. */
+async function customerFor(supabase: Supa, sale: SaleInput): Promise<{ id: string } | { error: string }> {
+  const contact = { phone: sale.customer_phone.trim(), email: sale.customer_email.trim() };
+  if (sale.customer_id) {
+    const { error } = await supabase.from("customers").update(contact).eq("id", sale.customer_id);
+    return error ? fail(error) : { id: sale.customer_id };
+  }
+  const { data, error } = await supabase.from("customers").insert({ name: sale.customer_name.trim(), ...contact }).select("id").single();
+  return error ? fail(error) : { id: data.id as string };
 }
 
 async function adjustStock(supabase: Supa, productId: string, delta: number) {
@@ -95,12 +96,16 @@ async function adjustStock(supabase: Supa, productId: string, delta: number) {
 export async function recordSale(popupId: string, sale: SaleInput) {
   const lines = sale.lines.filter((l) => l.qty > 0);
   if (!lines.length) return fail("Agrega al menos una pieza.");
+  if (!sale.customer_name.trim() || !sale.customer_phone.trim() || !sale.customer_email.trim())
+    return fail("Faltan datos de la clienta: nombre, celular y email.");
   const supabase = await createClient();
   const { data: popup } = await supabase.from("popups").select("id, name").eq("id", popupId).single();
   if (!popup) return fail("No se encontró el pop-up.");
 
   const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
-  const customer_id = await customerFor(supabase, sale.customer_name, sale.customer_instagram);
+  const c = await customerFor(supabase, sale);
+  if ("error" in c) return c;
+  const customer_id = c.id;
   const { data: order, error } = await supabase
     .from("orders")
     .insert({
@@ -142,7 +147,9 @@ export async function recordSale(popupId: string, sale: SaleInput) {
     return fail(e2);
   }
   for (const l of lines) if (l.product_id) await adjustStock(supabase, l.product_id, -l.qty);
+  const sent = total > 0 ? await autoInvoice(supabase, order.id) : {};
   refresh(popupId);
+  return sent;
 }
 
 export async function deleteSale(orderId: string, popupId: string) {
