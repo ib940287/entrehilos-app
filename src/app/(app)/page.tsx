@@ -5,7 +5,7 @@ import { groupSum, salesSummary } from "@/lib/finance";
 import { STAGES } from "@/lib/constants";
 import { daysUntil, money, pct, todayISO } from "@/lib/format";
 import type { Order } from "@/lib/types";
-import { BarList, PageHeader, Stat } from "@/components/ui";
+import { BarList } from "@/components/ui";
 import { MonthlyChart } from "@/components/MonthlyChart";
 
 export default async function Dashboard({ searchParams }: PageProps<"/">) {
@@ -36,7 +36,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const soon = open.filter((o) => { const d = daysUntil(o.due_date); return d !== null && d >= 0 && d <= 3; });
   const openItems = all.flatMap((o) => (o.order_items ?? []).filter((i) => i.stage !== "entregado"));
   const blocked = openItems.filter((i) => i.blocked);
-  const byStage = STAGES.filter((x) => x.key !== "entregado").map((x) => ({ label: x.label, value: openItems.filter((i) => i.stage === x.key).reduce((a, i) => a + i.qty, 0) }));
   const byPerson = groupSum(openItems, (i) => i.team_members?.name ?? "Sin asignar", (i) => i.qty);
 
   // Tiempo de producción: entra a "En bordado" → "Empacado" (confirmado/listo son las etapas viejas)
@@ -79,67 +78,140 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const custCounts = groupSum(all.filter((o) => o.customer_id), (o) => o.customer_id!, () => 1);
   const repeatRate = custCounts.length ? custCounts.filter((c) => c.value > 1).length / custCounts.length : 0;
 
+  // Lo que hay que hacer
+  const toDeliver = open.filter((o) => (o.order_items ?? []).length && (o.order_items ?? []).every((i) => i.stage === "empacado" || i.stage === "entregado"));
+  const unpaid = all.filter((o) => salesSummary([o]).receivable > 0);
+  const todos: { tone: "red" | "fucsia" | "lavanda" | "lima"; text: React.ReactNode; href: string }[] = [];
+  if (late.length) todos.push({ tone: "red", text: <><strong>{late.length} {late.length === 1 ? "pedido atrasado" : "pedidos atrasados"}</strong> · ya pasó su fecha de entrega</>, href: "/pedidos?vista=lista" });
+  if (soon.length) todos.push({ tone: "fucsia", text: <><strong>{soon.length} {soon.length === 1 ? "pedido vence" : "pedidos vencen"}</strong> en los próximos 3 días</>, href: "/pedidos?vista=lista" });
+  if (toDeliver.length) todos.push({ tone: "lima", text: <><strong>{toDeliver.length} {toDeliver.length === 1 ? "pedido listo" : "pedidos listos"}</strong> para entregar</>, href: "/pedidos?vista=entregas" });
+  if (unpaid.length) todos.push({ tone: "lavanda", text: <><strong>Te deben {money(receivableAll, 0)}</strong> · {unpaid.length} {unpaid.length === 1 ? "pedido sin pagar completo" : "pedidos sin pagar completo"}</>, href: "/pedidos?vista=lista" });
+  owed.forEach((o) => todos.push({ tone: "lavanda", text: <>Devolverle <strong>{money(o.value, 0)}</strong> a {o.label} (gastos que pagó)</>, href: "/gastos" }));
+  if (low.length) todos.push({ tone: "fucsia", text: <>Comprar insumos: <strong>{low.map((m) => m.name).join(", ")}</strong></>, href: "/insumos" });
+  if (blocked.length) todos.push({ tone: "red", text: <><strong>{blocked.length} {blocked.length === 1 ? "pieza detenida" : "piezas detenidas"}</strong> (falta algo para seguir)</>, href: "/pedidos" });
+  const dot = { red: "bg-red-500", fucsia: "bg-fucsia", lavanda: "bg-lavanda", lima: "bg-lima" };
+
+  const profit = s.revenue - spent;
+  const keepOf10 = s.revenue > 0 && profit > 0 ? Math.round((profit / s.revenue) * 10) : null;
+  const periodName = period === "mes" ? "este mes" : period === "anio" ? "este año" : "desde el inicio";
   const tab = (k: string, l: string) => (
     <Link href={`/?periodo=${k}`} className={`rounded-full px-3 py-1 text-sm ${period === k ? "bg-fucsia text-white" : "text-gris"}`}>{l}</Link>
   );
+  const flow = STAGES.filter((x) => x.key !== "entregado").map((x) => ({
+    ...x,
+    n: openItems.filter((i) => i.stage === x.key).reduce((a, i) => a + i.qty, 0),
+  }));
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Resumen"
-        subtitle="cómo va EntreHilos"
-        action={<div className="rounded-full bg-white p-1 ring-1 ring-black/5">{tab("mes", "Este mes")}{tab("anio", "Este año")}{tab("todo", "Todo")}</div>}
-      />
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Stat label="Ventas" value={money(s.revenue, 0)} hint={`${s.units} piezas · ${orders.length} pedidos`} tone="fucsia" />
-        <Stat label="Cobrado" value={money(s.collected, 0)} />
-        <Stat label="Por cobrar (total)" value={money(receivableAll, 0)} hint={<Link className="underline" href="/pedidos?vista=lista">ver pedidos</Link>} />
-        <Stat label="Gastos" value={money(spent, 0)} hint={<Link className="underline" href="/gastos">ver gastos</Link>} />
-        <Stat label="Resultado" value={money(s.revenue - spent, 0)} hint={s.revenue ? `margen ${pct((s.revenue - spent) / s.revenue)} · bruto ${pct(s.gross / s.revenue)}` : undefined} tone="lima" />
+      <div>
+        <h1 className="font-serif text-3xl font-bold">Hola ✿</h1>
+        <p className="font-hand text-lg text-lavanda">esto es lo que está pasando en EntreHilos</p>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-4">
-        <Link href="/pedidos?vista=lista" className={`rounded-2xl p-4 ring-1 ${late.length ? "bg-red-50 ring-red-200" : "bg-white ring-black/5"}`}>
-          <div className="label">Pedidos atrasados</div>
-          <div className={`text-2xl font-bold ${late.length ? "text-red-600" : ""}`}>{late.length}</div>
-          <div className="text-xs text-gris">{soon.length} vencen en 3 días o menos</div>
-        </Link>
-        <Stat label="Pedidos abiertos" value={open.length} hint={`${openItems.length} piezas · ${blocked.length} bloqueadas`} />
-        <Stat label="Tiempo de producción" value={avgDays === null ? "—" : `${avgDays.toFixed(1)} días`} hint="de bordado a empacado" tone="lavanda" />
-        <Stat label="Entregas a tiempo" value={delivered.length ? pct(onTime.length / delivered.length) : "—"} hint={`${delivered.length} pedidos con fecha`} />
-      </div>
+      {/* 1. Qué hay que hacer */}
+      <section className="card p-5">
+        <h2 className="h2 mb-3">Pendientes</h2>
+        {todos.length === 0 ? (
+          <p className="text-gris">Todo al día ✨ No hay nada urgente.</p>
+        ) : (
+          <ul className="divide-y divide-black/5">
+            {todos.map((t, i) => (
+              <li key={i}>
+                <Link href={t.href} className="flex items-center gap-3 py-3 hover:text-fucsia">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot[t.tone]}`} />
+                  <span className="flex-1">{t.text}</span>
+                  <span className="text-gris">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
+      {/* 2. En el taller */}
+      <section className="card p-5">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="h2">En el taller</h2>
+          <Link href="/pedidos" className="text-sm text-fucsia">ver tablero ›</Link>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {flow.map((f, i) => (
+            <Link key={f.key} href="/pedidos" className="relative rounded-2xl bg-black/[.03] p-3 text-center hover:bg-fucsia-50">
+              <div className="text-3xl font-bold tabular-nums">{f.n}</div>
+              <div className="text-sm font-medium">{f.label}</div>
+              <div className="hidden text-xs text-gris sm:block">{f.hint}</div>
+              {i < flow.length - 1 && <span className="absolute -right-2 top-1/2 z-10 -translate-y-1/2 text-gris">›</span>}
+            </Link>
+          ))}
+        </div>
+        <p className="mt-2 text-center text-xs text-gris">piezas en cada etapa</p>
+      </section>
+
+      {/* 3. Cómo va la plata */}
+      <section className="card p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="h2">¿Cómo vamos {periodName}?</h2>
+          <div className="rounded-full bg-black/5 p-1">{tab("mes", "Mes")}{tab("anio", "Año")}{tab("todo", "Todo")}</div>
+        </div>
+        <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
+          <div className="rounded-2xl bg-fucsia-50 p-4 text-center">
+            <div className="text-sm text-gris">Vendiste</div>
+            <div className="text-3xl font-bold text-fucsia tabular-nums">{money(s.revenue, 0)}</div>
+            <div className="text-xs text-gris">{s.units} piezas</div>
+          </div>
+          <div className="text-center text-2xl text-gris">−</div>
+          <div className="rounded-2xl bg-lavanda-50 p-4 text-center">
+            <div className="text-sm text-gris">Gastaste</div>
+            <div className="text-3xl font-bold text-lavanda tabular-nums">{money(spent, 0)}</div>
+            <div className="text-xs text-gris">materiales, empaque, pagos…</div>
+          </div>
+          <div className="text-center text-2xl text-gris">=</div>
+          <div className={`rounded-2xl p-4 text-center ${profit >= 0 ? "bg-lima-50" : "bg-red-50"}`}>
+            <div className="text-sm text-gris">{profit >= 0 ? "Ganaste" : "Perdiste"}</div>
+            <div className={`text-3xl font-bold tabular-nums ${profit >= 0 ? "text-lima-700" : "text-red-600"}`}>{money(Math.abs(profit), 0)}</div>
+            <div className="text-xs text-gris">{keepOf10 !== null ? `de cada $10 vendidos te quedan $${keepOf10}` : "ventas menos gastos"}</div>
+          </div>
+        </div>
+        {receivableAll > 0 && (
+          <p className="mt-3 text-sm text-gris">
+            Ojo: de las ventas, todavía te deben{" "}
+            <Link href="/pedidos?vista=lista" className="font-medium text-fucsia underline">{money(receivableAll, 0)}</Link>.
+          </p>
+        )}
+      </section>
+
+      {/* 4. Mes a mes y lo que más se vende */}
       <div className="grid gap-4 md:grid-cols-3">
         <section className="card p-5 md:col-span-2">
-          <h2 className="label mb-3">Ventas vs gastos · últimos 6 meses</h2>
+          <h2 className="h2 mb-1">Mes a mes</h2>
+          <p className="mb-3 text-sm text-gris">lo que vendiste contra lo que gastaste, últimos 6 meses</p>
           <MonthlyChart rows={monthly} />
         </section>
         <section className="card p-5">
-          <h2 className="label mb-3">Piezas en producción</h2>
-          <BarList rows={byStage} format={(n) => `${n}`} />
+          <h2 className="h2 mb-3">Lo que más se vende</h2>
+          <BarList rows={topDesigns.slice(0, 5)} format={(n) => money(n, 0)} />
         </section>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <section className="card p-5"><h2 className="label mb-3">Lo que más se vende ($)</h2><BarList rows={topDesigns} format={(n) => money(n, 0)} /></section>
-        <section className="card p-5"><h2 className="label mb-3">Gastos por categoría</h2><BarList rows={byCat} format={(n) => money(n, 0)} /></section>
-        <section className="card p-5"><h2 className="label mb-3">Carga por persona (piezas abiertas)</h2><BarList rows={byPerson} format={(n) => `${n}`} /></section>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        <Stat label="Ticket promedio" value={money(avgTicket)} />
-        <Stat label="Clientes recurrentes" value={pct(repeatRate)} hint={`${custCounts.length} clientes en total`} />
-        <div className="card p-4">
-          <div className="label">Avisos</div>
-          <ul className="mt-1 space-y-1 text-sm">
-            {owed.map((o) => <li key={o.label}>💜 EntreHilos le debe {money(o.value)} a {o.label}</li>)}
-            {low.map((m) => <li key={m.name}>📦 Queda poco: {m.name} ({Number(m.stock)})</li>)}
-            {blocked.length > 0 && <li>⚠ {blocked.length} piezas bloqueadas</li>}
-            {!owed.length && !low.length && !blocked.length && <li className="text-gris">Todo en orden ✨</li>}
-          </ul>
-        </div>
-      </div>
+      <details className="card p-5">
+        <summary className="cursor-pointer text-sm text-gris">Más números</summary>
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+          <div><dt className="text-gris">Compra promedio por pedido</dt><dd className="text-lg font-semibold">{money(avgTicket)}</dd></div>
+          <div><dt className="text-gris">Clientas que han vuelto a comprar</dt><dd className="text-lg font-semibold">{pct(repeatRate)} <span className="text-sm font-normal text-gris">de {custCounts.length}</span></dd></div>
+          <div><dt className="text-gris">Pedidos entregados a tiempo</dt><dd className="text-lg font-semibold">{delivered.length ? pct(onTime.length / delivered.length) : "—"}</dd></div>
+          <div><dt className="text-gris">Días que tarda una pieza en bordarse</dt><dd className="text-lg font-semibold">{avgDays === null ? "—" : `${avgDays.toFixed(1)} días`}</dd></div>
+          <div><dt className="text-gris">Ganancia de las piezas (antes de gastos fijos)</dt><dd className="text-lg font-semibold">{s.revenue ? pct(s.gross / s.revenue) : "—"}</dd></div>
+          <div className="sm:col-span-2">
+            <dt className="mb-2 text-gris">En qué se va el dinero ({periodName})</dt>
+            <dd><BarList rows={byCat} format={(n) => money(n, 0)} /></dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="mb-2 text-gris">Piezas abiertas por persona</dt>
+            <dd><BarList rows={byPerson} format={(n) => `${n}`} /></dd>
+          </div>
+        </dl>
+      </details>
     </div>
   );
 }
