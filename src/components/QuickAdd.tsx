@@ -8,6 +8,7 @@ import { money } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
 import { toast } from "./toast";
 import { cash } from "@/lib/cash";
+import { CustomerPicker, PickedCustomer } from "./CustomerPicker";
 
 type QProduct = { id: string; name: string; price: number; sizes: string[] };
 type Opt = { id: string; name: string };
@@ -52,6 +53,8 @@ function Seg<T extends string>({ value, options, onChange }: { value: T; options
 
 function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => void }) {
   const [name, setName] = useState("");
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [picked, setPicked] = useState(false);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [delivery, setDelivery] = useState<"pickup" | "delivery">("pickup");
@@ -74,9 +77,10 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!picked || !name.trim()) return toast("Primero busca la clienta o créala como nueva.", "error");
     start(async () => {
       const r = await quickSale({
-        name, email: email || null, phone: phone || null, delivery,
+        name, customer_id: customerId, email: email || null, phone: phone || null, delivery,
         pickup_point: pickup, address: address || null,
         items: rows.map((r) => ({
           product_id: r.product_id && r.product_id !== "otro" ? r.product_id : null,
@@ -104,7 +108,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
           <Link href={`/pedidos/${created.id}`} onClick={onDone} className="btn-ghost">Abrir pedido</Link>
           <button
             onClick={() => {
-              setCreated(null); setName(""); setPhone(""); setEmail(""); setAddress(""); setRows([emptyRow()]); setPaid("no");
+              setCreated(null); setName(""); setCustomerId(null); setPicked(false); setPhone(""); setEmail(""); setAddress(""); setRows([emptyRow()]); setPaid("no");
             }}
             className="btn-primary"
           >
@@ -117,11 +121,26 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
 
   return (
     <form onSubmit={submit} className="grid gap-3">
-      <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Nombre" className="input" autoFocus />
-      <div className="grid grid-cols-2 gap-2">
+      {!picked ? (
+        <CustomerPicker
+          autoFocus
+          required
+          onPick={(c, n) => {
+            setName(n);
+            setCustomerId(c?.id ?? null);
+            setPhone(c?.phone ?? "");
+            setEmail(c?.email ?? "");
+            if (c?.address) setAddress(c.address);
+            setPicked(true);
+          }}
+        />
+      ) : (
+        <PickedCustomer name={name} isNew={!customerId} onChange={() => { setPicked(false); setCustomerId(null); }} />
+      )}
+      {picked && <div className="grid grid-cols-2 gap-2">
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Celular" inputMode="tel" className="input" />
         <input value={email} onChange={(e) => setEmail(e.target.value)} required={total > 0} placeholder={total > 0 ? "Email (factura) *" : "Email"} type="email" inputMode="email" className="input" />
-      </div>
+      </div>}
 
       <Seg value={delivery} onChange={setDelivery} options={[{ key: "pickup", label: "Retiro" }, { key: "delivery", label: "Envío" }]} />
       {delivery === "pickup" ? (

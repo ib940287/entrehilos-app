@@ -21,7 +21,16 @@ async function costOf(supabase: Awaited<ReturnType<typeof createClient>>, produc
 
 async function ensureCustomer(supabase: Awaited<ReturnType<typeof createClient>>, fd: FormData) {
   const id = str(fd.get("customer_id"));
-  if (id) return id;
+  if (id) {
+    // Clienta elegida en el buscador: guardar los datos de contacto que se hayan escrito
+    const patch: Record<string, string> = {};
+    for (const [k, col] of [["customer_phone", "phone"], ["customer_instagram", "instagram"], ["customer_email", "email"]] as const) {
+      const v = str(fd.get(k));
+      if (v) patch[col] = col === "instagram" ? v.replace(/^@/, "") : v;
+    }
+    if (Object.keys(patch).length) await supabase.from("customers").update(patch).eq("id", id);
+    return id;
+  }
   const name = str(fd.get("customer_name"));
   if (!name) return null;
   const email = str(fd.get("customer_email"));
@@ -253,7 +262,7 @@ export async function markPaid(orderId: string) {
 }
 
 export type QuickSaleInput = {
-  name: string; email: string | null; phone: string | null;
+  name: string; customer_id?: string | null; email: string | null; phone: string | null;
   delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null;
   items: { product_id: string | null; design: string | null; size: string | null; qty: number; price: number }[];
   paid: boolean; payment_method: string | null;
@@ -269,9 +278,20 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
   if (items.some((i) => i.price > 0) && !input.email?.trim()) return fail("Escribe el email de la clienta para enviarle la factura.");
   const supabase = await createClient();
 
-  // Buscar clienta por email, luego celular, luego nombre
-  let customerId: string | null = null;
-  for (const [col, val] of [["email", input.email], ["phone", input.phone], ["name", name]] as const) {
+  // Clienta elegida en el buscador: se le actualizan los datos que se escribieron
+  let customerId: string | null = input.customer_id ?? null;
+  if (customerId) {
+    const patch: Record<string, string> = {};
+    if (input.email?.trim()) patch.email = input.email.trim();
+    if (input.phone?.trim()) patch.phone = input.phone.trim();
+    if (input.delivery === "delivery" && input.address?.trim()) patch.address = input.address.trim();
+    if (Object.keys(patch).length) {
+      const { error } = await supabase.from("customers").update(patch).eq("id", customerId);
+      if (error) return fail(error);
+    }
+  }
+  // Si no, buscar por email, luego celular, luego nombre
+  if (!customerId) for (const [col, val] of [["email", input.email], ["phone", input.phone], ["name", name]] as const) {
     if (!val?.trim()) continue;
     const { data } = await supabase.from("customers").select("id, email, phone, address").ilike(col, val.trim()).limit(1).maybeSingle();
     if (data) {

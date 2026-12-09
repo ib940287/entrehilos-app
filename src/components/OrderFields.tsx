@@ -1,41 +1,30 @@
 import { CHANNELS, PAYMENT_METHODS, PAYMENT_STATUS, PICKUP_POINTS } from "@/lib/constants";
 import { todayISO } from "@/lib/format";
 import type { Order } from "@/lib/types";
+import { NewCustomerFields } from "./NewCustomerFields";
 
 type Opt = { id: string; name: string };
 
 export function OrderFields({ order, customers, drops }: { order?: Order; customers: Opt[]; drops: Opt[] }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <div className="md:col-span-2">
-        <label className="label">Cliente</label>
-        <input
-          className="input"
-          name="customer_name"
-          list="customers-list"
-          defaultValue={order?.customers?.name ?? ""}
-          placeholder="Nombre (si es nueva se crea sola)"
-          required
-        />
-        <datalist id="customers-list">
-          {customers.map((c) => <option key={c.id} value={c.name} />)}
-        </datalist>
-      </div>
-      {!order && (
-        <>
-          <div>
-            <label className="label">Teléfono / WhatsApp</label>
-            <input className="input" name="customer_phone" inputMode="tel" />
-          </div>
-          <div>
-            <label className="label">Instagram</label>
-            <input className="input" name="customer_instagram" placeholder="@usuario" />
-          </div>
-          <div className="md:col-span-2">
-            <label className="label">Email (para la factura) *</label>
-            <input className="input" name="customer_email" type="email" inputMode="email" required />
-          </div>
-        </>
+      {order ? (
+        <div className="md:col-span-2">
+          <label className="label">Cliente</label>
+          <input
+            className="input"
+            name="customer_name"
+            list="customers-list"
+            defaultValue={order.customers?.name ?? ""}
+            placeholder="Nombre (si es nueva se crea sola)"
+            required
+          />
+          <datalist id="customers-list">
+            {customers.map((c) => <option key={c.id} value={c.name} />)}
+          </datalist>
+        </div>
+      ) : (
+        <NewCustomerFields />
       )}
       <div>
         <label className="label">Fecha del pedido</label>
