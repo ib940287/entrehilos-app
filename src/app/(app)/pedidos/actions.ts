@@ -57,6 +57,9 @@ export async function createOrder(fd: FormData) {
   const customer_id = await ensureCustomer(supabase, fd);
   const items: ItemInput[] = JSON.parse(String(fd.get("items") || "[]"));
   const fields = orderFields(fd);
+  // Pedidos en $0 son PR (regalo de mercadeo)
+  const orderTotal = items.reduce((t, i) => t + (Number(i.unit_price) || 0) * (Number(i.qty) || 1), 0);
+  if (items.length && orderTotal === 0) fields.payment_status = "cortesia";
   const { data: order, error } = await supabase
     .from("orders")
     .insert({ ...fields, customer_id })
@@ -282,7 +285,7 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
       delivery_method: input.delivery,
       pickup_point: input.delivery === "pickup" ? input.pickup_point : null,
       address: input.delivery === "delivery" ? input.address?.trim() : null,
-      payment_status: input.paid ? "pagado" : "pendiente",
+      payment_status: total === 0 ? "cortesia" : input.paid ? "pagado" : "pendiente",
       payment_method: input.paid ? input.payment_method : null,
       amount_paid: input.paid ? total : 0,
     })

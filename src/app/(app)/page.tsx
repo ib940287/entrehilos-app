@@ -72,6 +72,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const topDesigns = groupSum(items, (i) => i.design || i.products?.name || "sin diseño", (i) => Number(i.unit_price) * i.qty).slice(0, 6);
   const byCat = groupSum(exps, (e) => e.category, (e) => Number(e.amount));
   const low = (materials ?? []).filter((m) => Number(m.min_stock) > 0 && Number(m.stock) <= Number(m.min_stock));
+  const prOrders = orders.filter((o) => o.payment_status === "cortesia");
+  const prPieces = prOrders.reduce((a, o) => a + (o.order_items ?? []).reduce((x, i) => x + i.qty, 0), 0);
+  const prCost = prOrders.reduce((a, o) => a + (o.order_items ?? []).reduce((x, i) => x + Number(i.unit_cost ?? 0) * i.qty, 0), 0);
   const paidOrders = orders.filter((o) => o.payment_status !== "cortesia" && (o.order_items ?? []).length);
   const avgTicket = paidOrders.length ? s.revenue / paidOrders.length : 0;
   const custCounts = groupSum(all.filter((o) => o.customer_id), (o) => o.customer_id!, () => 1);
@@ -200,6 +203,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           <div><dt className="text-gris">Pedidos entregados a tiempo</dt><dd className="text-lg font-semibold">{delivered.length ? pct(onTime.length / delivered.length) : "—"}</dd></div>
           <div><dt className="text-gris">Días que tarda una pieza en bordarse</dt><dd className="text-lg font-semibold">{avgDays === null ? "—" : `${avgDays.toFixed(1)} días`}</dd></div>
           <div><dt className="text-gris">Ganancia de las piezas (antes de gastos fijos)</dt><dd className="text-lg font-semibold">{s.revenue ? pct(s.gross / s.revenue) : "—"}</dd></div>
+          <div><dt className="text-gris">Piezas regaladas en PR ({periodName})</dt><dd className="text-lg font-semibold">{prPieces} <span className="text-sm font-normal text-gris">· costaron {money(prCost, 0)}</span></dd></div>
           <div className="sm:col-span-2">
             <dt className="mb-2 text-gris">En qué se va el dinero ({periodName})</dt>
             <dd><BarList rows={byCat} format={(n) => money(n, 0)} /></dd>

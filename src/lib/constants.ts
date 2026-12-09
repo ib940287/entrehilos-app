@@ -22,7 +22,7 @@ export const PAYMENT_STATUS = [
   { key: "pendiente", label: "Pendiente" },
   { key: "abono", label: "Abono" },
   { key: "pagado", label: "Pagado" },
-  { key: "cortesia", label: "Cortesía / canje" },
+  { key: "cortesia", label: "PR (regalo de mercadeo)" },
 ] as const;
 
 export const PAYMENT_METHODS = ["Yappy", "Transferencia", "Efectivo", "Cuanto (tarjeta)", "Otro"];

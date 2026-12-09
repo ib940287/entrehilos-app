@@ -70,7 +70,7 @@ export function PaymentChip({ status }: { status: string }) {
     pagado: "bg-emerald-50 text-emerald-700 ring-emerald-200",
     cortesia: "bg-lavanda-50 text-lavanda ring-lavanda/20",
   };
-  const label: Record<string, string> = { pendiente: "Sin pagar", abono: "Abono", pagado: "Pagado", cortesia: "Cortesía" };
+  const label: Record<string, string> = { pendiente: "Sin pagar", abono: "Abono", pagado: "Pagado", cortesia: "PR" };
   return <span className={`chip ${map[status] ?? ""}`}>{label[status] ?? status}</span>;
 }
 
