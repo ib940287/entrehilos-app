@@ -71,7 +71,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const items = orders.flatMap((o) => o.order_items ?? []);
   const topDesigns = groupSum(items, (i) => i.design || i.products?.name || "sin diseño", (i) => Number(i.unit_price) * i.qty).slice(0, 6);
   const byCat = groupSum(exps, (e) => e.category, (e) => Number(e.amount));
-  const owed = groupSum((expenses ?? []).filter((e) => e.paid_by !== "EntreHilos" && !e.reimbursed), (e) => e.paid_by, (e) => Number(e.amount));
   const low = (materials ?? []).filter((m) => Number(m.min_stock) > 0 && Number(m.stock) <= Number(m.min_stock));
   const paidOrders = orders.filter((o) => o.payment_status !== "cortesia" && (o.order_items ?? []).length);
   const avgTicket = paidOrders.length ? s.revenue / paidOrders.length : 0;
@@ -86,7 +85,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   if (soon.length) todos.push({ tone: "fucsia", text: <><strong>{soon.length} {soon.length === 1 ? "pedido vence" : "pedidos vencen"}</strong> en los próximos 3 días</>, href: "/pedidos?vista=lista" });
   if (toDeliver.length) todos.push({ tone: "lima", text: <><strong>{toDeliver.length} {toDeliver.length === 1 ? "pedido listo" : "pedidos listos"}</strong> para entregar</>, href: "/pedidos?vista=entregas" });
   if (unpaid.length) todos.push({ tone: "lavanda", text: <><strong>Te deben {money(receivableAll, 0)}</strong> · {unpaid.length} {unpaid.length === 1 ? "pedido sin pagar completo" : "pedidos sin pagar completo"}</>, href: "/pedidos?vista=lista" });
-  owed.forEach((o) => todos.push({ tone: "lavanda", text: <>Devolverle <strong>{money(o.value, 0)}</strong> a {o.label} (gastos que pagó)</>, href: "/gastos" }));
   if (low.length) todos.push({ tone: "fucsia", text: <>Comprar insumos: <strong>{low.map((m) => m.name).join(", ")}</strong></>, href: "/insumos" });
   if (blocked.length) todos.push({ tone: "red", text: <><strong>{blocked.length} {blocked.length === 1 ? "pieza detenida" : "piezas detenidas"}</strong> (falta algo para seguir)</>, href: "/pedidos" });
   const dot = { red: "bg-red-500", fucsia: "bg-fucsia", lavanda: "bg-lavanda", lima: "bg-lima" };

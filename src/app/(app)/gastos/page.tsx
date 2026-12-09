@@ -6,7 +6,7 @@ import type { Expense } from "@/lib/types";
 import { BarList, Empty, PageHeader, Stat } from "@/components/ui";
 import { ExpenseForm } from "@/components/ExpenseForm";
 import { RecurringExpenses, type Recurring } from "@/components/RecurringExpenses";
-import { createExpense, deleteExpense, markReimbursed } from "./actions";
+import { createExpense, deleteExpense } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
 
 export default async function GastosPage({ searchParams }: PageProps<"/gastos">) {
@@ -28,14 +28,13 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
   if (dropF) q = q.eq("drop_id", dropF);
   if (catF) q = q.eq("category", catF);
 
-  const [{ data }, { data: drops }, { data: products }, { data: materials }, { data: orders }, { data: team }, { data: pending }] = await Promise.all([
+  const [{ data }, { data: drops }, { data: products }, { data: materials }, { data: orders }, { data: team }] = await Promise.all([
     q,
     supabase.from("drops").select("id,name").order("created_at", { ascending: false }),
     supabase.from("products").select("id,name").eq("active", true).order("name"),
     supabase.from("materials").select("id,name").order("name"),
     supabase.from("orders").select("id,number,customers(name)").order("number", { ascending: false }).limit(100),
     supabase.from("team_members").select("name").eq("role", "socio").eq("active", true).order("name"),
-    supabase.from("expenses").select("id, paid_by, amount").eq("reimbursed", false).neq("paid_by", "EntreHilos"),
   ]);
   const thisMonth = todayISO().slice(0, 7);
   const [{ data: recRaw }, { data: recLogs }] = await Promise.all([
@@ -55,11 +54,6 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
   const total = list.reduce((s, e) => s + Number(e.amount), 0);
   const byCat = new Map<string, number>();
   list.forEach((e) => byCat.set(e.category, (byCat.get(e.category) ?? 0) + Number(e.amount)));
-  const owed = new Map<string, { total: number; ids: string[] }>();
-  (pending ?? []).forEach((e) => {
-    const cur = owed.get(e.paid_by) ?? { total: 0, ids: [] };
-    owed.set(e.paid_by, { total: cur.total + Number(e.amount), ids: [...cur.ids, e.id] });
-  });
   const payers = ["EntreHilos", ...(team ?? []).map((t) => t.name)];
   const months = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i);
@@ -87,19 +81,6 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
 
       <RecurringExpenses items={recurring} payers={payers} drops={drops ?? []} today={todayISO()} />
 
-      {owed.size > 0 && (
-        <section className="mb-6 rounded-2xl bg-lavanda-50 p-4 ring-1 ring-lavanda/20">
-          <h2 className="mb-2 font-semibold text-lavanda">Reembolsos pendientes a socios</h2>
-          <ul className="space-y-2">
-            {[...owed.entries()].map(([who, v]) => (
-              <li key={who} className="flex items-center justify-between gap-2 text-sm">
-                <span>EntreHilos le debe a <strong>{who}</strong> {money(v.total)}</span>
-                <ActionForm action={markReimbursed.bind(null, v.ids)} success="Marcado como devuelto"><button className="btn-secondary btn-sm">Marcar devuelto</button></ActionForm>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <form className="mb-4 flex flex-wrap gap-2">
         <select name="mes" defaultValue={month} className="input w-auto">
