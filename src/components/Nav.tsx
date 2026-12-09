@@ -86,7 +86,7 @@ export function Nav({ email }: { email: string }) {
         </div>
       </header>
 
-      <nav className="fixed inset-x-3 bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.75rem))] z-20 grid grid-cols-5 rounded-3xl bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(43,45,66,0.18)] ring-1 ring-black/5 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 rounded-t-3xl bg-white px-4 pt-1.5 pb-[calc(max(0.5rem,calc(env(safe-area-inset-bottom)-0.75rem))+0.375rem)] shadow-[0_-6px_24px_rgba(43,45,66,0.12)] ring-1 ring-black/5 md:hidden">
         {SECTIONS.map((s) => {
           const on = current === s;
           return (
