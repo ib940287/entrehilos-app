@@ -30,7 +30,6 @@ export async function createPopup(fd: FormData) {
     name: str(fd.get("name"))!,
     location: str(fd.get("location")),
     ...d,
-    drop_id: str(fd.get("drop_id")),
     cash_start: num(fd.get("cash_start")) ?? 0,
     notes: str(fd.get("notes")),
   });
@@ -49,7 +48,6 @@ export async function updatePopup(id: string, fd: FormData) {
       name: str(fd.get("name"))!,
       location: str(fd.get("location")),
       ...d,
-      drop_id: str(fd.get("drop_id")),
       cash_start: num(fd.get("cash_start")) ?? 0,
       notes: str(fd.get("notes")),
     })
@@ -98,7 +96,7 @@ export async function recordSale(popupId: string, sale: SaleInput) {
   const lines = sale.lines.filter((l) => l.qty > 0);
   if (!lines.length) return fail("Agrega al menos una pieza.");
   const supabase = await createClient();
-  const { data: popup } = await supabase.from("popups").select("id, name, drop_id").eq("id", popupId).single();
+  const { data: popup } = await supabase.from("popups").select("id, name").eq("id", popupId).single();
   if (!popup) return fail("No se encontró el pop-up.");
 
   const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
@@ -108,7 +106,6 @@ export async function recordSale(popupId: string, sale: SaleInput) {
     .insert({
       customer_id,
       popup_id: popupId,
-      drop_id: popup.drop_id,
       channel: "Pop-Up",
       order_date: todayISO(),
       due_date: todayISO(),
@@ -161,14 +158,12 @@ export async function quickExpense(popupId: string, fd: FormData) {
   const supabase = await createClient();
   const amount = num(fd.get("amount"));
   if (!amount) return fail("Escribe el monto.");
-  const { data: popup } = await supabase.from("popups").select("drop_id").eq("id", popupId).single();
   const { error } = await supabase.from("expenses").insert({
     date: todayISO(),
     concept: str(fd.get("concept")) ?? "Gasto del pop-up",
     category: str(fd.get("category")) ?? "Otros",
     amount,
-    scope: popup?.drop_id ? "drop" : "general",
-    drop_id: popup?.drop_id ?? null,
+    scope: "general",
     popup_id: popupId,
     paid_by: str(fd.get("paid_by")) ?? "EntreHilos",
     notes: str(fd.get("notes")),

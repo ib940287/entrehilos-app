@@ -15,7 +15,7 @@ type Sale = {
 export default async function PopupSummary({ params }: PageProps<"/popup/[id]">) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: popup }, { data: salesRaw }, { data: expenses }, { data: drops }] = await Promise.all([
+  const [{ data: popup }, { data: salesRaw }, { data: expenses }] = await Promise.all([
     supabase.from("popups").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("orders")
@@ -23,7 +23,6 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
       .eq("popup_id", id)
       .order("created_at", { ascending: false }),
     supabase.from("expenses").select("id, concept, amount, category, paid_by").eq("popup_id", id).order("created_at", { ascending: false }),
-    supabase.from("drops").select("id, name").order("created_at", { ascending: false }),
   ]);
   if (!popup) notFound();
   const sales = (salesRaw ?? []) as unknown as Sale[];
@@ -161,14 +160,7 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
           <div><label className="label">Lugar</label><input name="location" defaultValue={popup.location ?? ""} className="input" /></div>
           <div><label className="label">Desde</label><input name="date" type="date" required defaultValue={popup.date} className="input" /></div>
           <div><label className="label">Hasta (si dura varios días)</label><input name="end_date" type="date" defaultValue={popup.end_date ?? ""} className="input" /></div>
-          <div>
-            <label className="label">Drop</label>
-            <select name="drop_id" defaultValue={popup.drop_id ?? ""} className="input">
-              <option value="">—</option>
-              {drops?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </div>
-          <div><label className="label">Efectivo inicial ($)</label><input name="cash_start" inputMode="decimal" defaultValue={popup.cash_start} className="input" /></div>
+          <div><label className="label">Efectivo para cambio</label><input name="cash_start" inputMode="decimal" defaultValue={popup.cash_start} className="input" /></div>
           <div><label className="label">Notas</label><input name="notes" defaultValue={popup.notes ?? ""} className="input" /></div>
           <button className="btn-primary md:col-span-2 md:w-fit">Guardar</button>
         </ActionForm>

@@ -13,7 +13,7 @@ export default async function PopupPage() {
   const supabase = await createClient();
   const { data: active } = await supabase
     .from("popups")
-    .select("id, name, location, drop_id")
+    .select("id, name, location")
     .eq("status", "activo")
     .order("date", { ascending: false })
     .limit(1)
@@ -22,13 +22,13 @@ export default async function PopupPage() {
   if (!active) return <Setup />;
 
   const [{ data: products }, { data: team }] = await Promise.all([
-    supabase.from("products").select("id, name, price, sizes, stock, image_url, kind, drop_id").eq("active", true).order("name"),
+    supabase.from("products").select("id, name, price, sizes, stock, image_url, kind").eq("active", true).order("name"),
     supabase.from("team_members").select("name").eq("active", true).order("name"),
   ]);
   const list: PosProduct[] = (products ?? [])
-    .map((p) => ({ ...p, price: Number(p.price), sizes: p.sizes ?? [], featured: !!active.drop_id && p.drop_id === active.drop_id }))
-    // Primero las piezas del drop del evento, luego las que hay en stock, al final las agotadas
-    .sort((a, b) => Number(b.featured) - Number(a.featured) || Number(a.stock === 0) - Number(b.stock === 0));
+    .map((p) => ({ ...p, price: Number(p.price), sizes: p.sizes ?? [], featured: false }))
+    // Las agotadas al final
+    .sort((a, b) => Number(a.stock === 0) - Number(b.stock === 0));
 
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
@@ -50,8 +50,7 @@ export default async function PopupPage() {
 
 async function Setup() {
   const supabase = await createClient();
-  const [{ data: drops }, { data: past }] = await Promise.all([
-    supabase.from("drops").select("id, name").order("created_at", { ascending: false }),
+  const [{ data: past }] = await Promise.all([
     supabase.from("popups").select("id, name, location, date, end_date, orders(amount_paid)").order("date", { ascending: false }).limit(12),
   ]);
   return (
@@ -75,16 +74,7 @@ async function Setup() {
             <div><label className="label">Hasta (si dura varios días)</label><input name="end_date" type="date" className="input" /></div>
           </div>
           <div><label className="label">Lugar</label><input name="location" placeholder="ej. Casco Viejo" className="input" /></div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="label">Drop</label>
-              <select name="drop_id" className="input">
-                <option value="">—</option>
-                {drops?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
-            </div>
-            <div><label className="label">Efectivo para cambio</label><input name="cash_start" inputMode="decimal" placeholder="$0" className="input" /></div>
-          </div>
+          <div><label className="label">Efectivo para cambio</label><input name="cash_start" inputMode="decimal" placeholder="$0" className="input" /></div>
           <button className="btn-primary mt-1">Abrir pop-up</button>
         </ActionForm>
 

@@ -8,7 +8,7 @@ export default async function AjustesPage() {
   const { data } = await supabase.from("team_members").select("*").order("role").order("name");
   return (
     <div className="max-w-2xl">
-      <PageHeader title="Equipo" subtitle="socios y artesanas" />
+      <PageHeader title="Equipo y cuenta" subtitle="socios, artesanas y tu contraseña" />
       <div className="card mb-6 divide-y divide-black/5">
         {(data ?? []).map((m) => (
           <div key={m.id} className={`flex items-center justify-between p-4 ${m.active ? "" : "opacity-50"}`}>
@@ -36,6 +36,9 @@ export default async function AjustesPage() {
       <p className="mt-6 text-sm text-gris">
         Para dar acceso a otro socio: se crea su usuario en Supabase → Authentication → Users → &quot;Add user&quot; y se agrega su correo a la tabla app_users. Sin ese paso no ve ningún dato.
       </p>
+      <form action="/logout" method="post" className="mt-6">
+        <button className="btn-secondary w-full md:w-auto">Cerrar sesión</button>
+      </form>
     </div>
   );
 }
