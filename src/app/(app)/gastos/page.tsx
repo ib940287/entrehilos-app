@@ -28,19 +28,17 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
   if (dropF) q = q.eq("drop_id", dropF);
   if (catF) q = q.eq("category", catF);
 
-  const [{ data }, { data: drops }, { data: products }, { data: materials }, { data: orders }, { data: team }] = await Promise.all([
+  const [{ data }, { data: drops }, { data: products }, { data: materials }, { data: orders }, { data: team }, { data: recRaw }, { data: recLogs }] = await Promise.all([
     q,
     supabase.from("drops").select("id,name").order("created_at", { ascending: false }),
     supabase.from("products").select("id,name").eq("active", true).order("name"),
     supabase.from("materials").select("id,name").order("name"),
     supabase.from("orders").select("id,number,customers(name)").order("number", { ascending: false }).limit(100),
     supabase.from("team_members").select("name").eq("role", "socio").eq("active", true).order("name"),
-  ]);
-  const thisMonth = todayISO().slice(0, 7);
-  const [{ data: recRaw }, { data: recLogs }] = await Promise.all([
     supabase.from("recurring_expenses").select("*").eq("active", true).order("name"),
     supabase.from("expenses").select("recurring_id, date, quantity, amount").not("recurring_id", "is", null).order("date", { ascending: false }).limit(500),
   ]);
+  const thisMonth = todayISO().slice(0, 7);
   const recurring: Recurring[] = (recRaw ?? []).map((r) => {
     const logs = (recLogs ?? []).filter((l) => l.recurring_id === r.id);
     return {
