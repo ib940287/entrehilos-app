@@ -6,6 +6,7 @@ import { dateRange, money, todayISO } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
 import { PopupPOS, type PosProduct } from "@/components/PopupPOS";
 import { createPopup } from "./actions";
+import { WithNav } from "./WithNav";
 
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 
@@ -54,11 +55,8 @@ async function Setup() {
     supabase.from("popups").select("id, name, location, date, end_date, orders(amount_paid)").order("date", { ascending: false }).limit(12),
   ]);
   return (
-    <div>
+    <WithNav>
       <header className="bg-fucsia px-4 pb-10 pt-6 text-center text-white">
-        <div className="flex justify-end">
-          <Link href="/" className="rounded-full bg-white/15 px-3 py-1.5 text-xs hover:bg-white/25">← Volver</Link>
-        </div>
         <div className="mt-2 text-5xl md:text-7xl">
           <span className="font-serif font-bold">pop</span>
           <span className="font-serif font-bold italic text-lima">-up</span>
@@ -98,6 +96,6 @@ async function Setup() {
           </section>
         )}
       </main>
-    </div>
+    </WithNav>
   );
 }

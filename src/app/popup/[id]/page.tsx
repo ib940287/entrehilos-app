@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { dateRange, daysBetween, money, shortDate } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
 import { BarList, Stat } from "@/components/ui";
+import { WithNav } from "../WithNav";
 import { deletePopup, deletePopupExpense, deleteSale, setPopupStatus, updatePopup } from "../actions";
 
 type Sale = {
@@ -49,6 +50,7 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
   const isActive = popup.status === "activo";
 
   return (
+    <WithNav>
     <div className="mx-auto max-w-5xl px-4 py-6">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -60,8 +62,7 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href="/" className="btn-ghost btn-sm">Ir al app</Link>
-          {isActive ? (
+                    {isActive ? (
             <ActionForm action={setPopupStatus.bind(null, id, "cerrado")} success="Pop-up cerrado" confirm="¿Cerrar este pop-up? Podrás reabrirlo después.">
               <button className="btn-secondary btn-sm">Cerrar pop-up</button>
             </ActionForm>
@@ -175,5 +176,6 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
         <button className="btn-ghost btn-sm text-red-600">Eliminar pop-up</button>
       </ActionForm>
     </div>
+    </WithNav>
   );
 }
