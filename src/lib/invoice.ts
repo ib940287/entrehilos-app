@@ -106,6 +106,14 @@ function drawPolicy(page: PDFPage, layout: ReturnType<typeof policyLayout>, x: n
   }
 }
 
+/** Método de pago como lo ve la clienta: Efectivo, Yappy, Tarjeta de crédito o ACH. */
+function invoiceMethod(m: string | null): string | null {
+  if (!m) return null;
+  if (/tarjeta/i.test(m)) return "Tarjeta de crédito";
+  if (m === "Transferencia") return "ACH";
+  return m;
+}
+
 export async function buildInvoicePdf(o: InvoiceOrder): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Pedido #${o.number} - EntreHilos`);
@@ -177,7 +185,13 @@ export async function buildInvoicePdf(o: InvoiceOrder): Promise<Uint8Array> {
   text(page, "Total", labelX, y, sans, 11, GRIS);
   right(page, money(total), colTotal - 10, y, serif, 20, FUCSIA);
   y -= 22;
-  text(page, `Pagado${o.payment_method ? ` (${o.payment_method})` : ""}`, labelX, y, sans, 10, GRIS);
+  const method = invoiceMethod(o.payment_method);
+  if (method && o.payment_status !== "cortesia") {
+    text(page, "Método de pago", labelX, y, sans, 10, GRIS);
+    right(page, method, colTotal - 10, y, sans, 11);
+    y -= 18;
+  }
+  text(page, "Pagado", labelX, y, sans, 10, GRIS);
   right(page, money(paid), colTotal - 10, y, sans, 11);
   y -= 18;
   text(page, "Saldo pendiente", labelX, y, sans, 10, GRIS);
