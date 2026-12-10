@@ -8,6 +8,8 @@ import { PopupPOS, type PosProduct } from "@/components/PopupPOS";
 import { createPopup } from "./actions";
 import { WithNav } from "./WithNav";
 import { cash } from "@/lib/cash";
+import { PopupProductPicker } from "@/components/PopupProductPicker";
+import { pickableProducts } from "@/lib/popup-products";
 
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 
@@ -23,14 +25,17 @@ export default async function PopupPage() {
 
   if (!active) return <Setup />;
 
-  const [{ data: products }, { data: team }] = await Promise.all([
-    supabase.from("products").select("id, name, price, sizes, stock, image_url, kind").eq("active", true).order("name"),
+  const [{ data: chosen }, { data: team }] = await Promise.all([
+    // Solo las piezas elegidas para este pop-up; las agotadas se quedan (con tag "Sold out")
+    supabase.from("popup_products").select("products(id, name, price, sizes, stock, image_url, kind)").eq("popup_id", active.id),
     supabase.from("team_members").select("name").eq("active", true).order("name"),
   ]);
-  const list: PosProduct[] = (products ?? [])
+  type Row = { id: string; name: string; price: number; sizes: string[] | null; stock: number | null; image_url: string | null; kind: string };
+  const list: PosProduct[] = (chosen ?? [])
+    .map((r) => r.products as unknown as Row | null)
+    .filter((p): p is Row => !!p)
     .map((p) => ({ ...p, price: Number(p.price), sizes: p.sizes ?? [], featured: false }))
-    // Las agotadas al final
-    .sort((a, b) => Number(a.stock === 0) - Number(b.stock === 0));
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
@@ -52,8 +57,9 @@ export default async function PopupPage() {
 
 async function Setup() {
   const supabase = await createClient();
-  const [{ data: past }] = await Promise.all([
+  const [{ data: past }, products] = await Promise.all([
     supabase.from("popups").select("id, name, location, date, end_date, orders(amount_paid)").order("date", { ascending: false }).limit(12),
+    pickableProducts(supabase),
   ]);
   return (
     <WithNav>
@@ -74,6 +80,10 @@ async function Setup() {
           </div>
           <div><label className="label">Lugar</label><input name="location" placeholder="ej. Casco Viejo" className="input" /></div>
           <div><label className="label">Efectivo para cambio</label><input name="cash_start" inputMode="decimal" placeholder="$0" className="input" /></div>
+          <div>
+            <label className="label">¿Qué productos llevas?</label>
+            <PopupProductPicker products={products} emptyText="Primero agrega productos en el Catálogo." />
+          </div>
           <button className="btn-primary mt-1">Abrir pop-up</button>
         </ActionForm>
 
