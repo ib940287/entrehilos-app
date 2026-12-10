@@ -135,7 +135,7 @@ export async function deleteOrder(id: string) {
 
 export async function setItemStage(itemId: string, stage: Stage) {
   const supabase = await createClient();
-  const { data: item } = await supabase.from("order_items").select("stage, product_id, size, qty, orders(for_stock)").eq("id", itemId).single();
+  const { data: item } = await supabase.from("order_items").select("stage, product_id, size, qty, stock_reserved, orders(for_stock)").eq("id", itemId).single();
   const forStock = !!(item?.orders as unknown as { for_stock: boolean } | null)?.for_stock;
   {
     const { error: err } = await supabase.from("order_items").update({ stage }).eq("id", itemId);
@@ -149,8 +149,11 @@ export async function setItemStage(itemId: string, stage: Stage) {
   }
   // Inventario de la Colección (por talla): un pedido de clienta lo baja al entregar;
   // la producción para stock lo sube al terminar ("Entregado" = ya está en stock).
+  // (Las compras de la tienda ya descontaron su stock al pagar: stock_reserved.)
   const sign = forStock ? 1 : -1;
-  if (item && item.product_id && stage === "entregado" && item.stage !== "entregado") {
+  if (item?.stock_reserved) {
+    // nada
+  } else if (item && item.product_id && stage === "entregado" && item.stage !== "entregado") {
     await adjustStock(supabase, item.product_id, item.size, sign * item.qty);
   } else if (item && item.product_id && item.stage === "entregado" && stage !== "entregado") {
     await adjustStock(supabase, item.product_id, item.size, -sign * item.qty);

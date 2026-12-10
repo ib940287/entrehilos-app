@@ -21,7 +21,7 @@ Proyecto independiente: su propio repo, su propia base de datos Supabase y su pr
 | `/drops` | Números de cada drop |
 | `/gastos` | Gastos asociados a drop, producto, insumo, pedido o general; reembolsos a socios |
 | `/simulador` | Simula costos de un drop y guarda escenarios para comparar |
-| `/tienda` | Catálogo público para clientes (sin login) |
+| `/tienda` | Tienda pública con carrito y pago con tarjeta (sin login) |
 | `/pagar/<token>` | Link de pago de un pedido para la clienta, con tarjeta vía CuboPago (sin login) |
 
 ## Reglas que hace el app solo
@@ -32,7 +32,13 @@ Proyecto independiente: su propio repo, su propia base de datos Supabase y su pr
 - Al registrar la compra de un insumo con cantidad, se suma al stock y se actualiza su costo unitario.
 - Cada pieza guarda el costo de receta del momento en que se creó el pedido.
 
-## Pagos con tarjeta (CuboPago)
+## Tienda con carrito y pago con tarjeta (CuboPago)
+
+La clienta entra a `/tienda`, abre una pieza de la Colección, elige talla y la agrega al carrito (se guarda en su teléfono). En `/tienda/checkout` llena nombre, celular, email y entrega (retiro o delivery) y toca **Pagar**: el app revisa precios y stock en la base, crea un pago de un solo uso en CuboPago y la manda a la página segura de Cubo. Al volver a `/tienda/gracias` (o por el webhook) el app confirma el pago con Cubo y recién ahí crea el pedido: pagado, canal "Tienda web", piezas en "Empacado", stock descontado (`stock_reserved`, para que al entregar no se descuente otra vez) y factura enviada. Los carritos abandonados no crean pedidos.
+
+Costo de delivery: variable `TIENDA_DELIVERY` (ej. `5`). Sin valor, el delivery se muestra como "se coordina" y no se cobra en línea.
+
+### Link de pago por pedido
 
 Cada pedido tiene un link de pago privado (`/pagar/<token>`) que se le manda a la clienta desde la ficha del pedido (copiar o WhatsApp). Ella toca "Pagar", el app crea un link de un solo uso en CuboPago por lo que falta pagar y la manda a la página segura de Cubo. El app nunca ve ni guarda datos de tarjeta.
 

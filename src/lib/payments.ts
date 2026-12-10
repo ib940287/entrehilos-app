@@ -3,8 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createOneUseLink, cuboPhone, getTransaction } from "@/lib/cubo";
 import { consumeForItems } from "@/lib/inventory";
 import { autoInvoice } from "@/lib/invoice-mail";
+import { CARD_METHOD } from "@/lib/constants";
+import { createOrderFromCheckout, type CheckoutData } from "@/lib/shop";
 
-export const CARD_METHOD = "Tarjeta (CuboPago)";
 
 /** Lo que ve la clienta en su link de pago. */
 export const PAY_SELECT =
@@ -17,8 +18,10 @@ export type PayOrder = {
 };
 
 export type PaymentRow = {
-  id: string; order_id: string; payment_intent_token: string | null; checkout_url: string | null;
+  id: string; order_id: string | null; payment_intent_token: string | null; checkout_url: string | null;
   amount: number; status: "pendiente" | "pagado" | "rechazado"; created_at: string;
+  /** Compras de la tienda: carrito y datos de la clienta (el pedido se crea al pagar). */
+  checkout?: CheckoutData | null;
 };
 
 const cents = (n: number) => Math.round(n * 100);
@@ -121,7 +124,10 @@ export async function settlePayment(admin: SupabaseClient, payment: PaymentRow):
       .eq("id", payment.id)
       .eq("status", "pendiente")
       .select("id");
-    if (won?.length) await applyToOrder(admin, payment.order_id, Number(payment.amount));
+    if (won?.length) {
+      if (payment.order_id) await applyToOrder(admin, payment.order_id, Number(payment.amount));
+      else if (payment.checkout) await createOrderFromCheckout(admin, payment.id, payment.checkout, Number(payment.amount));
+    }
     return "pagado";
   }
 

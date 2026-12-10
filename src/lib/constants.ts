@@ -25,6 +25,8 @@ export const PAYMENT_STATUS = [
   { key: "cortesia", label: "PR (regalo de mercadeo)" },
 ] as const;
 
+/** Método de pago que pone el app cuando cobra con CuboPago. */
+export const CARD_METHOD = "Tarjeta (CuboPago)";
 export const PAYMENT_METHODS = ["Yappy", "Transferencia", "Efectivo", "Tarjeta (CuboPago)", "Cuanto (tarjeta)", "Otro"];
 export const CHANNELS = ["Instagram", "WhatsApp", "Cuanto App", "Referido", "Evento / feria", "Pop-Up", "Otro"];
 export const PICKUP_POINTS = ["El Cangrejo", "Tumba Muerto", "Ibu"];
