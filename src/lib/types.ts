@@ -34,7 +34,7 @@ export type Order = {
   payment_method: string | null; amount_paid: number; urgent: boolean; notes: string | null;
   created_at: string;
   customers?: { id: string; name: string; phone: string | null; email?: string | null; address?: string | null; instagram?: string | null } | null;
-  popup_id?: string | null; invoice_sent_at?: string | null; for_stock?: boolean;
+  popup_id?: string | null; invoice_sent_at?: string | null; for_stock?: boolean; pay_token?: string | null;
   drops?: { name: string } | null;
   order_items?: OrderItem[];
 };

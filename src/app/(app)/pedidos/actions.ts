@@ -4,6 +4,10 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/action";
 import { autoInvoice, deliverInvoice } from "@/lib/invoice-mail";
+import { consumeForItems, consumeMaterials } from "@/lib/inventory";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { cuboConfigured } from "@/lib/cubo";
+import { settlePendingForOrder } from "@/lib/payments";
 import { num, str } from "@/lib/format";
 import type { Stage } from "@/lib/constants";
 
@@ -153,23 +157,6 @@ export async function setItemStage(itemId: string, stage: Stage) {
   if (forStock) revalidatePath("/catalogo", "layout");
   revalidatePath("/pedidos", "layout");
   revalidatePath("/");
-}
-
-async function consumeMaterials(supabase: Awaited<ReturnType<typeof createClient>>, productId: string, qty: number, sign: 1 | -1) {
-  const { data: recipe } = await supabase
-    .from("product_materials")
-    .select("qty, materials(id, stock)")
-    .eq("product_id", productId);
-  for (const r of recipe ?? []) {
-    const m = r.materials as unknown as { id: string; stock: number } | null;
-    if (!m) continue;
-    await supabase.from("materials").update({ stock: Number(m.stock) + sign * Number(r.qty) * qty }).eq("id", m.id);
-  }
-}
-
-/** Piezas que entran directo a "En bordado": descuenta los insumos de su receta. */
-async function consumeForItems(supabase: Awaited<ReturnType<typeof createClient>>, items: { product_id: string | null; qty: number }[]) {
-  for (const i of items) if (i.product_id) await consumeMaterials(supabase, i.product_id, i.qty, -1);
 }
 
 async function adjustProductStock(supabase: Awaited<ReturnType<typeof createClient>>, productId: string, delta: number, startStock = false) {
@@ -444,6 +431,19 @@ export async function completeOrder(orderId: string, fd: FormData) {
     const patch = m[1] === "size" ? { size: val } : m[1] === "design" ? { design: val } : { unit_price: num(val) ?? 0 };
     const { error } = await supabase.from("order_items").update(patch).eq("id", m[2]).eq("order_id", orderId);
     if (error) return fail(error);
+  }
+  revalidatePath("/pedidos", "layout");
+  revalidatePath("/");
+}
+
+/** Revisa con CuboPago los cobros con tarjeta pendientes de un pedido (por si el aviso no llegó). */
+export async function checkCardPayments(orderId: string) {
+  const admin = createAdminClient();
+  if (!admin || !cuboConfigured()) return fail("Falta configurar CuboPago (CUBO_API_URL, CUBO_API_KEY y SUPABASE_SECRET_KEY en Vercel).");
+  try {
+    await settlePendingForOrder(admin, orderId);
+  } catch (e) {
+    return fail(`No se pudo consultar CuboPago: ${e instanceof Error ? e.message : "error"}`);
   }
   revalidatePath("/pedidos", "layout");
   revalidatePath("/");
