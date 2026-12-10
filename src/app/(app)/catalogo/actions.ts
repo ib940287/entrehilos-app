@@ -6,8 +6,8 @@ import { fail } from "@/lib/action";
 import { num, str } from "@/lib/format";
 import { uploadFile } from "@/lib/storage";
 
+// El stock no se edita aquí: la Colección lo lleva por talla (product_stock) y la base calcula el total.
 function productFields(fd: FormData) {
-  const stockRaw = str(fd.get("stock"));
   return {
     name: str(fd.get("name"))!,
     kind: str(fd.get("kind")) ?? "otro",
@@ -16,7 +16,7 @@ function productFields(fd: FormData) {
     price: num(fd.get("price")) ?? 0,
     labor_cost: num(fd.get("labor_cost")) ?? 0,
     sizes: (str(fd.get("sizes")) ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-    stock: fd.get("made_to_order") === "on" ? null : stockRaw === null ? 0 : Number(stockRaw),
+    line: fd.get("line") === "custom" ? "custom" : "coleccion",
     cuanto_url: str(fd.get("cuanto_url")),
     description: str(fd.get("description")),
     is_public: fd.get("is_public") === "on",
@@ -91,4 +91,22 @@ export async function togglePublic(id: string, value: boolean) {
   }
   revalidatePath("/catalogo");
   revalidatePath("/tienda");
+}
+
+/** Conteo de inventario: guarda cuántas piezas hay de cada talla (campos "qty:<talla>"). */
+export async function setStockCounts(productId: string, fd: FormData) {
+  const rows: { product_id: string; size: string; qty: number }[] = [];
+  for (const [k, v] of fd.entries()) {
+    if (!k.startsWith("qty:")) continue;
+    const n = Number(String(v).trim() || "0");
+    if (!Number.isInteger(n) || n < 0) return fail(`Cantidad inválida para ${k.slice(4)}.`);
+    rows.push({ product_id: productId, size: k.slice(4), qty: n });
+  }
+  if (!rows.length) return;
+  const supabase = await createClient();
+  const { error } = await supabase.from("product_stock").upsert(rows, { onConflict: "product_id,size" });
+  if (error) return fail(error);
+  revalidatePath("/catalogo", "layout");
+  revalidatePath("/tienda");
+  revalidatePath("/popup", "layout");
 }

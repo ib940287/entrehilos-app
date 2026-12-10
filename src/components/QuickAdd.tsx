@@ -7,10 +7,11 @@ import { EXPENSE_CATEGORIES, PICKUP_POINTS } from "@/lib/constants";
 import { money } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
 import { toast } from "./toast";
+import { ProductOptions } from "./ProductOptions";
 import { cash } from "@/lib/cash";
 import { CustomerPicker, PickedCustomer } from "./CustomerPicker";
 
-type QProduct = { id: string; name: string; price: number; sizes: string[] };
+type QProduct = { id: string; name: string; price: number; sizes: string[]; line?: string | null };
 type Opt = { id: string; name: string };
 type Row = { product_id: string; design: string; size: string; qty: number; price: string };
 
@@ -162,7 +163,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
               <div className="flex gap-2">
                 <select value={r.product_id} onChange={(e) => pickProduct(i, e.target.value)} className="input flex-1">
                   <option value="">Elige una pieza…</option>
-                  {products.map((p) => <option key={p.id} value={p.id}>{p.name} · {money(p.price, 0)}</option>)}
+                  <ProductOptions products={products} label={(p) => `${p.name} · ${money(p.price, 0)}`} />
                   <option value="otro">Otra / custom…</option>
                 </select>
                 {rows.length > 1 && (

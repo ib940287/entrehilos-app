@@ -11,6 +11,8 @@ import { CustomerPicker, PickedCustomer } from "./CustomerPicker";
 export type PosProduct = {
   id: string; name: string; price: number; sizes: string[]; stock: number | null;
   image_url: string | null; kind: string; featured: boolean;
+  /** Piezas por talla (solo Colección). */
+  bySize?: Record<string, number> | null;
 };
 type Popup = { id: string; name: string; location: string | null };
 
@@ -43,8 +45,13 @@ export function PopupPOS({
   const total = useMemo(() => lines.reduce((s, l) => s + l.price * l.qty, 0), [lines]);
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const inCart = (id: string) => lines.filter((l) => l.product_id === id).reduce((s, l) => s + l.qty, 0);
+  const inCartSize = (id: string, size: string) => lines.filter((l) => l.product_id === id && l.size === size).reduce((s, l) => s + l.qty, 0);
+  /** Cuántas quedan de una talla (null = sin control de stock). */
+  const leftOf = (p: PosProduct, size: string) => (p.bySize && size in p.bySize ? p.bySize[size] - inCartSize(p.id, size) : null);
 
   function add(p: PosProduct, size: string | null) {
+    const left = size ? leftOf(p, size) : null;
+    if (left !== null && left <= 0) return toast(`No queda ${p.name} en ${size}`, "error");
     const key = `${p.id}|${size ?? ""}`;
     setLines((ls) => {
       const found = ls.find((l) => l.key === key);
@@ -231,7 +238,15 @@ export function PopupPOS({
                     <div className="mb-1 px-1 text-xs text-gris">¿Qué talla?</div>
                     <div className="flex flex-wrap gap-1">
                       {p.sizes.map((s) => (
-                        <button key={s} onClick={() => add(p, s)} className="rounded-full bg-fucsia-50 px-3 py-1.5 text-sm text-fucsia hover:bg-fucsia hover:text-white">{s}</button>
+                        (() => {
+                        const left = leftOf(p, s);
+                        const out = left !== null && left <= 0;
+                        return (
+                          <button key={s} onClick={() => add(p, s)} disabled={out} className={`rounded-full px-3 py-1.5 text-sm ${out ? "bg-black/5 text-gris line-through" : "bg-fucsia-50 text-fucsia hover:bg-fucsia hover:text-white"}`}>
+                            {s}{left !== null && <span className="ml-1 text-xs opacity-70">({Math.max(0, left)})</span>}
+                          </button>
+                        );
+                      })()
                       ))}
                     </div>
                   </div>

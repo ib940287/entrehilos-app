@@ -10,7 +10,7 @@ export default async function NuevoPedido() {
   const [{ data: customers }, { data: drops }, { data: products }, { data: team }] = await Promise.all([
     supabase.from("customers").select("id,name").order("name"),
     supabase.from("drops").select("id,name").neq("status", "cerrado").order("created_at", { ascending: false }),
-    supabase.from("products").select("id,name,price,design").eq("active", true).order("name"),
+    supabase.from("products").select("id,name,price,design,line").eq("active", true).order("name"),
     supabase.from("team_members").select("id,name").eq("active", true).order("name"),
   ]);
   return (
