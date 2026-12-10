@@ -10,7 +10,7 @@ export const SECTIONS = [
   { href: "/pedidos", label: "Pedidos", icon: "✂︎", pages: [{ href: "/pedidos", label: "Pedidos" }, { href: "/clientes", label: "Clientes" }] },
   { href: "/popup", label: "Pop-Up", icon: "✿", pages: [] },
   { href: "/catalogo", label: "Productos", icon: "❀", pages: [{ href: "/catalogo", label: "Inventario" }, { href: "/insumos", label: "Insumos" }] },
-  { href: "/gastos", label: "Finanzas", icon: "$", pages: [{ href: "/gastos", label: "Gastos" }, { href: "/drops", label: "Drops" }, { href: "/simulador", label: "Simulador" }] },
+  { href: "/gastos", label: "Finanzas", icon: "$", pages: [{ href: "/gastos", label: "Gastos" }, { href: "/cubo", label: "CuboPago" }, { href: "/drops", label: "Drops" }, { href: "/simulador", label: "Simulador" }] },
 ];
 
 function sectionOf(path: string) {
