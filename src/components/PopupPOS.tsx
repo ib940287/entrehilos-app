@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { recordSale, quickExpense, type SaleLine } from "@/app/popup/actions";
-import { CUBO_POS, EXPENSE_CATEGORIES } from "@/lib/constants";
+import { CARD_METHOD, CUBO_POS, EXPENSE_CATEGORIES } from "@/lib/constants";
 import { money } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
 import { toast } from "./toast";
@@ -19,7 +19,8 @@ type Popup = { id: string; name: string; location: string | null };
 const METHODS = [
   { key: "Yappy", label: "Yappy" },
   { key: "Efectivo", label: "Efectivo" },
-  { key: CUBO_POS, label: "Tarjeta" },
+  { key: CUBO_POS, label: "Tarjeta (POS)" },
+  { key: CARD_METHOD, label: "Tarjeta (Link)" },
   { key: "Transferencia", label: "Transf." },
 ];
 
@@ -135,7 +136,7 @@ export function PopupPOS({
           <span className="text-sm text-gris">Total</span>
           <span className="font-serif text-4xl font-bold text-fucsia tabular-nums">{money(total)}</span>
         </div>
-        <div className="mt-4 grid grid-cols-4 gap-1.5">
+        <div className="mt-4 grid grid-cols-3 gap-1.5">
           {METHODS.map((m) => (
             <button
               key={m.key}
