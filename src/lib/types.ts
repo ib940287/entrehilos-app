@@ -13,8 +13,11 @@ export type Product = {
   id: string; name: string; kind: string; design: string | null; drop_id: string | null;
   price: number; labor_cost: number; sizes: string[]; stock: number | null;
   image_url: string | null; cuanto_url: string | null; description: string | null;
-  is_public: boolean; active: boolean;
+  is_public: boolean; active: boolean; line: ProductLine;
 };
+/** Colección = se hace para stock (stock por talla). Custom = base para pedidos únicos, sin stock. */
+export type ProductLine = "coleccion" | "custom";
+export type StockRow = { product_id: string; size: string; qty: number };
 export type Customer = {
   id: string; name: string; phone: string | null; instagram: string | null;
   address: string | null; notes: string | null; email?: string | null;

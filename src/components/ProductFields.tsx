@@ -1,35 +1,44 @@
-import { PRODUCT_KINDS } from "@/lib/constants";
+import { PRODUCT_KINDS, PRODUCT_LINES } from "@/lib/constants";
 import type { Product } from "@/lib/types";
 
 export function ProductFields({ p, drops }: { p?: Product; drops: { id: string; name: string }[] }) {
+  const line = p?.line ?? "coleccion";
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <div className="md:col-span-2"><label className="label">Nombre</label><input name="name" required defaultValue={p?.name} className="input" placeholder="ej. T-shirt oversize · Merry little things" /></div>
+      <fieldset className="md:col-span-2">
+        <legend className="label">¿Qué es?</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {PRODUCT_LINES.map((l) => (
+            <label key={l.key} className="flex cursor-pointer gap-3 rounded-2xl p-3 ring-1 ring-black/10 has-[:checked]:bg-fucsia-50 has-[:checked]:ring-fucsia">
+              <input type="radio" name="line" value={l.key} defaultChecked={line === l.key} className="mt-1 h-4 w-4 accent-fucsia" />
+              <span><span className="block font-medium">{l.label}</span><span className="block text-xs text-gris">{l.hint}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="md:col-span-2"><label className="label">Nombre</label><input name="name" required defaultValue={p?.name} className="input" placeholder="ej. Panamá · T-shirt  (o para custom: Canvas tote)" /></div>
       <div>
-        <label className="label">Tipo</label>
+        <label className="label">Tipo de prenda</label>
         <select name="kind" defaultValue={p?.kind ?? "tshirt"} className="input">
           {PRODUCT_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
         </select>
       </div>
-      <div><label className="label">Diseño</label><input name="design" defaultValue={p?.design ?? ""} className="input" placeholder="palmera, coco, custom…" /></div>
+      <div><label className="label">Diseño</label><input name="design" defaultValue={p?.design ?? ""} className="input" placeholder="panamá, palmerita, vida… (vacío si es custom)" /></div>
+      <div><label className="label">Precio de venta ($)</label><input name="price" inputMode="decimal" defaultValue={p?.price ?? ""} className="input" /></div>
+      <div><label className="label">Mano de obra por pieza ($)</label><input name="labor_cost" inputMode="decimal" defaultValue={p?.labor_cost ?? ""} className="input" placeholder="bordado / armado" /></div>
+      <div className="md:col-span-2">
+        <label className="label">Tallas (separadas por coma)</label>
+        <input name="sizes" defaultValue={p?.sizes?.join(", ") ?? ""} className="input" placeholder="regular fit, oversize fit  ·  S, M, L  ·  única" />
+        <p className="mt-1 text-xs text-gris">En la Colección, cada talla lleva su propio conteo de stock.</p>
+      </div>
       <div>
-        <label className="label">Drop</label>
+        <label className="label">Drop (opcional)</label>
         <select name="drop_id" defaultValue={p?.drop_id ?? ""} className="input">
-          <option value="">Ninguno (permanente / custom)</option>
+          <option value="">Ninguno</option>
           {drops.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </div>
-      <div><label className="label">Precio de venta ($)</label><input name="price" inputMode="decimal" defaultValue={p?.price ?? ""} className="input" /></div>
-      <div><label className="label">Mano de obra por pieza ($)</label><input name="labor_cost" inputMode="decimal" defaultValue={p?.labor_cost ?? ""} className="input" placeholder="bordado / armado" /></div>
-      <div><label className="label">Tallas (separadas por coma)</label><input name="sizes" defaultValue={p?.sizes?.join(", ") ?? ""} className="input" placeholder="regular fit, oversize fit, kids" /></div>
-      <div>
-        <label className="label">Stock disponible</label>
-        <div className="flex items-center gap-3">
-          <input name="stock" type="number" min={0} defaultValue={p?.stock ?? ""} className="input w-28" />
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="made_to_order" defaultChecked={p ? p.stock === null : true} className="h-4 w-4 accent-fucsia" />Hecho a pedido</label>
-        </div>
-      </div>
-      <div className="md:col-span-2"><label className="label">Link de Cuanto App</label><input name="cuanto_url" type="url" defaultValue={p?.cuanto_url ?? ""} className="input" placeholder="https://mercadito.cuanto.app/..." /></div>
+      <div><label className="label">Link de Cuanto App</label><input name="cuanto_url" type="url" defaultValue={p?.cuanto_url ?? ""} className="input" placeholder="https://cuanto.app/entrehilos/p/..." /></div>
       <div className="md:col-span-2"><label className="label">Descripción (se ve en la tienda)</label><textarea name="description" rows={2} defaultValue={p?.description ?? ""} className="input" /></div>
       <div><label className="label">Foto</label><input name="image" type="file" accept="image/*" className="input" /></div>
       <div className="flex flex-col justify-end gap-2 pb-2 text-sm">

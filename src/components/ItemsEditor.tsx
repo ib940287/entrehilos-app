@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { SIZES } from "@/lib/constants";
 import { cash } from "@/lib/cash";
+import { ProductOptions } from "./ProductOptions";
 
-type P = { id: string; name: string; price: number; design: string | null };
+type P = { id: string; name: string; price: number; design: string | null; line?: string | null };
 type T = { id: string; name: string };
 type Row = { product_id: string; design: string; size: string; qty: number; unit_price: number; assigned_to: string; notes: string };
 
@@ -30,7 +31,7 @@ export function ItemsEditor({ products, team }: { products: P[]; team: T[] }) {
                 }}
               >
                 <option value="">— Elegir —</option>
-                {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                <ProductOptions products={products} />
               </select>
             </div>
             <div className="md:col-span-3">
