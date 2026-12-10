@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { quickSale } from "@/app/(app)/pedidos/actions";
 import { createExpense } from "@/app/(app)/gastos/actions";
-import { CUBO_POS, EXPENSE_CATEGORIES, PICKUP_POINTS } from "@/lib/constants";
+import { CARD_METHOD, CUBO_POS, EXPENSE_CATEGORIES, PICKUP_POINTS } from "@/lib/constants";
 import { money } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
 import { toast } from "./toast";
@@ -15,7 +15,7 @@ type QProduct = { id: string; name: string; price: number; sizes: string[]; line
 type Opt = { id: string; name: string };
 type Row = { product_id: string; design: string; size: string; qty: number; price: string };
 
-const METHODS = ["Yappy", "Efectivo", CUBO_POS, "Transferencia"];
+const METHODS = ["Yappy", "Efectivo", CUBO_POS, CARD_METHOD, "Transferencia"];
 const emptyRow = (): Row => ({ product_id: "", design: "", size: "", qty: 1, price: "" });
 
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -201,7 +201,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
       {paid === "si" && (
         <div className="flex flex-wrap gap-1.5">
           {METHODS.map((m) => (
-            <button type="button" key={m} onClick={() => setMethod(m)} className={`chip ${method === m ? "bg-tinta text-white ring-tinta" : ""}`}>{m === CUBO_POS ? "Tarjeta (Cubo)" : m}</button>
+            <button type="button" key={m} onClick={() => setMethod(m)} className={`chip ${method === m ? "bg-tinta text-white ring-tinta" : ""}`}>{m}</button>
           ))}
         </div>
       )}

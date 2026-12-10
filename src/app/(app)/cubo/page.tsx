@@ -63,7 +63,7 @@ export default async function CuboPage({ searchParams }: PageProps<"/cubo">) {
       <section className="card mt-6 p-5">
         <h2 className="h2 mb-3">Transacciones</h2>
         {txs.length === 0 ? (
-          <Empty>No hay ventas cobradas con Cubo en {monthLabel(month)}. Las ventas del pop-up y del ＋ con &quot;Tarjeta (Cubo)&quot; y los pagos de la tienda aparecen aquí.</Empty>
+          <Empty>No hay ventas cobradas con Cubo en {monthLabel(month)}. Las ventas del pop-up y del ＋ con &quot;Tarjeta (POS)&quot; o &quot;Tarjeta (Link)&quot; y los pagos de la tienda aparecen aquí.</Empty>
         ) : (
           <div className="overflow-x-auto">
             <table className="table">
