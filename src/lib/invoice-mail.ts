@@ -1,9 +1,9 @@
 import "server-only";
 import nodemailer from "nodemailer";
-import type { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { INVOICE_SELECT, buildInvoicePdf, type InvoiceOrder } from "@/lib/invoice";
 
-type Supa = Awaited<ReturnType<typeof createClient>>;
+type Supa = SupabaseClient;
 
 /** Arma el PDF y lo envía por Gmail. Devuelve un mensaje de error, o null si se envió. */
 export async function deliverInvoice(supabase: Supa, orderId: string, onlyIfUnsent = false): Promise<{ error: string } | { to: string } | null> {

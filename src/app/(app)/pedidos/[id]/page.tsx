@@ -8,25 +8,31 @@ import { dueLabel, money, priorityOf, shortDate } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { OrderFields } from "@/components/OrderFields";
 import { PaymentChip, PriorityChip } from "@/components/ui";
-import { addItem, deleteItem, deleteOrder, markPaid, sendInvoice, updateItem, updateOrder } from "../actions";
+import { addItem, checkCardPayments, deleteItem, deleteOrder, markPaid, sendInvoice, updateItem, updateOrder } from "../actions";
+import { headers } from "next/headers";
+import { siteOrigin } from "@/lib/site";
+import { PayLink } from "@/components/PayLink";
 import { ActionForm } from "@/components/ActionForm";
 import { cash } from "@/lib/cash";
 
 export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data }, { data: customers }, { data: drops }, { data: products }, { data: team }] = await Promise.all([
+  const [{ data }, { data: customers }, { data: drops }, { data: products }, { data: team }, { data: payments }] = await Promise.all([
     supabase.from("orders").select(ORDER_SELECT).eq("id", id).maybeSingle(),
     supabase.from("customers").select("id,name").order("name"),
     supabase.from("drops").select("id,name").order("created_at", { ascending: false }),
     supabase.from("products").select("id,name,price,line").eq("active", true).order("name"),
     supabase.from("team_members").select("id,name").eq("active", true).order("name"),
+    supabase.from("payments").select("id, amount, status, created_at, paid_at, card_brand, masked_card, reference, rejection_reason").eq("order_id", id).order("created_at", { ascending: false }),
   ]);
   if (!data) notFound();
   const o = data as Order;
   const total = orderTotal(o);
   const cost = orderCost(o);
   const done = isDone(o);
+  const payUrl = o.pay_token ? `${siteOrigin(await headers())}/pagar/${o.pay_token}` : null;
+  const cardPayments = (payments ?? []).filter((p) => p.status !== "pendiente" || !(payments ?? []).some((q) => q.status === "pagado")).slice(0, 6);
   const items = [...(o.order_items ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
 
   return (
@@ -78,6 +84,47 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
         </span>
       </div>
 
+      {(payUrl && orderBalance(o) > 0 || cardPayments.length > 0) && (
+        <section className="card p-5">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="h2">Cobro con tarjeta</h2>
+            {cardPayments.some((p) => p.status === "pendiente") && (
+              <ActionForm action={checkCardPayments.bind(null, o.id)} success="Pagos revisados con CuboPago">
+                <button className="btn-ghost btn-sm">↻ Revisar pagos</button>
+              </ActionForm>
+            )}
+          </div>
+          {payUrl && orderBalance(o) > 0 && (
+            <>
+              <p className="mb-2 text-sm text-gris">
+                Mándale este link a la clienta. Paga {cash(orderBalance(o))} con tarjeta en la página segura de CuboPago y el pedido queda pagado solo (pasa a En bordado y se le envía la factura).
+              </p>
+              <PayLink
+                url={payUrl}
+                phone={o.customers?.phone ?? null}
+                text={`Hola ${o.customers?.name.split(" ")[0] ?? ""}! Aquí puedes pagar tu pedido #${o.number} de EntreHilos con tarjeta:`}
+              />
+            </>
+          )}
+          {cardPayments.length > 0 && (
+            <ul className="mt-4 divide-y divide-black/5 text-sm">
+              {cardPayments.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span>
+                    {shortDate((p.paid_at ?? p.created_at).slice(0, 10))} · {cash(p.amount)}
+                    {p.masked_card && <span className="text-gris"> · {p.card_brand ?? "tarjeta"} {p.masked_card.slice(-4)}</span>}
+                    {p.reference && <span className="text-gris"> · ref {p.reference}</span>}
+                    {p.rejection_reason && <span className="block text-xs text-red-600">{p.rejection_reason}</span>}
+                  </span>
+                  <span className={`chip ${p.status === "pagado" ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : p.status === "rechazado" ? "bg-red-50 text-red-700 ring-red-200" : "bg-amber-50 text-amber-800 ring-amber-200"}`}>
+                    {p.status === "pagado" ? "Pagado" : p.status === "rechazado" ? "No se completó" : "Abierto, sin pagar"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
         </>
       )}
 

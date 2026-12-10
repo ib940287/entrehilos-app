@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Refresca la sesión de Supabase y protege todo excepto /login y /tienda.
+// Refresca la sesión de Supabase y protege todo excepto /login, /tienda, el link de pago (/pagar) y el aviso de CuboPago.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -27,7 +27,7 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  const isPublic = path.startsWith("/login") || path.startsWith("/tienda") || path === "/manifest.webmanifest";
+  const isPublic = path.startsWith("/login") || path.startsWith("/tienda") || path.startsWith("/pagar/") || path === "/api/cubo/webhook" || path === "/manifest.webmanifest";
 
   if (!data?.claims && !isPublic) {
     const url = request.nextUrl.clone();

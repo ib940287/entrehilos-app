@@ -25,7 +25,9 @@ export const PAYMENT_STATUS = [
   { key: "cortesia", label: "PR (regalo de mercadeo)" },
 ] as const;
 
-export const PAYMENT_METHODS = ["Yappy", "Transferencia", "Efectivo", "Cuanto (tarjeta)", "Otro"];
+/** Método de pago que pone el app cuando cobra con CuboPago. */
+export const CARD_METHOD = "Tarjeta (CuboPago)";
+export const PAYMENT_METHODS = ["Yappy", "Transferencia", "Efectivo", "Tarjeta (CuboPago)", "Cuanto (tarjeta)", "Otro"];
 export const CHANNELS = ["Instagram", "WhatsApp", "Cuanto App", "Referido", "Evento / feria", "Pop-Up", "Otro"];
 export const PICKUP_POINTS = ["El Cangrejo", "Tumba Muerto", "Ibu"];
 
@@ -72,3 +74,11 @@ export const EXPENSE_SCOPES = [
   { key: "pedido", label: "Pedido" },
   { key: "general", label: "General" },
 ] as const;
+
+/** Custom de la tienda: precio fijo por tamaño del bordado (incluye la prenda). */
+export const EMBROIDERY_SIZES = [
+  { key: "pequeno", label: "Pequeño", price: 50 },
+  { key: "mediano", label: "Mediano", price: 70 },
+  { key: "grande", label: "Grande", price: 85 },
+] as const;
+export const embroideryOf = (key: string | null | undefined) => EMBROIDERY_SIZES.find((e) => e.key === key) ?? null;
