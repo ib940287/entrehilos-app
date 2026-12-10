@@ -24,11 +24,15 @@ export default async function PopupPage() {
   if (!active) return <Setup />;
 
   const [{ data: products }, { data: team }] = await Promise.all([
-    supabase.from("products").select("id, name, price, sizes, stock, image_url, kind").eq("active", true).order("name"),
+    supabase.from("products").select("id, name, price, sizes, stock, image_url, kind, product_stock(size, qty)").eq("active", true).order("name"),
     supabase.from("team_members").select("name").eq("active", true).order("name"),
   ]);
   const list: PosProduct[] = (products ?? [])
-    .map((p) => ({ ...p, price: Number(p.price), sizes: p.sizes ?? [], featured: false }))
+    .map(({ product_stock, ...p }) => ({
+      ...p, price: Number(p.price), sizes: p.sizes ?? [], featured: false,
+      // Colección: piezas por talla (custom no lleva stock)
+      bySize: p.stock === null ? null : Object.fromEntries((product_stock ?? []).map((r) => [r.size, Number(r.qty)])),
+    }))
     // Las agotadas al final
     .sort((a, b) => Number(a.stock === 0) - Number(b.stock === 0));
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProductOptions } from "@/components/ProductOptions";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_SELECT, itemTitle, orderBalance, orderCost, orderStage, orderTotal, isDone } from "@/lib/orders";
@@ -18,7 +19,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
     supabase.from("orders").select(ORDER_SELECT).eq("id", id).maybeSingle(),
     supabase.from("customers").select("id,name").order("name"),
     supabase.from("drops").select("id,name").order("created_at", { ascending: false }),
-    supabase.from("products").select("id,name,price").eq("active", true).order("name"),
+    supabase.from("products").select("id,name,price,line").eq("active", true).order("name"),
     supabase.from("team_members").select("id,name").eq("active", true).order("name"),
   ]);
   if (!data) notFound();
@@ -130,7 +131,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
           <ActionForm action={addItem.bind(null, o.id)} success="Pieza agregada" resetOnSuccess className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-6">
             <select name="product_id" className="input col-span-2">
               <option value="">Producto…</option>
-              {products?.map((p) => <option key={p.id} value={p.id}>{p.name} · {money(p.price)}</option>)}
+              <ProductOptions products={products ?? []} label={(p) => `${p.name} · ${money(p.price)}`} />
             </select>
             <input name="design" placeholder="Diseño" className="input" />
             <input name="size" list="sizes" placeholder="Talla" className="input" />
