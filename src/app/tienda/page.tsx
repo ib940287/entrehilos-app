@@ -19,7 +19,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const supabase = await createClient();
   let q = supabase
     .from("products")
-    .select("id,name,kind,design,price,sizes,stock,image_url,description,drop_id,drops(name)")
+    .select("id,name,kind,line,design,price,sizes,stock,image_url,description,drop_id,drops(name)")
     .eq("is_public", true)
     .eq("active", true)
     .order("created_at", { ascending: false });
@@ -35,7 +35,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const chip = (active: boolean) => `rounded-full px-4 py-1.5 text-sm ring-1 ${active ? "bg-fucsia text-white ring-fucsia" : "bg-white ring-black/10"}`;
 
   return (
-    <div className="min-h-screen bg-crema">
+    <>
       <header className="bg-fucsia px-4 pb-10 pt-8 text-center text-white">
         <div className="text-6xl md:text-7xl">
           <span className="font-serif font-bold">entre</span><span className="font-serif italic font-bold text-lima">hilos</span>
@@ -57,7 +57,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
             {products.map((p) => {
               const soldOut = p.stock !== null && p.stock <= 0;
               return (
-                <article key={p.id} className="overflow-hidden rounded-3xl bg-white ring-1 ring-black/5">
+                <Link key={p.id} href={`/tienda/${p.id}`} className="block overflow-hidden rounded-3xl bg-white ring-1 ring-black/5 transition hover:shadow-md">
                   <div className="relative aspect-square bg-fucsia-50">
                     {p.image_url ? <img src={p.image_url} alt={p.name} className={`h-full w-full object-cover ${soldOut ? "opacity-50 grayscale" : ""}`} /> : <div className="flex h-full items-center justify-center text-5xl"><Wordmark /></div>}
                     {soldOut && <span className="absolute left-3 top-3 rounded-full bg-tinta px-3 py-1 text-xs text-white">Agotado</span>}
@@ -71,14 +71,10 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
                     {p.sizes?.length > 0 && <p className="mt-1 text-xs text-gris">{p.sizes.join(" · ")}</p>}
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="text-lg font-bold text-fucsia">{money(p.price, 0)}</span>
-                      {soldOut ? (
-                        <a href={wa(`Hola! Me interesa ${p.name} cuando vuelva a estar disponible`)} target="_blank" rel="noreferrer" className="btn-secondary btn-sm">Avísame</a>
-                      ) : (
-                        <a href={wa(`Hola! Quiero pedir ${p.name}`)} target="_blank" rel="noreferrer" className="btn-primary btn-sm">Pedir</a>
-                      )}
+                      <span className={soldOut ? "btn-secondary btn-sm" : "btn-primary btn-sm"}>{soldOut ? "Ver" : p.line === "coleccion" ? "Comprar" : "Pedir"}</span>
                     </div>
                   </div>
-                </article>
+                </Link>
               );
             })}
           </div>
@@ -89,10 +85,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
           <p className="mt-2 font-hand text-lg text-lavanda">hacemos diseños a la medida: nombres, fechas, logos, lo que imagines</p>
           <a href={wa("Hola! Quiero un diseño custom")} target="_blank" rel="noreferrer" className="btn-primary mt-4">Pedir un custom</a>
         </section>
-        <footer className="py-10 text-center text-sm text-gris">
-          <a href={`https://instagram.com/${IG}`} className="text-fucsia">@{IG}</a> · made in pty ✿
-        </footer>
       </main>
-    </div>
+    </>
   );
 }
