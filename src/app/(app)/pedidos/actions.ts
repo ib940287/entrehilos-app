@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/action";
 import { autoInvoice, deliverInvoice } from "@/lib/invoice-mail";
+import { adjustStock } from "@/lib/stock";
 import { num, str } from "@/lib/format";
 import type { Stage } from "@/lib/constants";
 
@@ -130,7 +131,7 @@ export async function deleteOrder(id: string) {
 
 export async function setItemStage(itemId: string, stage: Stage) {
   const supabase = await createClient();
-  const { data: item } = await supabase.from("order_items").select("stage, product_id, qty, orders(for_stock)").eq("id", itemId).single();
+  const { data: item } = await supabase.from("order_items").select("stage, product_id, size, qty, orders(for_stock)").eq("id", itemId).single();
   const forStock = !!(item?.orders as unknown as { for_stock: boolean } | null)?.for_stock;
   {
     const { error: err } = await supabase.from("order_items").update({ stage }).eq("id", itemId);
@@ -142,15 +143,15 @@ export async function setItemStage(itemId: string, stage: Stage) {
   } else if (item && item.product_id && ["nuevo", "confirmado"].includes(stage) && !["nuevo", "confirmado"].includes(item.stage)) {
     await consumeMaterials(supabase, item.product_id, item.qty, +1);
   }
-  // Inventario del producto: un pedido de clienta lo baja al entregar;
+  // Inventario de la Colección (por talla): un pedido de clienta lo baja al entregar;
   // la producción para stock lo sube al terminar ("Entregado" = ya está en stock).
   const sign = forStock ? 1 : -1;
   if (item && item.product_id && stage === "entregado" && item.stage !== "entregado") {
-    await adjustProductStock(supabase, item.product_id, sign * item.qty, forStock);
+    await adjustStock(supabase, item.product_id, item.size, sign * item.qty);
   } else if (item && item.product_id && item.stage === "entregado" && stage !== "entregado") {
-    await adjustProductStock(supabase, item.product_id, -sign * item.qty, forStock);
+    await adjustStock(supabase, item.product_id, item.size, -sign * item.qty);
   }
-  if (forStock) revalidatePath("/catalogo", "layout");
+  revalidatePath("/catalogo", "layout");
   revalidatePath("/pedidos", "layout");
   revalidatePath("/");
 }
@@ -170,14 +171,6 @@ async function consumeMaterials(supabase: Awaited<ReturnType<typeof createClient
 /** Piezas que entran directo a "En bordado": descuenta los insumos de su receta. */
 async function consumeForItems(supabase: Awaited<ReturnType<typeof createClient>>, items: { product_id: string | null; qty: number }[]) {
   for (const i of items) if (i.product_id) await consumeMaterials(supabase, i.product_id, i.qty, -1);
-}
-
-async function adjustProductStock(supabase: Awaited<ReturnType<typeof createClient>>, productId: string, delta: number, startStock = false) {
-  const { data: p } = await supabase.from("products").select("stock").eq("id", productId).single();
-  if (!p) return;
-  // Productos "hechos a pedido" (stock vacío) empiezan a llevar stock cuando se producen para stock
-  if (p.stock === null && !startStock) return;
-  await supabase.from("products").update({ stock: Math.max(0, (p.stock ?? 0) + delta) }).eq("id", productId);
 }
 
 export async function updateItem(itemId: string, fd: FormData) {

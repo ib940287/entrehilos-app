@@ -9,8 +9,8 @@ type T = { id: string; name: string };
 type Row = { product_id: string; size: string; qty: number; assigned_to: string };
 const blank = (): Row => ({ product_id: "", size: "", qty: 1, assigned_to: "" });
 
-export function StockForm({ products, team }: { products: P[]; team: T[] }) {
-  const [rows, setRows] = useState<Row[]>([blank()]);
+export function StockForm({ products, team, initialProduct }: { products: P[]; team: T[]; initialProduct?: string }) {
+  const [rows, setRows] = useState<Row[]>([{ ...blank(), product_id: products.some((p) => p.id === initialProduct) ? initialProduct! : "" }]);
   const [due, setDue] = useState("");
   const [notes, setNotes] = useState("");
   const [pending, start] = useTransition();

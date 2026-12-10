@@ -7,6 +7,9 @@ import { ProductFields } from "@/components/ProductFields";
 import { addRecipeLine, copyRecipe, deleteProduct, removeRecipeLine, updateProduct } from "../actions";
 import { ActionForm } from "@/components/ActionForm";
 import { cash } from "@/lib/cash";
+import { lineLabel } from "@/lib/constants";
+import type { StockRow } from "@/lib/types";
+import { StockChips, StockCountForm, sortedStock } from "@/components/StockCounts";
 
 export default async function ProductoPage({ params }: PageProps<"/catalogo/[id]">) {
   const { id } = await params;
@@ -18,23 +21,35 @@ export default async function ProductoPage({ params }: PageProps<"/catalogo/[id]
     supabase.from("drops").select("id,name").order("created_at", { ascending: false }),
     supabase.from("products").select("id,name").neq("id", id).order("name"),
   ]);
+  const { data: stock } = await supabase.from("product_stock").select("product_id, size, qty").eq("product_id", id);
   if (!p) notFound();
   const product = p as Product;
   const lines = (recipe ?? []).map((r) => ({ qty: Number(r.qty), m: r.materials as unknown as { id: string; name: string; unit: string; unit_cost: number } }));
   const matCost = lines.reduce((s, l) => s + l.qty * Number(l.m.unit_cost), 0);
   const unitCost = matCost + Number(product.labor_cost);
   const margin = Number(product.price) - unitCost;
+  const stockRows = sortedStock(product.sizes ?? [], (stock ?? []) as StockRow[]);
 
   return (
     <div className="space-y-6">
-      <Link href="/catalogo" className="text-sm text-gris">← Catálogo</Link>
+      <Link href="/catalogo" className="text-sm text-gris">← Productos</Link>
       <div className="flex flex-wrap items-center gap-4">
         {product.image_url && <img src={product.image_url} alt="" className="h-20 w-20 rounded-2xl object-cover" />}
         <div>
+          <div className="text-xs font-medium uppercase tracking-wide text-lavanda">{lineLabel(product.line)}</div>
           <h1 className="h1">{product.name}</h1>
           <p className="text-sm text-gris">Costo {cash(unitCost)} · Precio {cash(product.price)} · Ganancia {cash(margin)} ({product.price ? pct(margin / Number(product.price)) : "—"})</p>
         </div>
       </div>
+
+      {product.line === "coleccion" && (
+        <section className="card p-5">
+          <h2 className="h2">Inventario por talla</h2>
+          <p className="mb-3 text-sm text-gris">Baja sola al entregar una venta y sube al terminar una producción para stock. Si cuentas las piezas, corrige aquí.</p>
+          <div className="mb-4"><StockChips rows={stockRows} /></div>
+          <StockCountForm productId={id} rows={stockRows} />
+        </section>
+      )}
 
       <section className="card p-5">
         <h2 className="h2">Receta de costos</h2>

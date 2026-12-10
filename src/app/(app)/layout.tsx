@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
   const [{ data: products }, { data: team }, { data: drops }] = await Promise.all([
-    supabase.from("products").select("id, name, price, sizes").eq("active", true).order("name"),
+    supabase.from("products").select("id, name, price, sizes, line").eq("active", true).order("name"),
     supabase.from("team_members").select("name").eq("active", true).order("name"),
     supabase.from("drops").select("id, name").order("created_at", { ascending: false }),
   ]);

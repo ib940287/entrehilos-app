@@ -27,14 +27,24 @@ export default async function PopupPage() {
 
   const [{ data: chosen }, { data: team }] = await Promise.all([
     // Solo las piezas elegidas para este pop-up; las agotadas se quedan (con tag "Sold out")
-    supabase.from("popup_products").select("products(id, name, price, sizes, stock, image_url, kind)").eq("popup_id", active.id),
+    supabase
+      .from("popup_products")
+      .select("products(id, name, price, sizes, stock, image_url, kind, product_stock(size, qty))")
+      .eq("popup_id", active.id),
     supabase.from("team_members").select("name").eq("active", true).order("name"),
   ]);
-  type Row = { id: string; name: string; price: number; sizes: string[] | null; stock: number | null; image_url: string | null; kind: string };
+  type Row = {
+    id: string; name: string; price: number; sizes: string[] | null; stock: number | null; image_url: string | null; kind: string;
+    product_stock: { size: string; qty: number }[] | null;
+  };
   const list: PosProduct[] = (chosen ?? [])
     .map((r) => r.products as unknown as Row | null)
     .filter((p): p is Row => !!p)
-    .map((p) => ({ ...p, price: Number(p.price), sizes: p.sizes ?? [], featured: false }))
+    .map(({ product_stock, ...p }) => ({
+      ...p, price: Number(p.price), sizes: p.sizes ?? [], featured: false,
+      // Colección: piezas por talla (custom no lleva stock)
+      bySize: p.stock === null ? null : Object.fromEntries((product_stock ?? []).map((r) => [r.size, Number(r.qty)])),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const h = await headers();

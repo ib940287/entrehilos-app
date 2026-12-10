@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/action";
 import { num, str, todayISO } from "@/lib/format";
 import { autoInvoice } from "@/lib/invoice-mail";
+import { adjustStock } from "@/lib/stock";
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
@@ -120,13 +121,6 @@ async function customerFor(supabase: Supa, sale: SaleInput): Promise<{ id: strin
   return error ? fail(error) : { id: data.id as string };
 }
 
-async function adjustStock(supabase: Supa, productId: string, delta: number) {
-  const { data: p } = await supabase.from("products").select("stock").eq("id", productId).single();
-  if (p && p.stock !== null) {
-    await supabase.from("products").update({ stock: Math.max(0, p.stock + delta) }).eq("id", productId);
-  }
-}
-
 /** Venta rápida: se guarda como pedido pagado y entregado, ligado al pop-up. */
 export async function recordSale(popupId: string, sale: SaleInput) {
   const lines = sale.lines.filter((l) => l.qty > 0);
@@ -181,7 +175,7 @@ export async function recordSale(popupId: string, sale: SaleInput) {
     await supabase.from("orders").delete().eq("id", order.id);
     return fail(e2);
   }
-  for (const l of lines) if (l.product_id) await adjustStock(supabase, l.product_id, -l.qty);
+  for (const l of lines) if (l.product_id) await adjustStock(supabase, l.product_id, l.size, -l.qty);
   const sent = total > 0 ? await autoInvoice(supabase, order.id) : {};
   refresh(popupId);
   return sent;
@@ -189,10 +183,10 @@ export async function recordSale(popupId: string, sale: SaleInput) {
 
 export async function deleteSale(orderId: string, popupId: string) {
   const supabase = await createClient();
-  const { data: items } = await supabase.from("order_items").select("product_id, qty").eq("order_id", orderId);
+  const { data: items } = await supabase.from("order_items").select("product_id, size, qty").eq("order_id", orderId);
   const { error } = await supabase.from("orders").delete().eq("id", orderId);
   if (error) return fail(error);
-  for (const i of items ?? []) if (i.product_id) await adjustStock(supabase, i.product_id, i.qty);
+  for (const i of items ?? []) if (i.product_id) await adjustStock(supabase, i.product_id, i.size, i.qty);
   refresh(popupId);
 }
 
@@ -224,10 +218,10 @@ export async function deletePopupExpense(id: string, popupId: string) {
 /** Elimina el pop-up con sus ventas (las piezas vuelven al stock) y sus gastos. */
 export async function deletePopup(id: string) {
   const supabase = await createClient();
-  const { data: orders } = await supabase.from("orders").select("id, order_items(product_id, qty)").eq("popup_id", id);
+  const { data: orders } = await supabase.from("orders").select("id, order_items(product_id, size, qty)").eq("popup_id", id);
   for (const o of orders ?? []) {
-    for (const i of (o.order_items ?? []) as { product_id: string | null; qty: number }[]) {
-      if (i.product_id) await adjustStock(supabase, i.product_id, i.qty);
+    for (const i of (o.order_items ?? []) as { product_id: string | null; size: string | null; qty: number }[]) {
+      if (i.product_id) await adjustStock(supabase, i.product_id, i.size, i.qty);
     }
   }
   if (orders?.length) {
