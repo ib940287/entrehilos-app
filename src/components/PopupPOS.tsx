@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { recordSale, quickExpense, type SaleLine } from "@/app/popup/actions";
-import { EXPENSE_CATEGORIES } from "@/lib/constants";
+import { CUBO_POS, EXPENSE_CATEGORIES } from "@/lib/constants";
 import { money } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
 import { toast } from "./toast";
@@ -19,7 +19,7 @@ type Popup = { id: string; name: string; location: string | null };
 const METHODS = [
   { key: "Yappy", label: "Yappy" },
   { key: "Efectivo", label: "Efectivo" },
-  { key: "Cuanto (tarjeta)", label: "Tarjeta" },
+  { key: CUBO_POS, label: "Tarjeta" },
   { key: "Transferencia", label: "Transf." },
 ];
 
