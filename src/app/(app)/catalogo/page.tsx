@@ -90,7 +90,6 @@ export default async function CatalogoPage() {
                     </details>
                     <div className="self-start">{tiendaChip(p)}</div>
                   </div>
-                  {p.is_public && !p.cuanto_url && <div className="mt-1 text-right text-[11px] text-amber-700">falta link Cuanto</div>}
                 </div>
               );
             })}

@@ -38,7 +38,6 @@ export function ProductFields({ p, drops }: { p?: Product; drops: { id: string; 
           {drops.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </div>
-      <div><label className="label">Link de Cuanto App</label><input name="cuanto_url" type="url" defaultValue={p?.cuanto_url ?? ""} className="input" placeholder="https://cuanto.app/entrehilos/p/..." /></div>
       <div className="md:col-span-2"><label className="label">Descripción (se ve en la tienda)</label><textarea name="description" rows={2} defaultValue={p?.description ?? ""} className="input" /></div>
       <div><label className="label">Foto</label><input name="image" type="file" accept="image/*" className="input" /></div>
       <div className="flex flex-col justify-end gap-2 pb-2 text-sm">
