@@ -12,7 +12,7 @@ const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function Box({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto max-w-md px-4 py-10"><div className="rounded-3xl bg-white p-6 text-center ring-1 ring-black/5">{children}</div></main>;
+  return <main className="mx-auto max-w-md px-4 py-10"><div className="bg-crema p-8 text-center">{children}</div></main>;
 }
 
 /** A donde vuelve la clienta después de pagar en CuboPago. Se confirma el pago con Cubo aquí mismo. */
@@ -28,7 +28,7 @@ export default async function GraciasPage({ searchParams }: PageProps<"/tienda/g
     try { await settlePayment(admin, pay as PaymentRow); } catch (e) { console.error("[tienda] confirmar", e); }
     pay = (await admin.from("payments").select("*").eq("id", p).maybeSingle()).data;
   }
-  if (!pay) return <Box><h1 className="font-serif text-2xl font-bold">No encontramos tu pago</h1><Link href="/tienda" className="btn-primary mt-4">Volver a la tienda</Link></Box>;
+  if (!pay) return <Box><h1 className="font-serif text-2xl font-bold">No encontramos tu pago</h1><Link href="/tienda" className="shop-btn mt-6">Volver a la tienda</Link></Box>;
 
   if (pay.status === "pagado") {
     const { data: order } = pay.order_id ? await admin.from("orders").select("number, delivery_method, pickup_point").eq("id", pay.order_id).maybeSingle() : { data: null };
@@ -43,7 +43,7 @@ export default async function GraciasPage({ searchParams }: PageProps<"/tienda/g
           {email ? <>Te enviamos la factura a <strong>{email}</strong>. </> : null}
           {order?.delivery_method === "delivery" ? "Te escribimos para coordinar el delivery." : order?.pickup_point ? `Te avisamos cuando esté listo para retirar en ${order.pickup_point}.` : "Te avisamos cuando esté listo."}
         </p>
-        <Link href="/tienda" className="btn-secondary mt-5">Seguir viendo</Link>
+        <Link href="/tienda" className="shop-btn-outline mt-6">Seguir viendo</Link>
       </Box>
     );
   }
@@ -53,7 +53,7 @@ export default async function GraciasPage({ searchParams }: PageProps<"/tienda/g
       <Box>
         <h1 className="font-serif text-2xl font-bold">El pago no se completó</h1>
         <p className="mt-2 text-gris">No se hizo ningún cobro. Tu carrito sigue guardado, puedes intentarlo de nuevo con otra tarjeta.</p>
-        <Link href="/tienda/checkout" className="btn-primary mt-5">Intentar de nuevo</Link>
+        <Link href="/tienda/checkout" className="shop-btn mt-6">Intentar de nuevo</Link>
       </Box>
     );
   }
@@ -62,7 +62,7 @@ export default async function GraciasPage({ searchParams }: PageProps<"/tienda/g
     <Box>
       <h1 className="font-serif text-2xl font-bold">Estamos confirmando tu pago…</h1>
       <p className="mt-2 text-gris">Puede tardar un minuto. Recarga esta página en un momento. Si ya te cobraron, tu pedido está seguro.</p>
-      <a href={`/tienda/gracias?p=${p}`} className="btn-primary mt-5">Revisar de nuevo</a>
+      <a href={`/tienda/gracias?p=${p}`} className="shop-btn mt-6">Revisar de nuevo</a>
     </Box>
   );
 }

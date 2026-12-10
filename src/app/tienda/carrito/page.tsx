@@ -5,8 +5,8 @@ export const metadata: Metadata = { title: "Tu carrito · EntreHilos", robots: {
 
 export default function CarritoPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6">
-      <h1 className="font-serif text-3xl font-bold">Tu carrito</h1>
+    <main className="mx-auto max-w-4xl px-4 py-8">
+      <h1 className="text-center font-serif text-3xl font-bold">Tu carrito</h1>
       <CartView />
     </main>
   );

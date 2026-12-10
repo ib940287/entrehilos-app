@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Pagar · EntreHilos", robots: { inde
 export default async function CheckoutPage() {
   await connection(); // el costo del delivery se lee al momento
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6">
-      <h1 className="font-serif text-3xl font-bold">Finalizar compra</h1>
+    <main className="mx-auto max-w-4xl px-4 py-8">
+      <h1 className="text-center font-serif text-3xl font-bold">Finalizar compra</h1>
       <CheckoutForm pickupPoints={SHOP_PICKUP_POINTS} fee={deliveryFee()} />
     </main>
   );

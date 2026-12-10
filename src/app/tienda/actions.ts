@@ -36,3 +36,20 @@ export async function startCheckout(input: CheckoutInput): Promise<{ url: string
   if (!admin || !cuboConfigured()) return { error: "El pago con tarjeta todavía no está activo. Escríbenos por Instagram para completar tu compra." };
   return startShopCheckout(admin, input, siteOrigin(await headers()));
 }
+
+const PHOTO_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" };
+
+/** Foto de referencia para un bordado custom. Devuelve su dirección pública. */
+export async function uploadReferencePhoto(fd: FormData): Promise<{ url: string } | { error: string }> {
+  const file = fd.get("photo");
+  if (!(file instanceof File) || file.size === 0) return { error: "Elige una foto." };
+  const ext = PHOTO_TYPES[file.type];
+  if (!ext) return { error: "La foto tiene que ser JPG, PNG, WEBP o HEIC." };
+  if (file.size > 6 * 1024 * 1024) return { error: "La foto pesa mucho (máximo 6 MB)." };
+  const admin = createAdminClient();
+  if (!admin) return { error: "No pudimos subir la foto. Cuéntanos tu idea con palabras." };
+  const path = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await admin.storage.from("custom-refs").upload(path, file, { contentType: file.type, upsert: false });
+  if (error) return { error: "No pudimos subir la foto. Intenta de nuevo." };
+  return { url: admin.storage.from("custom-refs").getPublicUrl(path).data.publicUrl };
+}

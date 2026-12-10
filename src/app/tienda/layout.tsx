@@ -1,22 +1,39 @@
-import Link from "next/link";
-import { CartButton } from "./CartButton";
+import { ShopHeader, type ShopNavItem } from "./ShopHeader";
+import { KIND_PLURAL, publicProducts } from "./shop-data";
 
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
+const WA = process.env.NEXT_PUBLIC_WHATSAPP;
 
-export default function TiendaLayout({ children }: LayoutProps<"/tienda">) {
+export default async function TiendaLayout({ children }: LayoutProps<"/tienda">) {
+  const products = await publicProducts();
+  const kinds = [...new Set(products.filter((p) => p.line === "coleccion").map((p) => p.kind))];
+  const nav: ShopNavItem[] = [
+    { href: "/tienda?ver=coleccion", label: "Colección" },
+    ...kinds.map((k) => ({ href: `/tienda?tipo=${k}`, label: KIND_PLURAL[k] ?? k })),
+    ...(products.some((p) => p.line !== "coleccion") ? [{ href: "/tienda?ver=custom", label: "Custom a pedido" }] : []),
+    { href: "/tienda/carrito", label: "Carrito" },
+  ];
+
   return (
-    <div className="min-h-screen bg-crema">
-      <div className="sticky top-0 z-20 bg-fucsia/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2">
-          <Link href="/tienda" className="text-2xl">
-            <span className="font-serif font-bold text-white">entre</span><span className="font-serif italic font-bold text-lima">hilos</span>
-          </Link>
-          <CartButton />
-        </div>
-      </div>
+    <div className="min-h-screen bg-white text-tinta">
+      <ShopHeader nav={nav} instagram={IG} whatsapp={WA} />
       {children}
-      <footer className="py-10 text-center text-sm text-gris">
-        <a href={`https://instagram.com/${IG}`} className="text-fucsia">@{IG}</a> · made in pty ✿
+      <footer className="mt-16 bg-crema px-4 py-12">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-[0.2em]">Hecho a mano en Panamá</h2>
+            <p className="mt-2 max-w-md text-sm text-gris">Cada pieza se borda a mano, una por una. Por eso ninguna queda exactamente igual a otra.</p>
+          </div>
+          <div className="flex gap-5 text-sm">
+            <a href={`https://instagram.com/${IG}`} className="underline underline-offset-4">Instagram</a>
+            {WA && <a href={`https://wa.me/${WA}`} className="underline underline-offset-4">WhatsApp</a>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-gris">
+            {["Visa", "Mastercard"].map((c) => <span key={c} className="border border-black/15 px-2 py-0.5">{c}</span>)}
+            <span>Pago seguro con CuboPago</span>
+          </div>
+          <p className="text-xs text-gris">© {new Date().getFullYear()} EntreHilos</p>
+        </div>
       </footer>
     </div>
   );

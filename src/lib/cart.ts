@@ -1,20 +1,35 @@
 "use client";
 import { useSyncExternalStore } from "react";
 
+/** Bordado custom: tamaño (precio fijo), idea escrita y/o foto de referencia. */
+export type CustomSpec = { embroidery: string; idea: string; photo: string | null };
+
 /** Carrito de la tienda pública. Vive en el teléfono de la clienta (localStorage). */
-export type CartLine = { productId: string; size: string | null; qty: number };
+export type CartLine = { id: string; productId: string; size: string | null; qty: number; custom?: CustomSpec };
 
 const KEY = "entrehilos-carrito";
 const EMPTY: CartLine[] = [];
 let cache: CartLine[] | null = null;
 const listeners = new Set<() => void>();
 
+const keyOf = (productId: string, size: string | null) => `${productId}|${size ?? ""}`;
+
 function read(): CartLine[] {
   if (cache) return cache;
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     cache = Array.isArray(raw)
-      ? raw.filter((l) => l && typeof l.productId === "string" && Number(l.qty) > 0).map((l) => ({ productId: l.productId, size: l.size ?? null, qty: Math.min(20, Math.floor(Number(l.qty))) }))
+      ? raw
+          .filter((l) => l && typeof l.productId === "string" && Number(l.qty) > 0)
+          .map((l) => ({
+            id: typeof l.id === "string" ? l.id : keyOf(l.productId, l.size ?? null),
+            productId: l.productId,
+            size: l.size ?? null,
+            qty: Math.min(20, Math.floor(Number(l.qty))),
+            ...(l.custom && typeof l.custom.embroidery === "string"
+              ? { custom: { embroidery: l.custom.embroidery, idea: String(l.custom.idea ?? "").slice(0, 1000), photo: typeof l.custom.photo === "string" ? l.custom.photo : null } }
+              : {}),
+          }))
       : [];
   } catch {
     cache = [];
@@ -39,19 +54,23 @@ export function useCart() {
   return useSyncExternalStore(subscribe, read, () => EMPTY);
 }
 
-const same = (a: CartLine, productId: string, size: string | null) => a.productId === productId && a.size === size;
-
 export const cart = {
+  /** Pieza de la Colección: se junta con la misma talla. */
   add(productId: string, size: string | null, qty = 1) {
+    const id = keyOf(productId, size);
     const lines = read();
-    const found = lines.find((l) => same(l, productId, size));
-    write(found
-      ? lines.map((l) => (same(l, productId, size) ? { ...l, qty: Math.min(20, l.qty + qty) } : l))
-      : [...lines, { productId, size, qty }]);
+    write(lines.some((l) => l.id === id)
+      ? lines.map((l) => (l.id === id ? { ...l, qty: Math.min(20, l.qty + qty) } : l))
+      : [...lines, { id, productId, size, qty }]);
   },
-  setQty(productId: string, size: string | null, qty: number) {
+  /** Custom: cada diseño es su propia línea. */
+  addCustom(productId: string, size: string | null, custom: CustomSpec, qty = 1) {
+    const id = `c-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    write([...read(), { id, productId, size, qty, custom }]);
+  },
+  setQty(id: string, qty: number) {
     const lines = read();
-    write(qty <= 0 ? lines.filter((l) => !same(l, productId, size)) : lines.map((l) => (same(l, productId, size) ? { ...l, qty: Math.min(20, qty) } : l)));
+    write(qty <= 0 ? lines.filter((l) => l.id !== id) : lines.map((l) => (l.id === id ? { ...l, qty: Math.min(20, qty) } : l)));
   },
   clear() { write([]); },
 };

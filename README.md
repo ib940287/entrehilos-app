@@ -34,9 +34,13 @@ Proyecto independiente: su propio repo, su propia base de datos Supabase y su pr
 
 ## Tienda con carrito y pago con tarjeta (CuboPago)
 
-La clienta entra a `/tienda`, abre una pieza de la Colección, elige talla y la agrega al carrito (se guarda en su teléfono). En `/tienda/checkout` llena nombre, celular, email y entrega (retiro o delivery) y toca **Pagar**: el app revisa precios y stock en la base, crea un pago de un solo uso en CuboPago y la manda a la página segura de Cubo. Al volver a `/tienda/gracias` (o por el webhook) el app confirma el pago con Cubo y recién ahí crea el pedido: pagado, canal "Tienda web", piezas en "Empacado", stock descontado (`stock_reserved`, para que al entregar no se descuente otra vez) y factura enviada. Los carritos abandonados no crean pedidos.
+La tienda (`/tienda`) tiene barra superior con menú, logo y carrito; inicio con foto grande y filas por categoría; listados en `/tienda?ver=coleccion|custom|todo` o `?tipo=<tipo>`; y ficha de producto con talla, cantidad, "Agregar al carrito" y "Comprar ahora".
 
-Costo de delivery: variable `TIENDA_DELIVERY` (ej. `5`). Sin valor, el delivery se muestra como "se coordina" y no se cobra en línea.
+**Custom**: precio fijo por tamaño del bordado, con la prenda incluida (Pequeño $50, Mediano $70, Grande $85: `EMBROIDERY_SIZES` en `src/lib/constants.ts`). La clienta elige talla y tamaño, escribe su idea y/o sube una foto de referencia (bucket público `custom-refs`, la sube el servidor). Al pagar, la pieza entra a "En bordado" con la idea en "Diseño" y el link de la foto en las notas.
+
+La clienta abre una pieza, elige talla y la agrega al carrito (se guarda en su teléfono). En `/tienda/checkout` llena nombre, celular, email y entrega (retiro o delivery) y toca **Pagar**: el app revisa precios y stock en la base, crea un pago de un solo uso en CuboPago y la manda a la página segura de Cubo. Al volver a `/tienda/gracias` (o por el webhook) el app confirma el pago con Cubo y recién ahí crea el pedido: pagado, canal "Tienda web", piezas en "Empacado", stock descontado (`stock_reserved`, para que al entregar no se descuente otra vez) y factura enviada. Los carritos abandonados no crean pedidos.
+
+Costo de delivery: $5 fijo (se suma como pieza "Delivery" al pedido). La variable `TIENDA_DELIVERY` lo cambia; `0` = se coordina aparte.
 
 ### Link de pago por pedido
 

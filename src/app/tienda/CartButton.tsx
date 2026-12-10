@@ -6,13 +6,11 @@ export function CartButton() {
   const lines = useCart();
   const count = lines.reduce((s, l) => s + l.qty, 0);
   return (
-    <Link href="/tienda/carrito" aria-label="Ver carrito" className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/30">
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M6 7h12l-1 13H7L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" />
+    <Link href="/tienda/carrito" aria-label={`Carrito (${count})`} className="relative -mr-2 flex h-10 w-10 items-center justify-center text-tinta">
+      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M5 8h14l-1.2 12H6.2L5 8Z" /><path d="M9 8a3 3 0 0 1 6 0" />
       </svg>
-      {count > 0 && (
-        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-lima px-1 text-xs font-bold text-tinta">{count}</span>
-      )}
+      <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-fucsia px-1 text-[10px] font-semibold text-white">{count}</span>
     </Link>
   );
 }

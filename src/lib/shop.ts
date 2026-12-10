@@ -3,24 +3,36 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createOneUseLink, cuboPhone } from "@/lib/cubo";
 import { adjustStock } from "@/lib/stock";
 import { autoInvoice } from "@/lib/invoice-mail";
-import { CARD_METHOD } from "@/lib/constants";
+import { CARD_METHOD, embroideryOf } from "@/lib/constants";
+import { consumeForItems } from "@/lib/inventory";
 import { todayISO } from "@/lib/format";
 
 /** Puntos de retiro que ve la clienta en la tienda. */
 export const SHOP_PICKUP_POINTS = ["El Cangrejo", "Tumba Muerto"];
-/** Costo del delivery en la tienda. Sin valor: se coordina aparte y no se cobra en línea. */
+/** Costo fijo del delivery en la tienda ($5). TIENDA_DELIVERY lo cambia; "0" = se coordina aparte. */
 export function deliveryFee(): number | null {
-  const v = Number(process.env.TIENDA_DELIVERY);
+  const raw = process.env.TIENDA_DELIVERY;
+  const v = raw === undefined || raw === "" ? 5 : Number(raw);
   return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null;
 }
 
 export type CheckoutInput = {
   name: string; phone: string; email: string;
   delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null; notes: string | null;
-  lines: { productId: string; size: string | null; qty: number }[];
+  lines: { productId: string; size: string | null; qty: number; custom?: { embroidery: string; idea: string; photo: string | null } | null }[];
 };
 
-export type CheckoutLine = { product_id: string; name: string; size: string | null; qty: number; price: number; image_url: string | null };
+export type CheckoutLine = {
+  product_id: string; name: string; size: string | null; qty: number; price: number; image_url: string | null;
+  /** Solo custom: tamaño del bordado, idea y foto de referencia. */
+  custom?: { embroidery: string; label: string; idea: string; photo: string | null } | null;
+};
+
+/** Solo aceptamos fotos subidas a nuestro bucket de referencias. */
+export function isRefPhoto(url: string | null | undefined) {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
+  return !!url && !!base && url.startsWith(`${base}/storage/v1/object/public/custom-refs/`) && !url.includes("..");
+}
 export type CheckoutData = {
   customer: { name: string; phone: string; email: string };
   delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null; notes: string | null;
@@ -46,26 +58,39 @@ export async function validateCheckout(admin: SupabaseClient, input: CheckoutInp
   if (delivery === "delivery" && (!address || address.length < 6)) return { error: "Escribe la dirección para el delivery." };
 
   // Junta líneas repetidas
-  const merged = new Map<string, { productId: string; size: string | null; qty: number }>();
-  for (const l of input.lines ?? []) {
-    if (!UUID.test(l.productId) || !(l.qty > 0)) continue;
-    const k = `${l.productId}|${l.size ?? ""}`;
+  type InLine = CheckoutInput["lines"][number];
+  const merged = new Map<string, InLine>();
+  (input.lines ?? []).forEach((l, i) => {
+    if (!UUID.test(l.productId) || !(l.qty > 0)) return;
+    const k = l.custom ? `custom-${i}` : `${l.productId}|${l.size ?? ""}`;
     const prev = merged.get(k);
-    merged.set(k, { productId: l.productId, size: l.size ?? null, qty: Math.min(20, Math.floor((prev?.qty ?? 0) + l.qty)) });
-  }
+    merged.set(k, { productId: l.productId, size: l.size ?? null, qty: Math.min(20, Math.floor((prev?.qty ?? 0) + l.qty)), custom: l.custom ?? null });
+  });
   const lines = [...merged.values()];
+  if (lines.length > 30) return { error: "Tu carrito tiene demasiadas piezas." };
   if (!lines.length) return { error: "Tu carrito está vacío." };
 
   const { data: products } = await admin
     .from("products")
-    .select("id, name, price, image_url, line, is_public, active, product_stock(size, qty)")
+    .select("id, name, price, image_url, line, sizes, is_public, active, product_stock(size, qty)")
     .in("id", [...new Set(lines.map((l) => l.productId))]);
   const byId = new Map((products ?? []).map((p) => [p.id, p]));
 
   const out: CheckoutLine[] = [];
   for (const l of lines) {
     const p = byId.get(l.productId);
-    if (!p || !p.is_public || !p.active || p.line !== "coleccion") return { error: "Una pieza de tu carrito ya no está disponible. Revisa tu carrito." };
+    if (!p || !p.is_public || !p.active) return { error: "Una pieza de tu carrito ya no está disponible. Revisa tu carrito." };
+    if (l.custom) {
+      const e = embroideryOf(l.custom.embroidery);
+      const idea = String(l.custom.idea ?? "").trim().slice(0, 1000);
+      const photo = isRefPhoto(l.custom.photo) ? l.custom.photo : null;
+      if (p.line === "coleccion" || !e) return { error: "Revisa tu pieza custom en el carrito." };
+      if (!idea && !photo) return { error: `Cuéntanos tu idea para ${p.name} o sube una foto.` };
+      if (p.sizes?.length > 1 && !(p.sizes as string[]).includes(l.size ?? "")) return { error: `Elige la talla de ${p.name}.` };
+      out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: e.price, image_url: p.image_url, custom: { embroidery: e.key, label: e.label, idea, photo } });
+      continue;
+    }
+    if (p.line !== "coleccion") return { error: "Una pieza de tu carrito ya no está disponible. Revisa tu carrito." };
     const stock = ((p.product_stock ?? []) as { size: string; qty: number }[]).find((s) => s.size === l.size)?.qty ?? 0;
     if (stock < l.qty) return { error: stock > 0 ? `De ${p.name}${l.size ? ` (${l.size})` : ""} solo quedan ${stock}.` : `${p.name}${l.size ? ` (${l.size})` : ""} se agotó.` };
     out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: Number(p.price), image_url: p.image_url });
@@ -89,7 +114,7 @@ export async function startShopCheckout(admin: SupabaseClient, input: CheckoutIn
   if (error || !pay) return { error: "No pudimos iniciar el pago. Intenta de nuevo en un momento." };
 
   const items = data.lines.map((l) => ({
-    name: `${l.name}${l.size && l.size !== "única" ? ` · ${l.size}` : ""}`.slice(0, 100),
+    name: `${l.name}${l.size && !["única", "propio"].includes(l.size) ? ` · ${l.size}` : ""}${l.custom ? ` · bordado ${l.custom.label.toLowerCase()}` : ""}`.slice(0, 100),
     price: l.price.toFixed(2),
     quantity: l.qty,
     ...(l.image_url?.startsWith("http") ? { url: l.image_url } : l.image_url ? { url: `${origin}${l.image_url}` } : {}),
@@ -161,15 +186,27 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
   const ids = data.lines.map((l) => l.product_id);
   const { data: costs } = await admin.from("product_costs").select("product_id, unit_cost").in("product_id", ids);
   const costOf = new Map((costs ?? []).map((c) => [c.product_id, Number(c.unit_cost)]));
-  const rows: Record<string, unknown>[] = data.lines.map((l) => ({
-    order_id: order.id, product_id: l.product_id, size: l.size, qty: l.qty, unit_price: l.price,
-    unit_cost: costOf.get(l.product_id) ?? null,
-    // Piezas de la Colección: ya están hechas, solo falta empacar y entregar.
-    stage: "empacado", stock_reserved: true,
-  }));
-  if (data.fee > 0) rows.push({ order_id: order.id, product_id: null, design: "Delivery", qty: 1, unit_price: data.fee, unit_cost: 0, stage: "empacado" });
+  const rows: Record<string, unknown>[] = data.lines.map((l) =>
+    l.custom
+      ? {
+          // Custom pagado = "En bordado" (se descuentan los insumos de su receta).
+          order_id: order.id, product_id: l.product_id, size: l.size, qty: l.qty, unit_price: l.price,
+          unit_cost: costOf.get(l.product_id) ?? null, stage: "bordado", stock_reserved: false,
+          design: `Bordado ${l.custom.label.toLowerCase()}${l.custom.idea ? `: ${l.custom.idea.slice(0, 180)}` : ""}`,
+          notes: [l.custom.idea.length > 180 ? l.custom.idea : null, l.custom.photo ? `Foto de referencia: ${l.custom.photo}` : null].filter(Boolean).join("\n") || null,
+        }
+      : {
+          order_id: order.id, product_id: l.product_id, size: l.size, qty: l.qty, unit_price: l.price,
+          unit_cost: costOf.get(l.product_id) ?? null,
+          // Piezas de la Colección: ya están hechas, solo falta empacar y entregar.
+          stage: "empacado", stock_reserved: true, design: null, notes: null,
+        },
+  );
+  // Todas las filas con las mismas columnas: así ninguna queda en null por faltar.
+  if (data.fee > 0) rows.push({ order_id: order.id, product_id: null, size: null, qty: 1, unit_price: data.fee, unit_cost: 0, stage: "empacado", stock_reserved: false, design: "Delivery", notes: null });
   const { error: e2 } = await admin.from("order_items").insert(rows);
   if (e2) console.error("[tienda] piezas del pedido", order.id, e2);
-  for (const l of data.lines) await adjustStock(admin, l.product_id, l.size, -l.qty);
+  for (const l of data.lines) if (!l.custom) await adjustStock(admin, l.product_id, l.size, -l.qty);
+  await consumeForItems(admin, data.lines.filter((l) => l.custom));
   await autoInvoice(admin, order.id);
 }
