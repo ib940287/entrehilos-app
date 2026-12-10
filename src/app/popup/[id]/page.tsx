@@ -5,26 +5,30 @@ import { dateRange, daysBetween, money, shortDate } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
 import { BarList, Stat } from "@/components/ui";
 import { WithNav } from "../WithNav";
-import { deletePopup, deletePopupExpense, deleteSale, setPopupStatus, updatePopup } from "../actions";
+import { addPopupProducts, deletePopup, deletePopupExpense, deleteSale, removePopupProduct, setPopupStatus, updatePopup } from "../actions";
+import { PopupProductPicker } from "@/components/PopupProductPicker";
+import { pickableProducts } from "@/lib/popup-products";
 import { cash } from "@/lib/cash";
 
 type Sale = {
   id: string; number: number; created_at: string; payment_method: string | null; amount_paid: number;
   customers: { name: string } | null;
-  order_items: { qty: number; unit_price: number; unit_cost: number | null; design: string | null; size: string | null; products: { name: string } | null }[];
+  order_items: { product_id: string | null; qty: number; unit_price: number; unit_cost: number | null; design: string | null; size: string | null; products: { name: string } | null }[];
 };
 
 export default async function PopupSummary({ params }: PageProps<"/popup/[id]">) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: popup }, { data: salesRaw }, { data: expenses }] = await Promise.all([
+  const [{ data: popup }, { data: salesRaw }, { data: expenses }, { data: chosenRaw }, catalog] = await Promise.all([
     supabase.from("popups").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("orders")
-      .select("id, number, created_at, payment_method, amount_paid, customers(name), order_items(qty, unit_price, unit_cost, design, size, products(name))")
+      .select("id, number, created_at, payment_method, amount_paid, customers(name), order_items(product_id, qty, unit_price, unit_cost, design, size, products(name))")
       .eq("popup_id", id)
       .order("created_at", { ascending: false }),
     supabase.from("expenses").select("id, concept, amount, category, paid_by").eq("popup_id", id).order("created_at", { ascending: false }),
+    supabase.from("popup_products").select("products(id, name, stock, image_url)").eq("popup_id", id),
+    pickableProducts(supabase),
   ]);
   if (!popup) notFound();
   const sales = (salesRaw ?? []) as unknown as Sale[];
@@ -49,6 +53,18 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
   const cashExpected = Number(popup.cash_start) + (byMethod.get("Efectivo") ?? 0);
   const time = (iso: string) => new Intl.DateTimeFormat("es-PA", { hour: "numeric", minute: "2-digit", timeZone: "America/Panama" }).format(new Date(iso));
   const isActive = popup.status === "activo";
+
+  type Chosen = { id: string; name: string; stock: number | null; image_url: string | null };
+  const chosen = (chosenRaw ?? [])
+    .map((r) => r.products as unknown as Chosen | null)
+    .filter((p): p is Chosen => !!p)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const chosenIds = new Set(chosen.map((p) => p.id));
+  const notChosen = catalog.filter((p) => !chosenIds.has(p.id));
+  const soldHere = new Map<string, number>();
+  sales.forEach((o) => o.order_items.forEach((i) => {
+    if (i.product_id) soldHere.set(i.product_id, (soldHere.get(i.product_id) ?? 0) + i.qty);
+  }));
 
   return (
     <WithNav>
@@ -106,6 +122,51 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
           />
         </section>
       )}
+
+      <section id="productos" className="card mt-6 scroll-mt-4 p-5">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="h2">Productos en este pop-up</h2>
+          <span className="text-sm text-gris">{chosen.length} {chosen.length === 1 ? "pieza" : "piezas"} en la vitrina</span>
+        </div>
+        {chosen.length === 0 ? <p className="text-sm text-gris">No hay productos. Agrégalos abajo.</p> : (
+          <ul className="divide-y divide-black/5">
+            {chosen.map((p) => {
+              const soldOut = p.stock !== null && p.stock <= 0;
+              const n = soldHere.get(p.id) ?? 0;
+              return (
+                <li key={p.id} className="flex items-center gap-3 py-2">
+                  {p.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.image_url} alt="" className={`h-10 w-10 rounded-lg object-cover ${soldOut ? "opacity-50 grayscale" : ""}`} />
+                  ) : <span className="h-10 w-10 rounded-lg bg-fucsia-50" />}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">
+                      {p.name}
+                      {soldOut && <span className="ml-2 rounded-full bg-tinta px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-white">Sold out</span>}
+                    </div>
+                    <div className="text-xs text-gris">
+                      {p.stock === null ? "a pedido" : soldOut ? "sin stock" : `${p.stock} en stock`}
+                      {n > 0 ? ` · ${n} vendidas aquí` : ""}
+                    </div>
+                  </div>
+                  <ActionForm action={removePopupProduct.bind(null, id, p.id)} success={`${p.name} quitado del pop-up`}>
+                    <button className="btn-ghost btn-sm text-gris hover:text-red-600">Quitar</button>
+                  </ActionForm>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {notChosen.length > 0 && (
+          <details className="mt-4 rounded-2xl bg-lima-50 p-4" open={chosen.length === 0}>
+            <summary className="cursor-pointer font-medium text-fucsia">＋ Agregar productos</summary>
+            <ActionForm action={addPopupProducts.bind(null, id)} success="Productos agregados" className="mt-3 grid gap-3">
+              <PopupProductPicker key={chosen.length} products={notChosen} />
+              <button className="btn-primary w-fit">Agregar al pop-up</button>
+            </ActionForm>
+          </details>
+        )}
+      </section>
 
       <section className="card mt-6 p-5">
         <h2 className="h2 mb-3">Ventas</h2>
