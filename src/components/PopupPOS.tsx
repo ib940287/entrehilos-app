@@ -182,6 +182,7 @@ export function PopupPOS({
         <div className="pointer-events-none absolute -bottom-16 -right-10 h-52 w-52 rounded-full bg-white/10 blur-2xl" />
         <div className="relative flex justify-end gap-2 text-xs">
           <button onClick={() => setExpenseOpen(true)} className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur hover:bg-white/25">＋ Gasto</button>
+          <Link href={`/popup/${popup.id}#productos`} className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur hover:bg-white/25">Productos</Link>
           <Link href={`/popup/${popup.id}`} className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur hover:bg-white/25">Resumen</Link>
           <Link href="/" className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur hover:bg-white/25">Salir</Link>
         </div>
@@ -198,6 +199,12 @@ export function PopupPOS({
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1fr_380px]">
         {/* Piezas */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {products.length === 0 && (
+            <Link href={`/popup/${popup.id}#productos`} className="col-span-full rounded-3xl bg-white p-6 text-center ring-1 ring-black/5">
+              <span className="font-hand text-lg text-lavanda">Este pop-up no tiene productos todavía.</span>
+              <span className="mt-1 block text-sm text-fucsia">Agregar productos →</span>
+            </Link>
+          )}
           {products.map((p) => {
             const left = p.stock === null ? null : p.stock - inCart(p.id);
             const soldOut = left !== null && left <= 0;
@@ -220,7 +227,7 @@ export function PopupPOS({
                         <span className="text-fucsia">e</span><span className="italic text-lima">h</span>
                       </div>
                     )}
-                    {soldOut && <span className="absolute left-2 top-2 rounded-full bg-tinta px-2.5 py-1 text-[11px] text-white">Agotado</span>}
+                    {soldOut && <span className="absolute left-2 top-2 rounded-full bg-tinta px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">Sold out</span>}
                     {!soldOut && left !== null && left <= 3 && (
                       <span className="absolute left-2 top-2 rounded-full bg-lima px-2.5 py-1 text-[11px] text-tinta">¡Quedan {left}!</span>
                     )}

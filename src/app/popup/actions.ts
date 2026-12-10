@@ -24,18 +24,33 @@ function dates(fd: FormData) {
   return { date, end_date: end && end !== date ? end : null } as const;
 }
 
+function productIds(fd: FormData) {
+  return [...new Set(fd.getAll("product_ids").map(String).filter(Boolean))];
+}
+
 export async function createPopup(fd: FormData) {
   const d = dates(fd);
   if ("error" in d) return fail(d.error!);
+  const ids = productIds(fd);
+  if (!ids.length) return fail("Elige los productos que van al pop-up.");
   const supabase = await createClient();
-  const { error } = await supabase.from("popups").insert({
-    name: str(fd.get("name"))!,
-    location: str(fd.get("location")),
-    ...d,
-    cash_start: num(fd.get("cash_start")) ?? 0,
-    notes: str(fd.get("notes")),
-  });
+  const { data: popup, error } = await supabase
+    .from("popups")
+    .insert({
+      name: str(fd.get("name"))!,
+      location: str(fd.get("location")),
+      ...d,
+      cash_start: num(fd.get("cash_start")) ?? 0,
+      notes: str(fd.get("notes")),
+    })
+    .select("id")
+    .single();
   if (error) return fail(error);
+  const { error: e2 } = await supabase.from("popup_products").insert(ids.map((product_id) => ({ popup_id: popup.id, product_id })));
+  if (e2) {
+    await supabase.from("popups").delete().eq("id", popup.id);
+    return fail(e2);
+  }
   refresh();
   redirect("/popup");
 }
@@ -56,6 +71,26 @@ export async function updatePopup(id: string, fd: FormData) {
     .eq("id", id);
   if (error) return fail(error);
   refresh(id);
+}
+
+/** Agrega piezas al pop-up (las que ya estaban se ignoran). */
+export async function addPopupProducts(popupId: string, fd: FormData) {
+  const ids = productIds(fd);
+  if (!ids.length) return fail("Elige al menos un producto.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("popup_products")
+    .upsert(ids.map((product_id) => ({ popup_id: popupId, product_id })), { onConflict: "popup_id,product_id", ignoreDuplicates: true });
+  if (error) return fail(error);
+  refresh(popupId);
+}
+
+/** Quita una pieza de la vitrina del pop-up (no toca el producto ni sus ventas). */
+export async function removePopupProduct(popupId: string, productId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("popup_products").delete().eq("popup_id", popupId).eq("product_id", productId);
+  if (error) return fail(error);
+  refresh(popupId);
 }
 
 export async function setPopupStatus(id: string, status: "activo" | "cerrado") {
