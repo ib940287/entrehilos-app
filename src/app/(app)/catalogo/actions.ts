@@ -17,7 +17,6 @@ function productFields(fd: FormData) {
     labor_cost: num(fd.get("labor_cost")) ?? 0,
     sizes: (str(fd.get("sizes")) ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     line: fd.get("line") === "custom" ? "custom" : "coleccion",
-    cuanto_url: str(fd.get("cuanto_url")),
     description: str(fd.get("description")),
     is_public: fd.get("is_public") === "on",
     active: fd.get("active") !== "off",

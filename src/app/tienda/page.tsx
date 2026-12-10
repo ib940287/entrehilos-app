@@ -19,7 +19,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const supabase = await createClient();
   let q = supabase
     .from("products")
-    .select("id,name,kind,design,price,sizes,stock,image_url,cuanto_url,description,drop_id,drops(name)")
+    .select("id,name,kind,design,price,sizes,stock,image_url,description,drop_id,drops(name)")
     .eq("is_public", true)
     .eq("active", true)
     .order("created_at", { ascending: false });
@@ -73,8 +73,6 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
                       <span className="text-lg font-bold text-fucsia">{money(p.price, 0)}</span>
                       {soldOut ? (
                         <a href={wa(`Hola! Me interesa ${p.name} cuando vuelva a estar disponible`)} target="_blank" rel="noreferrer" className="btn-secondary btn-sm">Avísame</a>
-                      ) : p.cuanto_url ? (
-                        <a href={p.cuanto_url} target="_blank" rel="noreferrer" className="btn-primary btn-sm">Comprar</a>
                       ) : (
                         <a href={wa(`Hola! Quiero pedir ${p.name}`)} target="_blank" rel="noreferrer" className="btn-primary btn-sm">Pedir</a>
                       )}
@@ -92,7 +90,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
           <a href={wa("Hola! Quiero un diseño custom")} target="_blank" rel="noreferrer" className="btn-primary mt-4">Pedir un custom</a>
         </section>
         <footer className="py-10 text-center text-sm text-gris">
-          Pagos con tarjeta vía Cuanto App · <a href={`https://instagram.com/${IG}`} className="text-fucsia">@{IG}</a> · made in pty ✿
+          <a href={`https://instagram.com/${IG}`} className="text-fucsia">@{IG}</a> · made in pty ✿
         </footer>
       </main>
     </div>
