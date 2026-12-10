@@ -36,6 +36,19 @@ export async function startCheckout(admin: SupabaseClient, o: PayOrder, origin: 
   const balance = payBalance(o);
   if (balance <= 0) return { error: "Este pedido ya está pagado." };
 
+  // Si tocó "Pagar" hace poco y no terminó, reusamos ese mismo link (evita cobrar dos veces con dos links abiertos).
+  const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const { data: recent } = await admin
+    .from("payments")
+    .select("checkout_url, amount")
+    .eq("order_id", o.id)
+    .eq("status", "pendiente")
+    .not("checkout_url", "is", null)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (recent?.[0] && cents(Number(recent[0].amount)) === cents(balance)) return { url: recent[0].checkout_url as string };
+
   const { data: pay, error } = await admin
     .from("payments")
     .insert({ order_id: o.id, amount: balance })

@@ -31,7 +31,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
   const cost = orderCost(o);
   const done = isDone(o);
   const payUrl = o.pay_token ? `${siteOrigin(await headers())}/pagar/${o.pay_token}` : null;
-  const cardPayments = (payments ?? []).filter((p) => p.status !== "pendiente" || !(payments ?? []).some((q) => q.status === "pagado"));
+  const cardPayments = (payments ?? []).filter((p) => p.status !== "pendiente" || !(payments ?? []).some((q) => q.status === "pagado")).slice(0, 6);
   const items = [...(o.order_items ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
 
   return (
