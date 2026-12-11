@@ -6,6 +6,7 @@ import { UgcGallery } from "../ugc/UgcGallery";
 import { photoAlt } from "../ugc/alt";
 import { RatingSummary, ReviewsWall } from "../ugc/Reviews";
 import { SpottedCarousel } from "../ugc/SpottedCarousel";
+import { SEEN_ON_U } from "../seen-on-u";
 
 const WA = process.env.NEXT_PUBLIC_WHATSAPP;
 const TITLE = "Nuestras clientas: fotos y reseñas";
@@ -13,7 +14,7 @@ const DESCRIPTION = "Fotos reales de clientas usando sus t-shirts y piezas borda
 
 export async function generateMetadata(): Promise<Metadata> {
   const { photos, reviews } = await publicUgc();
-  const empty = photos.length === 0 && reviews.length === 0;
+  const empty = photos.length === 0 && reviews.length === 0 && SEEN_ON_U.length === 0;
   const images = photos.slice(0, 4).map((p) => ({ url: absUrl(p.image_url), alt: photoAlt(p) }));
   return {
     title: { absolute: `${TITLE} | ${SITE_NAME}` },
@@ -88,10 +89,10 @@ export default async function ClientasPage() {
 
       <SpottedCarousel
         instagram={INSTAGRAM}
-        items={photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/?ver=coleccion" }))}
+        items={[...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/?ver=coleccion" })), ...SEEN_ON_U.map((m) => ({ id: m.src, src: m.src, alt: m.alt, handle: m.handle ?? "", href: "/?ver=coleccion", video: m.video, poster: m.poster }))]}
       />
 
-      {photos.length === 0 && reviews.length === 0 && (
+      {photos.length === 0 && reviews.length === 0 && SEEN_ON_U.length === 0 && (
         <section className="mx-auto max-w-md px-4 py-20 text-center">
           <p className="font-serif text-2xl italic">Muy pronto ✿</p>
           <p className="mt-2 text-sm text-gris">Estamos reuniendo las fotos y reseñas de nuestras clientas.</p>

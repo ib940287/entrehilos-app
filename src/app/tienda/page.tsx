@@ -7,6 +7,7 @@ import { ReelHero } from "./ReelHero";
 import { LineTabs, type Line } from "./LineTabs";
 import { JoinSection } from "./JoinSection";
 import { SpottedCarousel, type SpottedItem } from "./ugc/SpottedCarousel";
+import { DEFAULT_REEL, SEEN_ON_U } from "./seen-on-u";
 import { photoAlt } from "./ugc/alt";
 import { heroMedia } from "@/lib/shop-settings";
 import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
@@ -117,13 +118,13 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const testimonials = reviews.slice(0, 8).map((r, i) => ({ ...r, photo_url: r.photo_url ?? spare[i % Math.max(1, spare.length)]?.image_url ?? null }));
 
   // "seen on u": solo fotos de clientas reales (nunca fotos de la marca ni de inventario). Sin fotos, la sección no sale.
-  const spotted: SpottedItem[] = photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/clientas" }));
+  const spotted: SpottedItem[] = [...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/clientas" })), ...SEEN_ON_U.map((m) => ({ id: m.src, src: m.src, alt: m.alt, handle: m.handle ?? "", href: "/clientas", video: m.video, poster: m.poster }))];
 
   return (
     <main>
       <JsonLd data={storeJsonLd()} />
       <JsonLd data={listJsonLd("Colección entrehilos", all)} />
-      <ReelHero video={hero.video} poster={hero.poster} slides={reelSlides()} instagram={IG} eyebrow={isXmasSeason() ? "xmas drop" : "nuevo drop"} />
+      <ReelHero video={hero.video ?? DEFAULT_REEL.video} poster={hero.video ? hero.poster : DEFAULT_REEL.poster} slides={reelSlides()} instagram={IG} eyebrow={isXmasSeason() ? "xmas drop" : "nuevo drop"} />
 
       <LineTabs lines={lines} />
 

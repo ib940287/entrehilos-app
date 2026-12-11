@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { ShopImage } from "../ShopImage";
 
-export type SpottedItem = { id: string; src: string; alt: string; handle: string; href: string; external?: boolean };
+export type SpottedItem = { id: string; src: string; alt: string; handle: string; href: string; external?: boolean; video?: boolean; poster?: string };
 
 /**
  * "seen on u": fotos de clientas reales. Título grande, @cuenta y flechas; tarjetas altas redondeadas con el @ abajo.
@@ -40,7 +40,11 @@ export function SpottedCarousel({ items, instagram }: { items: SpottedItem[]; in
         {items.map((it, i) => {
           const inner = (
             <>
-              <ShopImage src={it.src} alt={it.alt} sizes="(min-width: 768px) 24vw, 72vw" priority={false} className="transition duration-500 group-hover:scale-[1.03]" />
+              {it.video ? (
+                <video src={it.src} poster={it.poster} aria-label={it.alt} autoPlay muted loop playsInline preload="none" className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <ShopImage src={it.src} alt={it.alt} sizes="(min-width: 768px) 24vw, 72vw" priority={false} className="transition duration-500 group-hover:scale-[1.03]" />
+              )}
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/55 to-transparent" />
               {it.handle && <span className="absolute bottom-4 left-4 text-sm font-semibold text-white md:text-base">{it.handle}</span>}
             </>
