@@ -64,3 +64,6 @@ export const POPUP = p("popup-xmas.jpg", "T-shirts blancos con bordados navideñ
 
 /** Imagen para compartir en redes (Open Graph) de la portada. */
 export const OG_IMAGE = HERO.xmas[2];
+
+/** Fotos de la marca que completan el carrusel "Spotted" mientras hay pocas fotos de clientas. */
+export const SPOTTED_BRAND = [LOOKBOOK[0], HERO.xmas[2], LOOKBOOK[1], HERO.xmas[0], LOOKBOOK[2], LOOKBOOK[3]];

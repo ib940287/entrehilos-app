@@ -139,3 +139,31 @@ html.privado .money {
   .ugc-track { animation: none; }
   .ugc-marquee { overflow-x: auto; }
 }
+
+/* ---------- Portada tipo reel ---------- */
+@keyframes reel-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+@keyframes reel-progress {
+  from { width: 0; }
+  to { width: 100%; }
+}
+@keyframes reel-heart {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  40% { transform: translate(-50%, -50%) scale(0.95); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+}
+.reel-zoom { animation: reel-zoom 6s ease-out both; }
+.reel-progress { animation: reel-progress linear both; }
+.reel-heart { animation: reel-heart 0.9s ease-out both; }
+
+/* Barra de avisos que se desliza (igual que la cinta de clientas). */
+.aviso-track { animation: ugc-scroll 28s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-zoom, .reel-progress, .aviso-track { animation: none; }
+  .reel-progress { width: 100%; }
+}
