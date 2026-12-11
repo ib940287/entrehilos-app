@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/action";
 import { num, str } from "@/lib/format";
 import { SETTINGS_TAG } from "@/lib/shop-settings";
-import { instagramEmbed } from "@/lib/ugc";
 
 const BUCKET = "products";
 const PUBLIC_PREFIX = `/storage/v1/object/public/${BUCKET}/`;
@@ -50,17 +49,6 @@ export async function addPhotos(fd: FormData) {
   const { error } = await supabase.from("customer_photos").insert(
     items.map((x) => ({ ...fields, image_url: x.url, width: x.width, height: x.height })),
   );
-  if (error) return fail(error);
-  refresh();
-}
-
-/** Post o reel de Instagram de una clienta: se guarda el link y en la tienda sale como embed con el video. */
-export async function addInstagramPost(fd: FormData) {
-  const links = String(fd.get("links") ?? "").split(/\s+/).map((l) => instagramEmbed(l)?.url).filter(Boolean) as string[];
-  if (!links.length) return fail("Pega el link de un post o reel de Instagram (instagram.com/p/… o instagram.com/reel/…).");
-  const supabase = await createClient();
-  const fields = photoFields(fd);
-  const { error } = await supabase.from("customer_photos").insert([...new Set(links)].map((url) => ({ ...fields, instagram_url: url })));
   if (error) return fail(error);
   refresh();
 }
