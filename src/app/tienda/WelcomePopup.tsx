@@ -44,7 +44,7 @@ function read(k: string) {
  * Pop-up "10% en tu primer pedido". Sale a los pocos segundos a quien no ha dejado su correo
  * en este navegador; si lo cierra, vuelve a salir a los 3 días. No sale en checkout ni al volver del pago.
  */
-export function WelcomePopup({ image }: { image: string | null }) {
+export function WelcomePopup({ image, alt = "Ropa bordada a mano por EntreHilos" }: { image: string | null; alt?: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [country, setCountry] = useState(0);
@@ -110,7 +110,7 @@ export function WelcomePopup({ image }: { image: string | null }) {
       <div className="relative max-h-[92vh] w-full overflow-y-auto bg-white sm:max-w-md" onClick={(e) => e.stopPropagation()}>
         <button onClick={close} aria-label="Cerrar" className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center text-3xl leading-none text-white drop-shadow">×</button>
         <div className="relative h-56 bg-fucsia sm:h-64">
-          {image && <ShopImage src={image} alt="Ropa bordada a mano por EntreHilos" sizes="(min-width: 640px) 448px, 100vw" />}
+          {image && <ShopImage src={image} alt={alt} sizes="(min-width: 640px) 448px, 100vw" />}
         </div>
         <div className="p-6 sm:p-8">
           {done ? (
