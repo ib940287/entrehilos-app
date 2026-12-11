@@ -3,6 +3,9 @@ import Link from "next/link";
 import { KIND_PLURAL, publicProducts } from "./shop-data";
 import { ProductCard, ProductRow } from "./ProductCard";
 import { ShopImage } from "./ShopImage";
+import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
+import { UgcMarquee } from "./ugc/UgcMarquee";
+import { TestimonialCarousel } from "./ugc/TestimonialCarousel";
 import { JsonLd, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absUrl, productPath, storeJsonLd } from "@/lib/seo";
 
 const LIST_SEO: Record<string, { title: string; description: string }> = {
@@ -94,6 +97,14 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const hero = coleccion.find((p) => p.image_url && (p.stock ?? 0) > 0) ?? coleccion.find((p) => p.image_url) ?? all.find((p) => p.image_url);
   const kinds = [...new Set(coleccion.map((p) => p.kind))];
 
+  // Fotos y reseñas de clientas: cada sección solo aparece si hay contenido publicado.
+  const ugc = await publicUgc();
+  const photos = galleryPhotos(ugc.photos);
+  const reviews = reviewViews(ugc.reviews);
+  // Las reseñas sin foto propia se acompañan con fotos de clientas (sin repetir la misma seguida).
+  const spare = photos.filter((ph) => !reviews.some((r) => r.photo_url === ph.image_url));
+  const testimonials = reviews.slice(0, 8).map((r, i) => ({ ...r, photo_url: r.photo_url ?? spare[i % Math.max(1, spare.length)]?.image_url ?? null }));
+
   return (
     <main>
       <JsonLd data={storeJsonLd()} />
@@ -116,7 +127,11 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
         ? kinds.map((k) => <ProductRow key={k} title={KIND_PLURAL[k] ?? k} href={`/?tipo=${k}`} products={coleccion.filter((p) => p.kind === k)} />)
         : <ProductRow title="Colección" href="/?ver=coleccion" products={coleccion} />}
 
+      <UgcMarquee photos={photos} />
+
       <ProductRow title="Custom a pedido" href="/?ver=custom" products={custom} />
+
+      <TestimonialCarousel reviews={testimonials} avg={averageRating(reviews)} count={reviews.length} />
 
       <section className="mx-auto mt-6 max-w-6xl px-4">
         <div className="grid items-center gap-6 bg-lavanda-50 p-8 md:grid-cols-2">

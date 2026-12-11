@@ -10,6 +10,10 @@ import { ProductTabs } from "../ProductTabs";
 import { ProductRow } from "../ProductCard";
 import { KIND_PLURAL, publicProducts } from "../shop-data";
 import { ShopImage } from "../ShopImage";
+import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
+import { UgcMarquee } from "../ugc/UgcMarquee";
+import { ReviewCard } from "../ugc/Reviews";
+import { Stars } from "../ugc/Stars";
 import { JsonLd, SITE_NAME, SITE_URL, absUrl, productAlt, productDescription, productPath, slugify } from "@/lib/seo";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,6 +69,11 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
   }));
   const coleccion = p.line === "coleccion";
 
+  const ugc = await publicUgc();
+  const photos = galleryPhotos(ugc.photos.filter((x) => x.product_id === p.id));
+  const reviews = reviewViews(ugc.reviews.filter((x) => x.product_id === p.id));
+  const avg = averageRating(reviews);
+
   const url = absUrl(productPath(p));
   const totalStock = stockRows.reduce((a, r) => a + (r.qty ?? 0), 0);
   const ld = {
@@ -82,6 +91,17 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
         category: KIND_PLURAL[p.kind] ?? "Ropa",
         material: "Bordado a mano",
         countryOfOrigin: { "@type": "Country", name: "Panamá" },
+        // Reseñas reales de clientas sobre esta pieza (las publica un socio desde el admin).
+        ...(reviews.length > 0 && {
+          aggregateRating: { "@type": "AggregateRating", ratingValue: avg.toFixed(1), reviewCount: reviews.length, bestRating: 5, worstRating: 1 },
+          review: reviews.slice(0, 10).map((r) => ({
+            "@type": "Review",
+            reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+            author: { "@type": "Person", name: r.author_name },
+            datePublished: r.review_date,
+            reviewBody: r.body,
+          })),
+        }),
         offers: coleccion
           ? {
               "@type": "Offer", url, priceCurrency: "USD", price: Number(p.price).toFixed(2),
@@ -128,6 +148,11 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
           <div>
             <div className="text-[11px] uppercase tracking-[0.3em] text-gris">EntreHilos</div>
             <h1 className="mt-1 font-serif text-3xl font-bold leading-tight">{p.name}</h1>
+            {reviews.length > 0 && (
+              <a href="#reviews" className="mt-1 inline-flex items-center gap-2 text-xs text-gris">
+                <Stars rating={avg} /> {avg.toFixed(1)} · {reviews.length} {reviews.length === 1 ? "reseña" : "reseñas"}
+              </a>
+            )}
             <div className="mt-2 text-lg">{coleccion ? money(p.price) : `Desde ${money(EMBROIDERY_SIZES[0].price)}`}</div>
           </div>
 
@@ -140,6 +165,17 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
           <ProductTabs description={p.description || productDescription(p)} fee={deliveryFee()} />
         </div>
       </div>
+
+      {photos.length > 0 && <div className="mt-10"><UgcMarquee photos={photos} title="así se ve puesta" subtitle={`clientas con su ${p.name}`} /></div>}
+
+      {reviews.length > 0 && (
+        <section id="reviews" className="mx-auto mt-10 max-w-6xl scroll-mt-20 px-4">
+          <h2 className="font-serif text-2xl font-bold italic lowercase">lo que dicen de esta pieza</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {reviews.slice(0, 6).map((r, i) => <ReviewCard key={r.id} r={{ ...r, product_href: null, product_name: null }} tone={i} compact />)}
+          </div>
+        </section>
+      )}
 
       {related.length > 0 && (
         <div className="mt-14 bg-crema">
