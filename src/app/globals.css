@@ -104,3 +104,11 @@ html.privado .money {
 @utility shop-field {
     @apply w-full border border-black/20 bg-white px-4 py-3 text-base outline-none focus:border-tinta;
 }
+
+/* Scroll horizontal sin barra visible (pestañas en celular). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
