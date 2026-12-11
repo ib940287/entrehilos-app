@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Nav, SectionTabs } from "@/components/Nav";
 import { QuickAdd } from "@/components/QuickAdd";
 import { Toaster } from "@/components/toast";
+
+// El app interno nunca se indexa en Google.
+export const metadata: Metadata = { title: "EntreHilos · Socios", robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();

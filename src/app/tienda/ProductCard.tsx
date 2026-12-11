@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { money } from "@/lib/format";
 import { EMBROIDERY_SIZES } from "@/lib/constants";
+import { productAlt, productPath } from "@/lib/seo";
+import { ShopImage } from "./ShopImage";
 
 export type ShopProduct = {
   id: string; name: string; price: number; image_url: string | null; line: string; stock: number | null;
@@ -14,17 +16,17 @@ export function soldOut(p: ShopProduct) {
 export function ProductCard({ p, className = "" }: { p: ShopProduct; className?: string }) {
   const out = soldOut(p);
   return (
-    <Link href={`/tienda/${p.id}`} className={`group block ${className}`}>
+    <Link href={productPath(p)} className={`group block ${className}`}>
       <div className="relative aspect-[3/4] overflow-hidden bg-fucsia-50">
         {p.image_url ? (
-          <img src={p.image_url} alt={p.name} loading="lazy" className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
+          <ShopImage src={p.image_url} alt={productAlt(p)} sizes="(min-width: 768px) 25vw, 70vw" className={`transition duration-500 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
         ) : (
           <div className="flex h-full items-center justify-center font-serif text-3xl"><span className="font-bold text-fucsia">entre</span><span className="font-bold italic text-lima-700">hilos</span></div>
         )}
         {out && <span className="absolute left-3 top-3 text-[11px] uppercase tracking-[0.2em] text-tinta">Agotado</span>}
         {!out && p.line !== "coleccion" && <span className="absolute left-3 top-3 text-[11px] uppercase tracking-[0.2em] text-lavanda">A pedido</span>}
       </div>
-      <div className="mt-2 text-sm leading-snug text-tinta">{p.name}</div>
+      <h3 className="mt-2 text-sm font-normal leading-snug text-tinta">{p.name}</h3>
       <div className="text-xs text-gris">{p.line === "coleccion" ? money(p.price) : `Desde ${money(EMBROIDERY_SIZES[0].price)}`}</div>
     </Link>
   );
