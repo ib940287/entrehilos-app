@@ -3,6 +3,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/action";
 import { num, str } from "@/lib/format";
+import { SETTINGS_TAG } from "@/lib/shop-settings";
 
 const BUCKET = "products";
 const PUBLIC_PREFIX = `/storage/v1/object/public/${BUCKET}/`;
@@ -107,4 +108,50 @@ export async function deleteReview(id: string) {
   const { error } = await supabase.from("reviews").delete().eq("id", id);
   if (error) return fail(error);
   refresh();
+}
+
+// ---------- Video de la portada de la tienda ----------
+
+/** Borra del bucket un archivo nuestro (solo de la carpeta portada/). */
+async function removeStored(supabase: Awaited<ReturnType<typeof createClient>>, url: string | null | undefined) {
+  const i = url?.indexOf(`${PUBLIC_PREFIX}portada/`) ?? -1;
+  if (url && i >= 0) await supabase.storage.from(BUCKET).remove([decodeURIComponent(url.slice(i + PUBLIC_PREFIX.length))]);
+}
+
+async function currentHero(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data } = await supabase.from("shop_settings").select("key,value").in("key", ["hero_video", "hero_poster"]);
+  return Object.fromEntries((data ?? []).map((r) => [r.key, r.value as string | null]));
+}
+
+function refreshHero() {
+  revalidatePath("/resenas");
+  revalidatePath("/tienda", "layout");
+  updateTag(SETTINGS_TAG);
+}
+
+/** El video (y su foto de portada) ya se subieron desde el navegador; aquí se publican. */
+export async function saveHeroVideo(video: string, poster: string | null) {
+  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}${PUBLIC_PREFIX}portada/`;
+  if (!video.startsWith(base) || (poster && !poster.startsWith(base))) return fail("No se pudo leer el video subido.");
+  const supabase = await createClient();
+  const old = await currentHero(supabase);
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("shop_settings").upsert([
+    { key: "hero_video", value: video, updated_at: now },
+    { key: "hero_poster", value: poster, updated_at: now },
+  ]);
+  if (error) return fail(error);
+  if (old.hero_video !== video) await removeStored(supabase, old.hero_video);
+  if (old.hero_poster !== poster) await removeStored(supabase, old.hero_poster);
+  refreshHero();
+}
+
+export async function clearHeroVideo() {
+  const supabase = await createClient();
+  const old = await currentHero(supabase);
+  const { error } = await supabase.from("shop_settings").delete().in("key", ["hero_video", "hero_poster"]);
+  if (error) return fail(error);
+  await removeStored(supabase, old.hero_video);
+  await removeStored(supabase, old.hero_poster);
+  refreshHero();
 }

@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { Empty, PageHeader, Tabs } from "@/components/ui";
 import { todayISO } from "@/lib/format";
 import { PhotoUploader } from "./PhotoUploader";
+import { HeroVideoUploader } from "./HeroVideoUploader";
 import { deletePhoto, deleteReview, saveReview, togglePhoto, updatePhoto } from "./actions";
 
 type Photo = {
@@ -51,13 +52,15 @@ function ReviewFields({ r, products, photos }: { r?: Review; products: Opt[]; ph
 
 export default async function ResenasPage({ searchParams }: PageProps<"/resenas">) {
   const { ver } = await searchParams;
-  const tab = ver === "reviews" ? "reviews" : "fotos";
+  const tab = ver === "reviews" ? "reviews" : ver === "portada" ? "portada" : "fotos";
   const supabase = await createClient();
-  const [{ data: ph }, { data: rv }, { data: pr }] = await Promise.all([
+  const [{ data: ph }, { data: rv }, { data: pr }, { data: hv }] = await Promise.all([
     supabase.from("customer_photos").select("id,image_url,customer_name,instagram,caption,product_id,published,featured,sort").order("featured", { ascending: false }).order("sort").order("created_at", { ascending: false }),
     supabase.from("reviews").select("id,author_name,location,rating,body,product_id,photo_id,review_date,published,featured").order("featured", { ascending: false }).order("review_date", { ascending: false }),
     supabase.from("products").select("id,name").eq("active", true).order("name"),
+    supabase.from("shop_settings").select("value").eq("key", "hero_video").maybeSingle(),
   ]);
+  const heroVideo = (hv?.value as string | null) ?? null;
   const photos = (ph ?? []) as Photo[];
   const reviews = (rv ?? []) as Review[];
   const products = (pr ?? []) as Opt[];
@@ -76,10 +79,15 @@ export default async function ResenasPage({ searchParams }: PageProps<"/resenas"
         tabs={[
           { key: "fotos", label: "Fotos", href: "/resenas", count: photos.length },
           { key: "reviews", label: "Reseñas", href: "/resenas?ver=reviews", count: reviews.length },
+          { key: "portada", label: "Video portada", href: "/resenas?ver=portada" },
         ]}
       />
 
-      {tab === "fotos" ? (
+      {tab === "portada" && (
+        <div className="card p-5"><HeroVideoUploader current={heroVideo} /></div>
+      )}
+
+      {tab === "portada" ? null : tab === "fotos" ? (
         <>
           <details className="card mb-6 p-5" open={photos.length === 0}>
             <summary className="cursor-pointer font-medium text-fucsia">+ Subir fotos de clientas</summary>

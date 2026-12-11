@@ -5,29 +5,34 @@ import { productAlt, productPath } from "@/lib/seo";
 import { ShopImage } from "./ShopImage";
 
 export type ShopProduct = {
-  id: string; name: string; price: number; image_url: string | null; line: string; stock: number | null;
+  id: string; name: string; price: number; image_url: string | null; line: string; stock: number | null; kind?: string;
 };
+
+const KIND_LABEL: Record<string, string> = { tshirt: "T-shirt", tank: "Tank top", camisa: "Camisa", tote: "Tote", cartera: "Cartera" };
 
 export function soldOut(p: ShopProduct) {
   return p.line === "coleccion" && (p.stock ?? 0) <= 0;
 }
 
-/** Tarjeta de producto: foto alta, nombre y precio. */
+/** Tarjeta de producto: foto alta redondeada, tipo de pieza, nombre y precio. */
 export function ProductCard({ p, className = "" }: { p: ShopProduct; className?: string }) {
   const out = soldOut(p);
+  const tag = out ? "agotado" : p.line !== "coleccion" ? "a pedido" : null;
   return (
     <Link href={productPath(p)} className={`group block ${className}`}>
-      <div className="relative aspect-[3/4] overflow-hidden bg-fucsia-50">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-fucsia-50">
         {p.image_url ? (
           <ShopImage src={p.image_url} alt={productAlt(p)} sizes="(min-width: 768px) 25vw, 70vw" className={`transition duration-500 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
         ) : (
           <div className="flex h-full items-center justify-center font-serif text-3xl"><span className="font-bold text-fucsia">entre</span><span className="font-bold italic text-lima-700">hilos</span></div>
         )}
-        {out && <span className="absolute left-3 top-3 text-[11px] uppercase tracking-[0.2em] text-tinta">Agotado</span>}
-        {!out && p.line !== "coleccion" && <span className="absolute left-3 top-3 text-[11px] uppercase tracking-[0.2em] text-lavanda">A pedido</span>}
+        {tag && <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${out ? "bg-white text-tinta" : "bg-white text-lavanda"}`}>{tag}</span>}
       </div>
-      <h3 className="mt-2 text-sm font-normal leading-snug text-tinta">{p.name}</h3>
-      <div className="text-xs text-gris">{p.line === "coleccion" ? money(p.price) : `Desde ${money(EMBROIDERY_SIZES[0].price)}`}</div>
+      {p.kind && KIND_LABEL[p.kind] && <div className="mt-3 text-[10px] uppercase tracking-[0.2em] text-gris">{KIND_LABEL[p.kind]}</div>}
+      <div className={`flex items-baseline justify-between gap-3 ${p.kind && KIND_LABEL[p.kind] ? "mt-1" : "mt-3"}`}>
+        <h3 className="text-sm font-semibold uppercase leading-snug tracking-wide text-tinta">{p.name}</h3>
+        <span className="shrink-0 text-sm text-tinta">{p.line === "coleccion" ? money(p.price) : `Desde ${money(EMBROIDERY_SIZES[0].price)}`}</span>
+      </div>
     </Link>
   );
 }

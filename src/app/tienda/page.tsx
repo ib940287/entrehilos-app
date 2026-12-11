@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { KIND_PLURAL, publicProducts } from "./shop-data";
-import { ProductCard, ProductRow } from "./ProductCard";
-import { BrandHero, CraftSection, CustomExamples, Lookbook, PanamaBanner, XmasSection } from "./BrandSections";
-import { OG_IMAGE } from "./brand-photos";
+import { ProductCard } from "./ProductCard";
+import { AtelierSection, CustomExamples, CustomPick, PanamaBanner, XmasSection, reelSlides } from "./BrandSections";
+import { OG_IMAGE, SPOTTED_BRAND, isXmasSeason } from "./brand-photos";
+import { ReelHero } from "./ReelHero";
+import { LineTabs, type Line } from "./LineTabs";
+import { JoinSection } from "./JoinSection";
+import { SpottedCarousel, type SpottedItem } from "./ugc/SpottedCarousel";
+import { photoAlt } from "./ugc/alt";
+import { heroMedia } from "@/lib/shop-settings";
 import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
-import { UgcMarquee } from "./ugc/UgcMarquee";
 import { TestimonialCarousel } from "./ugc/TestimonialCarousel";
 import { JsonLd, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absUrl, productPath, storeJsonLd } from "@/lib/seo";
 
@@ -97,53 +101,46 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
     );
   }
 
-  // ---------- Inicio ----------
+  // ---------- Inicio (estructura tipo reel: portada, líneas, taller, destacado, custom, spotted, únete) ----------
   const kinds = [...new Set(coleccion.map((p) => p.kind))];
+  const lines: Line[] = [
+    ...(kinds.length > 1 ? [{ key: "todo", label: "Lo nuevo", href: "/?ver=coleccion", products: coleccion }] : []),
+    ...kinds.map((k) => ({ key: k, label: KIND_PLURAL[k] ?? k, href: `/?tipo=${k}`, products: coleccion.filter((p) => p.kind === k) })),
+    { key: "custom", label: "Custom", href: "/?ver=custom", products: custom },
+  ];
 
-  // Fotos y reseñas de clientas: cada sección solo aparece si hay contenido publicado.
-  const ugc = await publicUgc();
+  const [ugc, hero] = await Promise.all([publicUgc(), heroMedia()]);
   const photos = galleryPhotos(ugc.photos);
   const reviews = reviewViews(ugc.reviews);
   // Las reseñas sin foto propia se acompañan con fotos de clientas (sin repetir la misma seguida).
   const spare = photos.filter((ph) => !reviews.some((r) => r.photo_url === ph.image_url));
   const testimonials = reviews.slice(0, 8).map((r, i) => ({ ...r, photo_url: r.photo_url ?? spare[i % Math.max(1, spare.length)]?.image_url ?? null }));
 
+  // Spotted: primero las fotos de clientas; se completa con fotos de la marca (@entrehilos.pa).
+  const spotted: SpottedItem[] = [
+    ...photos.slice(0, 12).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ?? IG, href: p.product_href ?? "/clientas" })),
+    ...(photos.length >= 6 ? [] : SPOTTED_BRAND.map((ph) => ({ id: ph.src, src: ph.src, alt: ph.alt, handle: IG, href: `https://instagram.com/${IG}`, external: true }))),
+  ];
+
   return (
     <main>
       <JsonLd data={storeJsonLd()} />
       <JsonLd data={listJsonLd("Colección EntreHilos", all)} />
-      <BrandHero />
+      <ReelHero video={hero.video} poster={hero.poster} slides={reelSlides()} instagram={IG} eyebrow={isXmasSeason() ? "xmas drop" : "nuevo drop"} />
+
+      <LineTabs lines={lines} />
+
+      <AtelierSection />
 
       <XmasSection />
 
-      {kinds.length > 1
-        ? kinds.map((k) => <ProductRow key={k} title={KIND_PLURAL[k] ?? k} href={`/?tipo=${k}`} products={coleccion.filter((p) => p.kind === k)} />)
-        : <ProductRow title="Colección" href="/?ver=coleccion" products={coleccion} />}
+      <CustomPick whatsappHref={wa("Hola! Tengo una duda sobre un diseño custom")} hasCustom={custom.length > 0} />
 
-      <CraftSection />
-
-      <UgcMarquee photos={photos} />
-
-      <Lookbook />
-
-      <ProductRow title="Custom a pedido" href="/?ver=custom" products={custom} />
+      <SpottedCarousel items={spotted} instagram={IG} />
 
       <TestimonialCarousel reviews={testimonials} avg={averageRating(reviews)} count={reviews.length} />
 
-      <section className="mx-auto mt-6 max-w-6xl px-4">
-        <div className="grid items-center gap-6 bg-lavanda-50 p-8 md:grid-cols-2">
-          <div>
-            <h2 className="font-serif text-3xl font-bold">¿Quieres algo único?</h2>
-            <p className="mt-2 font-hand text-lg text-lavanda">hacemos diseños a la medida: nombres, fechas, logos, lo que imagines</p>
-            <p className="mt-3 text-sm text-gris">Bordado pequeño $50 · mediano $70 · grande $85, con la prenda incluida.</p>
-          </div>
-          <div className="space-y-3">
-            {custom.length > 0 && <Link href="/?ver=custom" className="shop-btn">Diseñar mi custom</Link>}
-            <a href={wa("Hola! Tengo una duda sobre un diseño custom")} target="_blank" rel="noreferrer" className="shop-btn-outline">¿Dudas? Escríbenos</a>
-          </div>
-          <div className="md:col-span-2"><CustomExamples /></div>
-        </div>
-      </section>
+      <JoinSection />
 
       <PanamaBanner>
         <h2 className="font-serif text-2xl font-bold">Ropa bordada a mano en Panamá</h2>

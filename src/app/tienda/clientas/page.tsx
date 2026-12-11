@@ -5,6 +5,8 @@ import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc"
 import { UgcGallery } from "../ugc/UgcGallery";
 import { photoAlt } from "../ugc/alt";
 import { RatingSummary, ReviewsWall } from "../ugc/Reviews";
+import { SpottedCarousel } from "../ugc/SpottedCarousel";
+import { SPOTTED_BRAND } from "../brand-photos";
 
 const WA = process.env.NEXT_PUBLIC_WHATSAPP;
 const TITLE = "Nuestras clientas: fotos y reseñas";
@@ -84,6 +86,15 @@ export default async function ClientasPage() {
           </nav>
         )}
       </header>
+
+      <SpottedCarousel
+        instagram={INSTAGRAM}
+        subtitle={photos.length ? "ustedes, con sus favoritas." : "así se llevan."}
+        items={[
+          ...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ?? INSTAGRAM, href: p.product_href ?? "/?ver=coleccion" })),
+          ...(photos.length >= 6 ? [] : SPOTTED_BRAND.map((ph) => ({ id: ph.src, src: ph.src, alt: ph.alt, handle: INSTAGRAM, href: `https://instagram.com/${INSTAGRAM}`, external: true }))),
+        ]}
+      />
 
       {photos.length === 0 && reviews.length === 0 && (
         <section className="mx-auto max-w-md px-4 py-20 text-center">
