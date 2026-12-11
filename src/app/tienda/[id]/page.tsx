@@ -42,7 +42,7 @@ async function load(id: string | null) {
 export async function generateMetadata({ params }: PageProps<"/tienda/[id]">): Promise<Metadata> {
   const { id } = await resolveId((await params).id);
   const p = await load(id);
-  if (!p) return { title: "Pieza no encontrada · EntreHilos", robots: { index: false } };
+  if (!p) return { title: "Pieza no encontrada · entrehilos", robots: { index: false } };
   const title = `${p.name} bordado a mano en Panamá | ${SITE_NAME}`;
   const description = productDescription(p);
   const url = productPath(p);
@@ -146,7 +146,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
 
         <div className="space-y-6 px-4 pt-6 md:px-0 md:pt-4">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.3em] text-gris">EntreHilos</div>
+            <div className="text-[11px] tracking-[0.3em] text-gris">entrehilos</div>
             <h1 className="mt-1 font-serif text-3xl font-bold leading-tight">{p.name}</h1>
             {reviews.length > 0 && (
               <a href="#reviews" className="mt-1 inline-flex items-center gap-2 text-xs text-gris">

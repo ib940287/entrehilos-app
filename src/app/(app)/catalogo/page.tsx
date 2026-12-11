@@ -55,7 +55,7 @@ export default async function CatalogoPage() {
       <section>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="h2">Colección EntreHilos</h2>
+            <h2 className="h2">Colección entrehilos</h2>
             <p className="text-sm text-gris">
               Se hacen para tener en stock. Hay <strong className="text-tinta">{piezas}</strong> {piezas === 1 ? "pieza" : "piezas"}
               {agotadas > 0 && <> · <span className="text-red-600">{agotadas} {agotadas === 1 ? "talla agotada" : "tallas agotadas"}</span></>}

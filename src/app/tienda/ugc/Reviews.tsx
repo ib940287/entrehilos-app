@@ -27,7 +27,7 @@ export function ReviewCard({ r, tone = 0, compact = false }: { r: ReviewView; to
       <span aria-hidden className="pointer-events-none absolute -top-3 right-4 select-none font-serif text-[7rem] italic leading-none text-fucsia/15">”</span>
       {r.photo_url && !compact && (
         <div className="-mx-6 -mt-6 mb-5 overflow-hidden">
-          <UgcImage src={r.photo_url} alt={`${r.author_name} con su pieza EntreHilos`} sizes="(min-width: 768px) 33vw, 100vw" />
+          <UgcImage src={r.photo_url} alt={`${r.author_name} con su pieza entrehilos`} sizes="(min-width: 768px) 33vw, 100vw" />
         </div>
       )}
       <Stars rating={r.rating} className="text-sm" />

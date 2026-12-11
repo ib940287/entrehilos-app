@@ -2,7 +2,7 @@ import { EMBROIDERY_SIZES } from "@/lib/constants";
 
 /** Dominio público de la tienda (canonical, sitemap, Open Graph). */
 export const SITE_URL = (process.env.APP_URL?.replace(/\/+$/, "") || "https://www.shopentrehilos.com");
-export const SITE_NAME = "EntreHilos";
+export const SITE_NAME = "entrehilos";
 export const INSTAGRAM = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 export const SITE_DESCRIPTION =
   "Ropa y accesorios bordados a mano en Panamá: t-shirts, tank tops, carteras y totes con diseños únicos, más bordados custom a pedido. Compra en línea con tarjeta, retiro o delivery en Ciudad de Panamá.";
@@ -32,13 +32,13 @@ export function productDescription(p: { name: string; kind: string; line: string
   if (own) return own.length > 158 ? `${own.slice(0, 155).trimEnd()}…` : own;
   const noun = KIND_NOUN[p.kind] ?? "Pieza";
   return p.line === "coleccion"
-    ? `${p.name}: ${noun.toLowerCase()} bordada a mano en Panamá por EntreHilos. Pieza única, cantidades limitadas. Compra en línea con retiro o delivery.`
-    : `${noun} con bordado custom a mano en Panamá: tú eliges el diseño y nosotras lo bordamos. Desde $${EMBROIDERY_SIZES[0].price}. Pide el tuyo en EntreHilos.`;
+    ? `${p.name}: ${noun.toLowerCase()} bordada a mano en Panamá por entrehilos. Pieza única, cantidades limitadas. Compra en línea con retiro o delivery.`
+    : `${noun} con bordado custom a mano en Panamá: tú eliges el diseño y nosotras lo bordamos. Desde $${EMBROIDERY_SIZES[0].price}. Pide el tuyo en entrehilos.`;
 }
 
 /** Texto alternativo descriptivo para las fotos de producto. */
 export function productAlt(p: { name: string }) {
-  return `${p.name}, bordado a mano en Panamá por EntreHilos`;
+  return `${p.name}, bordado a mano en Panamá por entrehilos`;
 }
 
 export function absUrl(path: string) {

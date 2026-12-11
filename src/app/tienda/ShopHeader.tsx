@@ -29,16 +29,18 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
       <header className="sticky top-0 z-30 border-b border-black/5 bg-crema/95 backdrop-blur">
         <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-4 py-3 md:px-8">
           <div className="flex items-center justify-self-start">
-            <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menú" className="-ml-2 flex h-10 w-10 items-center justify-center md:hidden">
+            <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menú" className="-ml-2 flex h-10 w-10 items-center justify-center xl:hidden">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M3 7h18M3 12h18M3 17h18" /></svg>
             </button>
-            <nav className="hidden items-center gap-6 md:flex" aria-label="Tienda">
-              {nav.filter((n) => n.href !== "/tienda/carrito").slice(0, 6).map((n) => (
-                <Link key={n.href} href={n.href} className="text-xs font-semibold uppercase tracking-[0.15em] text-tinta transition hover:text-fucsia">{n.label}</Link>
+            <nav className="hidden items-center gap-6 xl:flex" aria-label="Tienda">
+              {nav.filter((n) => n.href !== "/tienda/carrito").slice(0, 5).map((n) => (
+                <Link key={n.href} href={n.href} className="whitespace-nowrap text-[11px] font-semibold uppercase leading-none tracking-[0.12em] text-tinta transition hover:text-fucsia">
+                  {n.label === "Custom a pedido" ? "Custom" : n.label}
+                </Link>
               ))}
             </nav>
           </div>
-          <Link href="/" className="text-[1.9rem] leading-none" aria-label="EntreHilos, inicio">
+          <Link href="/" className="text-[1.9rem] leading-none" aria-label="entrehilos, inicio">
             <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima-700">hilos</span>
           </Link>
           <div className="justify-self-end"><CartButton /></div>

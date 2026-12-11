@@ -102,7 +102,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
               <PayLink
                 url={payUrl}
                 phone={o.customers?.phone ?? null}
-                text={`Hola ${o.customers?.name.split(" ")[0] ?? ""}! Aquí puedes pagar tu pedido #${o.number} de EntreHilos con tarjeta:`}
+                text={`Hola ${o.customers?.name.split(" ")[0] ?? ""}! Aquí puedes pagar tu pedido #${o.number} de entrehilos con tarjeta:`}
               />
             </>
           )}

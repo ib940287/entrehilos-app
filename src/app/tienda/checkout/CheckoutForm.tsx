@@ -172,7 +172,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
         <button disabled={pending} className="shop-btn">
           {pending ? "Abriendo pago seguro…" : `Pagar ${money(total)}`}
         </button>
-        <p className="text-center text-xs text-gris">Pagas con tarjeta en la página segura de CuboPago. EntreHilos nunca ve los datos de tu tarjeta.</p>
+        <p className="text-center text-xs text-gris">Pagas con tarjeta en la página segura de CuboPago. entrehilos nunca ve los datos de tu tarjeta.</p>
         <Link href="/tienda/carrito" className="block text-center text-sm text-gris underline">Volver al carrito</Link>
       </aside>
     </form>

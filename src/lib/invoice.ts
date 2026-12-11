@@ -116,8 +116,8 @@ function invoiceMethod(m: string | null): string | null {
 
 export async function buildInvoicePdf(o: InvoiceOrder): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Pedido #${o.number} - EntreHilos`);
-  pdf.setAuthor("EntreHilos");
+  pdf.setTitle(`Pedido #${o.number} - entrehilos`);
+  pdf.setAuthor("entrehilos");
   const page = pdf.addPage([595.28, 841.89]); // A4
   const { width, height } = page.getSize();
   const serif = await pdf.embedFont(StandardFonts.TimesRomanBold);

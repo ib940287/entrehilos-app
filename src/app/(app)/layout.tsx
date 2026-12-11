@@ -6,7 +6,7 @@ import { QuickAdd } from "@/components/QuickAdd";
 import { Toaster } from "@/components/toast";
 
 // El app interno nunca se indexa en Google.
-export const metadata: Metadata = { title: "EntreHilos · Socios", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "entrehilos · Socios", robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </main>
       <QuickAdd
         products={(products ?? []).map((p) => ({ ...p, price: Number(p.price), sizes: p.sizes ?? [] }))}
-        payers={["EntreHilos", ...(team ?? []).map((t) => t.name)]}
+        payers={["entrehilos", ...(team ?? []).map((t) => t.name)]}
         drops={drops ?? []}
       />
       <Toaster />
