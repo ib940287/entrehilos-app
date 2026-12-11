@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+  @page { size: 5.5in 8.5in; margin: 0; }
+  :root { --fu:#EC1763; --la:#5865B5; --li:#CDD629; --cr:#FFF8F4; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html,body { width:5.5in; height:8.5in; }
+  body { text-transform:lowercase; background: var(--cr); font-family: Inter, Helvetica, sans-serif; color: var(--la); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { position: relative; width:5.5in; height:8.5in; padding: 0.45in; overflow:hidden; display:flex; flex-direction:column; justify-content:center; }
+  .edge { position:absolute; inset:0.16in; border:1.2px solid var(--fu); border-radius:14px; pointer-events:none; }
+  .top { display:flex; justify-content:space-between; align-items:center; font-size:8.5pt; letter-spacing:.04em;  font-weight:600; }
+  .mark { font-family:'Playfair Display', serif; font-style:italic; font-weight:800; color:var(--fu); font-size:15pt; letter-spacing:0; text-transform:none; }
+  .mark b { color:var(--li); }
+  h1 { font-family:'Playfair Display', serif; font-style:italic; font-weight:800; color:var(--fu); font-size:40pt; line-height:.92; letter-spacing:-.02em; margin-top:0; }
+  .tag { font-size:13pt; margin-top:.2in; }
+  .tag i { font-weight:700; }
+  .label { margin-top:.24in; border:1.2px solid var(--la); border-radius:8px; padding:.1in .12in .08in; background:#fff; }
+  .label .row { display:flex; justify-content:space-between; }
+  .label svg { width:.5in; height:.5in; }
+  .label .cap { margin-top:.04in; border-top:1px dashed #c9cde9; padding-top:.05in; font-size:6.8pt; letter-spacing:.14em;  text-align:center; font-weight:600; }
+  .grid { margin-top:.5in; display:grid; grid-template-columns:1fr 1fr; gap:.3in .28in; }
+  .item h2 { color:var(--fu); font-size:12.5pt; font-weight:700; margin-bottom:.04in; display:flex; align-items:center; gap:.06in; }
+  .item h2 svg { width:.42in; height:.42in; flex:none; }
+  .item p { font-size:9.8pt; line-height:1.32; font-weight:600; }
+  .tip { margin-top:.45in; background:var(--fu); color:#fff; border-radius:8px; padding:.1in .14in; display:flex; gap:.1in; align-items:center; }
+  .tip svg { width:.4in; height:.4in; flex:none; }
+  .tip b { display:block; font-size:10.5pt; }
+  .tip p { font-size:9.2pt; line-height:1.3; font-weight:600; }
+  .foot { position:absolute; left:.45in; right:.45in; bottom:.34in; display:flex; justify-content:space-between; align-items:flex-end; font-size:8pt; font-weight:600; }
+  .word { text-transform:none; letter-spacing:0; font-family:'Playfair Display', serif; font-size:20pt; color:var(--fu); font-style:italic; font-weight:800; }
+  .word i { font-weight:800; }
+  .word b { color:var(--li); }
+  svg .s { fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  svg .f { fill:currentColor; }
+  svg text { font-family:Inter, sans-serif; font-weight:700; fill:currentColor; }
+  .x { stroke:var(--fu) !important; }
+</style></head>
+<body><div class="page"><div class="edge"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- tina de lavado -->
+    <g id="tub"><path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 18 L13 44 H43 L48 18"/><path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 18 q3.5 -4 7 0 t7 0 t7 0 t7 0 t7 0 t7 0"/></g>
+    <symbol id="i-hand" viewBox="0 0 56 56"><use href="#tub"/>
+      <path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M24 33 L24 22 Q24 19.5 26 19.5 Q28 19.5 28 22 L28 9 Q28 6.8 30 6.8 Q32 6.8 32 9 L32 20 L32 8 Q32 5.8 34 5.8 Q36 5.8 36 8 L36 20 L36 10 Q36 8 38 8 Q40 8 40 10 L40 27 Q40 33 34 34 L28 34 Q24.5 34 24 33Z" fill="#FFF8F4"/></symbol>
+    <symbol id="i-30" viewBox="0 0 56 56"><use href="#tub"/><text fill="#5865B5" font-family="Inter" font-weight="700" x="28" y="38" font-size="13" text-anchor="middle">30</text>
+      <path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 49 H44 M12 53.5 H44"/></symbol>
+    <symbol id="i-nobleach" viewBox="0 0 56 56"><path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M28 7 L50 46 H6 Z"/><path fill="none" stroke="#EC1763" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 12 L44 48 M44 12 L12 48"/></symbol>
+    <symbol id="i-shade" viewBox="0 0 56 56"><rect fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" x="7" y="7" width="42" height="42" rx="2"/><path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7 21 L21 7 M7 32 L32 7"/><path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M28 18 V42"/></symbol>
+    <symbol id="i-tumble" viewBox="0 0 56 56"><rect fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" x="7" y="5" width="42" height="40" rx="2"/><circle fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" cx="28" cy="25" r="14"/><circle fill="#5865B5" cx="28" cy="25" r="2.6"/><path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M10 51 H46"/></symbol>
+    <symbol id="i-iron" viewBox="0 0 56 56"><path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 42 H50 Q50 28 40 22 H18 Q10 24 6 42 Z"/><path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M18 22 Q18 14 26 14 H44"/><circle fill="#5865B5" cx="28" cy="33" r="2.6"/></symbol>
+    <symbol id="i-nowring" viewBox="0 0 56 56"><path fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 16 Q16 22 24 28 Q16 34 6 40 Z M50 16 Q40 22 32 28 Q40 34 50 40 Z M24 28 H32"/><path fill="none" stroke="#EC1763" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M10 10 L46 46 M46 10 L10 46"/></symbol>
+    <symbol id="i-nodry" viewBox="0 0 56 56"><circle fill="none" stroke="#5865B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" cx="28" cy="28" r="17"/><path fill="none" stroke="#EC1763" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 12 L44 44 M44 12 L12 44"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 56 56"><path d="M28 47 C10 34 5 24 10 16 C15 9 24 10 28 18 C32 10 41 9 46 16 C51 24 46 34 28 47Z" fill="#fff"/></symbol>
+  </defs>
+</svg>
+
+
+<h1>a little extra<br>love goes<br>a long way</h1>
+<p class="tag">made with <i>love</i>, meant to be <i>loved</i></p>
+
+<div class="grid">
+  <div class="item"><h2><svg><use href="#i-hand"/></svg>lavado</h2>
+    <p>Lavar a mano, siempre al revés y con agua fría.</p></div>
+  <div class="item"><h2><svg><use href="#i-30"/></svg>en lavadora</h2>
+    <p>Solo en ciclo delicado, agua fría (máx. 30 °C) y al revés.</p></div>
+  <div class="item"><h2><svg><use href="#i-nobleach"/></svg>detergente</h2>
+    <p>Usar jabón suave, sin cloro ni blanqueadores.</p></div>
+  <div class="item"><h2><svg><use href="#i-shade"/></svg>secado</h2>
+    <p>Secar al aire libre y a la sombra.</p></div>
+  <div class="item"><h2><svg><use href="#i-tumble"/></svg>en secadora</h2>
+    <p>Ciclo delicado a baja temperatura, al revés.</p></div>
+  <div class="item"><h2><svg><use href="#i-iron"/></svg>planchado</h2>
+    <p>Al revés y a baja temperatura. Nunca directamente sobre el bordado.</p></div>
+</div>
+
+<div class="tip"><svg><use href="#i-heart"/></svg>
+  <div><b>extra tip!</b><p>Evita estirar, retorcer o frotar el bordado, y el contacto con objetos que puedan engancharse en él.</p></div>
+</div>
+
+</div></body></html>
