@@ -17,6 +17,17 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/";
     return NextResponse.redirect(url, 308);
   }
+  // Fotos y reseñas de clientas: URL corta /clientas (se sirve desde /tienda/clientas).
+  if (pathname === "/clientas") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/tienda/clientas";
+    return NextResponse.rewrite(url);
+  }
+  if (pathname === "/tienda/clientas") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/clientas";
+    return NextResponse.redirect(url, 308);
+  }
   // Fichas, carrito y checkout de la tienda: públicas, sin tocar la sesión (más rápido).
   if (pathname.startsWith("/tienda/")) return NextResponse.next();
 
