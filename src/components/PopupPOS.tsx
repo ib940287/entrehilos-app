@@ -185,7 +185,7 @@ export function PopupPOS({
           <button onClick={() => setExpenseOpen(true)} className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur hover:bg-white/25">＋ Gasto</button>
           <Link href={`/popup/${popup.id}#productos`} className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur hover:bg-white/25">Productos</Link>
           <Link href={`/popup/${popup.id}`} className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur hover:bg-white/25">Resumen</Link>
-          <Link href="/" className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur hover:bg-white/25">Salir</Link>
+          <Link href="/admin" className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur hover:bg-white/25">Salir</Link>
         </div>
         <div className="relative mt-4 text-6xl md:text-8xl">
           <span className="font-serif font-bold">entre</span>

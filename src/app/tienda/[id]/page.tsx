@@ -77,7 +77,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
 
       {related.length > 0 && (
         <div className="mt-14 bg-crema">
-          <ProductRow title="También te puede gustar" href="/tienda?ver=todo" products={related} />
+          <ProductRow title="También te puede gustar" href="/?ver=todo" products={related} />
         </div>
       )}
     </main>
