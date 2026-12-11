@@ -6,7 +6,7 @@ import { settlePayment, type PaymentRow } from "@/lib/payments";
 import { money } from "@/lib/format";
 import { ClearCart } from "./ClearCart";
 
-export const metadata: Metadata = { title: "Gracias · EntreHilos", robots: { index: false } };
+export const metadata: Metadata = { title: "Gracias · entrehilos", robots: { index: false } };
 
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

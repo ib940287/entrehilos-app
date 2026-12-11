@@ -84,7 +84,7 @@ export function ReelHero({ video, poster, slides, instagram, eyebrow }: Props) {
                 loop
                 playsInline
                 preload="metadata"
-                aria-label="Video de EntreHilos: piezas bordadas a mano en Panamá"
+                aria-label="Video de entrehilos: piezas bordadas a mano en Panamá"
                 className="absolute inset-0 h-full w-full object-cover"
               />
             ) : (
@@ -141,7 +141,7 @@ export function ReelHero({ video, poster, slides, instagram, eyebrow }: Props) {
               <Link href="/?ver=coleccion" aria-label="Ver la colección" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 backdrop-blur">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M6 8h12l-1 12H7L6 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
               </Link>
-              <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" aria-label="Instagram de EntreHilos" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 backdrop-blur">
+              <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" aria-label="Instagram de entrehilos" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 backdrop-blur">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
               </a>
             </div>

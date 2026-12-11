@@ -6,11 +6,10 @@ import { UgcGallery } from "../ugc/UgcGallery";
 import { photoAlt } from "../ugc/alt";
 import { RatingSummary, ReviewsWall } from "../ugc/Reviews";
 import { SpottedCarousel } from "../ugc/SpottedCarousel";
-import { SPOTTED_BRAND } from "../brand-photos";
 
 const WA = process.env.NEXT_PUBLIC_WHATSAPP;
 const TITLE = "Nuestras clientas: fotos y reseñas";
-const DESCRIPTION = "Fotos reales de clientas usando sus t-shirts y piezas bordadas a mano por EntreHilos en Panamá, y lo que dicen de nosotras.";
+const DESCRIPTION = "Fotos reales de clientas usando sus t-shirts y piezas bordadas a mano por entrehilos en Panamá, y lo que dicen de nosotras.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { photos, reviews } = await publicUgc();
@@ -31,7 +30,7 @@ export default async function ClientasPage() {
   const photos = galleryPhotos(ugc.photos);
   const reviews = reviewViews(ugc.reviews);
   const avg = averageRating(reviews);
-  const sendText = "Hola! Les quiero mandar una foto con mi pieza EntreHilos ✿";
+  const sendText = "Hola! Les quiero mandar una foto con mi pieza entrehilos ✿";
   const sendHref = WA ? `https://wa.me/${WA}?text=${encodeURIComponent(sendText)}` : `https://instagram.com/${INSTAGRAM}`;
 
   const ld = {
@@ -49,7 +48,7 @@ export default async function ClientasPage() {
         ...(photos.length > 0 && {
           mainEntity: {
             "@type": "ImageGallery",
-            name: "Clientas usando EntreHilos",
+            name: "Clientas usando entrehilos",
             associatedMedia: photos.slice(0, 30).map((p) => ({
               "@type": "ImageObject",
               contentUrl: absUrl(p.image_url),
@@ -75,9 +74,9 @@ export default async function ClientasPage() {
       <header className="relative overflow-hidden bg-fucsia-50 px-4 pb-10 pt-12 text-center">
         <span aria-hidden className="pointer-events-none absolute -left-6 top-2 select-none font-serif text-[10rem] italic leading-none text-fucsia/10">✿</span>
         <span aria-hidden className="pointer-events-none absolute -right-4 bottom-0 select-none font-serif text-[8rem] italic leading-none text-lima/40">✿</span>
-        <p className="text-[11px] uppercase tracking-[0.3em] text-gris">comunidad EntreHilos</p>
+        <p className="text-[11px] uppercase tracking-[0.3em] text-gris">comunidad entrehilos</p>
         <h1 className="mt-2 font-serif text-4xl font-bold italic lowercase md:text-5xl">nuestras clientas</h1>
-        <p className="mt-2 font-hand text-xl text-lavanda">fotos reales de quienes llevan EntreHilos</p>
+        <p className="mt-2 font-hand text-xl text-lavanda">fotos reales de quienes llevan entrehilos</p>
         {reviews.length > 0 && <div className="mt-6"><RatingSummary avg={avg} count={reviews.length} /></div>}
         {photos.length > 0 && reviews.length > 0 && (
           <nav className="mt-6 flex justify-center gap-2 text-sm" aria-label="Secciones">
@@ -89,11 +88,7 @@ export default async function ClientasPage() {
 
       <SpottedCarousel
         instagram={INSTAGRAM}
-        subtitle={photos.length ? "ustedes, con sus favoritas." : "así se llevan."}
-        items={[
-          ...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ?? INSTAGRAM, href: p.product_href ?? "/?ver=coleccion" })),
-          ...(photos.length >= 6 ? [] : SPOTTED_BRAND.map((ph) => ({ id: ph.src, src: ph.src, alt: ph.alt, handle: INSTAGRAM, href: `https://instagram.com/${INSTAGRAM}`, external: true }))),
-        ]}
+        items={photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/?ver=coleccion" }))}
       />
 
       {photos.length === 0 && reviews.length === 0 && (
@@ -125,7 +120,7 @@ export default async function ClientasPage() {
       <section className="mx-auto mt-16 max-w-6xl px-4">
         <div className="grid items-center gap-6 bg-lima-50 p-8 md:grid-cols-[3fr_2fr]">
           <div>
-            <h2 className="font-serif text-3xl font-bold italic lowercase">¿tienes tu EntreHilos?</h2>
+            <h2 className="font-serif text-3xl font-bold italic lowercase">¿tienes tu entrehilos?</h2>
             <p className="mt-1 font-hand text-lg text-lavanda">mándanos tu foto y sal en esta página</p>
             <p className="mt-3 text-sm text-gris">Etiquétanos en Instagram @{INSTAGRAM} o escríbenos. Solo publicamos fotos con tu permiso.</p>
           </div>

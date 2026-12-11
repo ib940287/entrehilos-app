@@ -42,7 +42,7 @@ export const PRODUCT_KINDS = [
   { key: "otro", label: "Otro" },
 ];
 export const PRODUCT_LINES = [
-  { key: "coleccion", label: "Colección EntreHilos", hint: "Se hace en cantidad para tener en stock. Lleva inventario por talla." },
+  { key: "coleccion", label: "Colección entrehilos", hint: "Se hace en cantidad para tener en stock. Lleva inventario por talla." },
   { key: "custom", label: "Custom made", hint: "Base para pedidos únicos (tote, t-shirt, tank…). Se hace por pedido, sin stock." },
 ] as const;
 export const lineLabel = (l: string) => PRODUCT_LINES.find((x) => x.key === l)?.label ?? l;

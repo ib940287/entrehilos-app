@@ -53,7 +53,7 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
   const total = list.reduce((s, e) => s + Number(e.amount), 0);
   const byCat = new Map<string, number>();
   list.forEach((e) => byCat.set(e.category, (byCat.get(e.category) ?? 0) + Number(e.amount)));
-  const payers = ["EntreHilos", ...(team ?? []).map((t) => t.name)];
+  const payers = ["entrehilos", ...(team ?? []).map((t) => t.name)];
   const months = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i);
     return d.toISOString().slice(0, 7);
@@ -119,7 +119,7 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
                     {e.scope === "general" ? "General" : e.scope === "drop" ? e.drops?.name : e.scope === "producto" ? e.products?.name : e.scope === "insumo" ? e.materials?.name : e.orders ? `Pedido #${e.orders.number}` : "—"}
                     {e.scope !== "drop" && e.drops?.name && e.scope !== "general" ? ` · ${e.drops.name}` : e.scope === "general" && e.drops?.name ? ` · ${e.drops.name}` : ""}
                   </td>
-                  <td>{e.paid_by}{e.paid_by !== "EntreHilos" && <div className={`text-xs ${e.reimbursed ? "text-emerald-700" : "text-lavanda"}`}>{e.reimbursed ? "devuelto" : "por devolver"}</div>}</td>
+                  <td>{e.paid_by}{e.paid_by !== "entrehilos" && <div className={`text-xs ${e.reimbursed ? "text-emerald-700" : "text-lavanda"}`}>{e.reimbursed ? "devuelto" : "por devolver"}</div>}</td>
                   <td className="text-right tabular-nums">{cash(e.amount)}</td>
                   <td className="whitespace-nowrap text-right">
                     {e.receipt_url && <Link href={`/gastos/recibo/${e.id}`} target="_blank" className="mr-2 text-xs text-fucsia">recibo</Link>}

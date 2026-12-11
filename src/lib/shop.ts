@@ -139,7 +139,7 @@ export async function startShopCheckout(admin: SupabaseClient, input: CheckoutIn
 
   try {
     const link = await createOneUseLink({
-      description: "EntreHilos · Compra en la tienda",
+      description: "entrehilos · Compra en la tienda",
       amount: cents(total),
       redirectUri: `${origin}/tienda/gracias?p=${pay.id}`,
       metadata: { paymentId: pay.id, source: "tienda" },

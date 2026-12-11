@@ -12,7 +12,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/pedidos/[id]/factur
   return new Response(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="EntreHilos-Pedido-${o.number}.pdf"`,
+      "Content-Disposition": `inline; filename="entrehilos-Pedido-${o.number}.pdf"`,
       "Cache-Control": "private, no-store",
     },
   });

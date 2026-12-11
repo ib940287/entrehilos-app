@@ -44,7 +44,7 @@ function read(k: string) {
  * Pop-up "10% en tu primer pedido". Sale a los pocos segundos a quien no ha dejado su correo
  * en este navegador; si lo cierra, vuelve a salir a los 3 días. No sale en checkout ni al volver del pago.
  */
-export function WelcomePopup({ image, alt = "Ropa bordada a mano por EntreHilos" }: { image: string | null; alt?: string }) {
+export function WelcomePopup({ image, alt = "Ropa bordada a mano por entrehilos" }: { image: string | null; alt?: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [country, setCountry] = useState(0);
@@ -136,7 +136,7 @@ export function WelcomePopup({ image, alt = "Ropa bordada a mano por EntreHilos"
             <form onSubmit={onSubmit}>
               <h2 id="welcome-title" className="font-serif text-4xl font-bold italic leading-tight">10% off en tu primer pedido</h2>
               <p className="mt-3 text-sm leading-relaxed text-gris">
-                Únete a EntreHilos y recibe 10% de descuento en tu primer pedido, además de enterarte primero de los nuevos drops y piezas únicas.
+                Únete a entrehilos y recibe 10% de descuento en tu primer pedido, además de enterarte primero de los nuevos drops y piezas únicas.
               </p>
               <input name="email" type="email" required autoComplete="email" placeholder="Tu correo" className="shop-field mt-5" />
               <div className="mt-3 flex">

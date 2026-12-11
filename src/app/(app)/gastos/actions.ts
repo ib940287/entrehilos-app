@@ -24,7 +24,7 @@ export async function createExpense(fd: FormData) {
     product_id: scope === "producto" ? str(fd.get("product_id")) : null,
     material_id,
     order_id: scope === "pedido" ? str(fd.get("order_id")) : null,
-    paid_by: str(fd.get("paid_by")) ?? "EntreHilos",
+    paid_by: str(fd.get("paid_by")) ?? "entrehilos",
     reimbursed: false,
     receipt_url,
     notes: str(fd.get("notes")),
@@ -77,7 +77,7 @@ export async function saveRecurring(id: string | null, fd: FormData) {
     amount,
     unit: str(fd.get("unit")) ?? "dia",
     category: str(fd.get("category")) ?? "Mano de obra",
-    paid_by: str(fd.get("paid_by")) ?? "EntreHilos",
+    paid_by: str(fd.get("paid_by")) ?? "entrehilos",
     drop_id: str(fd.get("drop_id")),
   };
   const { error } = id

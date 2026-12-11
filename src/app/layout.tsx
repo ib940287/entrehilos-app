@@ -18,12 +18,12 @@ export const metadata: Metadata = {
   title: `${SITE_NAME} | Ropa bordada a mano en Panamá`,
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: ["ropa bordada", "bordado a mano", "Panamá", "t-shirts bordados", "camisetas bordadas", "carteras bordadas", "tote bags", "bordado personalizado", "regalos hechos en Panamá", "EntreHilos"],
+  keywords: ["ropa bordada", "bordado a mano", "Panamá", "t-shirts bordados", "camisetas bordadas", "carteras bordadas", "tote bags", "bordado personalizado", "regalos hechos en Panamá", "entrehilos"],
   openGraph: { type: "website", siteName: SITE_NAME, locale: "es_PA", url: "/" },
   twitter: { card: "summary_large_image" },
   ...(process.env.GOOGLE_SITE_VERIFICATION && { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }),
   // Al agregarlo a la pantalla de inicio se abre como app (sin barras del navegador)
-  appleWebApp: { capable: true, title: "EntreHilos", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "entrehilos", statusBarStyle: "default" },
   icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
 };
 

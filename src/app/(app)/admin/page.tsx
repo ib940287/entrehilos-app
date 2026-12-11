@@ -113,7 +113,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
     <div className="space-y-6">
       <div>
         <h1 className="font-serif text-3xl font-bold">Hola ✿</h1>
-        <p className="font-hand text-lg text-lavanda">esto es lo que está pasando en EntreHilos</p>
+        <p className="font-hand text-lg text-lavanda">esto es lo que está pasando en entrehilos</p>
       </div>
 
       {/* 1. Qué hay que hacer */}

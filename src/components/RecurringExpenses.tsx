@@ -39,7 +39,7 @@ function Fields({ r, payers, drops }: { r?: Recurring; payers: string[]; drops: 
       </div>
       <div>
         <label className="label">Lo paga</label>
-        <select name="paid_by" defaultValue={r?.paid_by ?? "EntreHilos"} className="input">{payers.map((p) => <option key={p}>{p}</option>)}</select>
+        <select name="paid_by" defaultValue={r?.paid_by ?? "entrehilos"} className="input">{payers.map((p) => <option key={p}>{p}</option>)}</select>
       </div>
       <div className="sm:col-span-2">
         <label className="label">Drop (opcional)</label>

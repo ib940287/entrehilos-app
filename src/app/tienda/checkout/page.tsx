@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { deliveryFee, SHOP_PICKUP_POINTS } from "@/lib/shop";
 import { CheckoutForm } from "./CheckoutForm";
 
-export const metadata: Metadata = { title: "Pagar · EntreHilos", robots: { index: false } };
+export const metadata: Metadata = { title: "Pagar · entrehilos", robots: { index: false } };
 
 export default async function CheckoutPage() {
   await connection(); // el costo del delivery se lee al momento

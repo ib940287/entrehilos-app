@@ -7,7 +7,7 @@ export function ProductOptions<T extends { id: string; name: string; line?: stri
   return (
     <>
       {coleccion.length > 0 && (
-        <optgroup label="Colección EntreHilos (de stock)">
+        <optgroup label="Colección entrehilos (de stock)">
           {coleccion.map((p) => <option key={p.id} value={p.id}>{label(p)}</option>)}
         </optgroup>
       )}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { KIND_PLURAL, publicProducts } from "./shop-data";
 import { ProductCard } from "./ProductCard";
 import { AtelierSection, CustomExamples, CustomPick, PanamaBanner, XmasSection, reelSlides } from "./BrandSections";
-import { OG_IMAGE, SPOTTED_BRAND, isXmasSeason } from "./brand-photos";
+import { OG_IMAGE, isXmasSeason } from "./brand-photos";
 import { ReelHero } from "./ReelHero";
 import { LineTabs, type Line } from "./LineTabs";
 import { JoinSection } from "./JoinSection";
@@ -14,7 +14,7 @@ import { TestimonialCarousel } from "./ugc/TestimonialCarousel";
 import { JsonLd, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absUrl, productPath, storeJsonLd } from "@/lib/seo";
 
 const LIST_SEO: Record<string, { title: string; description: string }> = {
-  coleccion: { title: "Colección EntreHilos: ropa bordada a mano en Panamá", description: "T-shirts, tank tops y carteras bordadas a mano en Panamá, listas para llevar. Pocas piezas de cada diseño. Compra en línea con tarjeta." },
+  coleccion: { title: "Colección entrehilos: ropa bordada a mano en Panamá", description: "T-shirts, tank tops y carteras bordadas a mano en Panamá, listas para llevar. Pocas piezas de cada diseño. Compra en línea con tarjeta." },
   custom: { title: "Bordado custom a pedido en Panamá", description: "Diseña tu prenda bordada a mano: nombres, fechas, logos o tu idea. T-shirts, totes y más desde $50 con la prenda incluida. Hecho en Panamá." },
   todo: { title: "Toda la tienda", description: SITE_DESCRIPTION },
 };
@@ -30,7 +30,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/tienda">): 
   const { tipo, ver } = await searchParams;
   const all = await publicProducts();
   const first = all.find((p) => p.image_url);
-  const listImage = first?.image_url ? { url: absUrl(first.image_url), alt: "Ropa bordada a mano por EntreHilos" } : { url: `${SITE_URL}/icon-512.png` };
+  const listImage = first?.image_url ? { url: absUrl(first.image_url), alt: "Ropa bordada a mano por entrehilos" } : { url: `${SITE_URL}/icon-512.png` };
   // Portada: foto de la marca; listados: la primera pieza con foto.
   const images = typeof tipo === "string" || typeof ver === "string" ? [listImage] : [{ url: absUrl(OG_IMAGE.src), alt: OG_IMAGE.alt }];
   let title = `${SITE_NAME} | Ropa bordada a mano en Panamá`;
@@ -38,7 +38,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/tienda">): 
   let canonical = "/";
   if (typeof tipo === "string") {
     title = `${KIND_SEO[tipo] ?? KIND_PLURAL[tipo] ?? "Tienda"} | ${SITE_NAME}`;
-    description = `${KIND_SEO[tipo] ?? KIND_PLURAL[tipo] ?? "Piezas"} por EntreHilos. Diseños únicos y cantidades limitadas. Compra en línea con retiro o delivery en Ciudad de Panamá.`;
+    description = `${KIND_SEO[tipo] ?? KIND_PLURAL[tipo] ?? "Piezas"} por entrehilos. Diseños únicos y cantidades limitadas. Compra en línea con retiro o delivery en Ciudad de Panamá.`;
     canonical = `/?tipo=${encodeURIComponent(tipo)}`;
   } else if (typeof ver === "string") {
     const l = LIST_SEO[ver] ?? LIST_SEO.coleccion;
@@ -77,7 +77,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   // ---------- Listado (una categoría o todo) ----------
   if (typeof tipo === "string" || typeof ver === "string") {
     const list = typeof tipo === "string" ? coleccion.filter((p) => p.kind === tipo) : ver === "custom" ? custom : ver === "todo" ? all : coleccion;
-    const title = typeof tipo === "string" ? KIND_PLURAL[tipo] ?? tipo : ver === "custom" ? "Custom a pedido" : ver === "todo" ? "Todo" : "Colección EntreHilos";
+    const title = typeof tipo === "string" ? KIND_PLURAL[tipo] ?? tipo : ver === "custom" ? "Custom a pedido" : ver === "todo" ? "Todo" : "Colección entrehilos";
     const intro = ver === "custom"
       ? "Elige la prenda, el tamaño del bordado y cuéntanos tu idea. Pequeño $50 · Mediano $70 · Grande $85, con la prenda incluida."
       : "Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.";
@@ -116,16 +116,13 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const spare = photos.filter((ph) => !reviews.some((r) => r.photo_url === ph.image_url));
   const testimonials = reviews.slice(0, 8).map((r, i) => ({ ...r, photo_url: r.photo_url ?? spare[i % Math.max(1, spare.length)]?.image_url ?? null }));
 
-  // Spotted: primero las fotos de clientas; se completa con fotos de la marca (@entrehilos.pa).
-  const spotted: SpottedItem[] = [
-    ...photos.slice(0, 12).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ?? IG, href: p.product_href ?? "/clientas" })),
-    ...(photos.length >= 6 ? [] : SPOTTED_BRAND.map((ph) => ({ id: ph.src, src: ph.src, alt: ph.alt, handle: IG, href: `https://instagram.com/${IG}`, external: true }))),
-  ];
+  // "seen on u": solo fotos de clientas reales (nunca fotos de la marca ni de inventario). Sin fotos, la sección no sale.
+  const spotted: SpottedItem[] = photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/clientas" }));
 
   return (
     <main>
       <JsonLd data={storeJsonLd()} />
-      <JsonLd data={listJsonLd("Colección EntreHilos", all)} />
+      <JsonLd data={listJsonLd("Colección entrehilos", all)} />
       <ReelHero video={hero.video} poster={hero.poster} slides={reelSlides()} instagram={IG} eyebrow={isXmasSeason() ? "xmas drop" : "nuevo drop"} />
 
       <LineTabs lines={lines} />
@@ -145,7 +142,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
       <PanamaBanner>
         <h2 className="font-serif text-2xl font-bold">Ropa bordada a mano en Panamá</h2>
         <p className="mt-3 text-sm leading-relaxed text-gris">
-          En EntreHilos bordamos a mano, una por una, t-shirts, tank tops, carteras y tote bags con diseños inspirados en Panamá.
+          En entrehilos bordamos a mano, una por una, t-shirts, tank tops, carteras y tote bags con diseños inspirados en Panamá.
           Cada pieza tiene pequeñas variaciones que la hacen única, por eso hacemos pocas de cada diseño.
           También bordamos tus ideas: nombres, fechas, logos o regalos personalizados.
           Compra en línea con tarjeta y retira gratis en El Cangrejo o Tumba Muerto, o pide delivery en Ciudad de Panamá.
