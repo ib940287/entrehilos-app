@@ -35,6 +35,15 @@ export function ReelHero({ video, poster, slides, instagram, eyebrow }: Props) {
     return () => clearTimeout(t);
   }, [i, paused, video, count]);
 
+  // iOS solo arranca solo si muted está puesto como propiedad (React lo pone después de cargar).
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.play().catch(() => {});
+  }, [video]);
+
   function togglePause() {
     const v = videoRef.current;
     if (v) { if (v.paused) { v.play().catch(() => {}); setPaused(false); } else { v.pause(); setPaused(true); } }
