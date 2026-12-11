@@ -6,7 +6,7 @@ import { PrivacyToggle } from "./PrivacyToggle";
 
 /** 5 secciones; las que agrupan varias páginas muestran pestañas arriba (SectionTabs). */
 export const SECTIONS = [
-  { href: "/", label: "Inicio", icon: "◎", pages: [] as { href: string; label: string }[] },
+  { href: "/admin", label: "Inicio", icon: "◎", pages: [] as { href: string; label: string }[] },
   { href: "/pedidos", label: "Pedidos", icon: "✂︎", pages: [{ href: "/pedidos", label: "Pedidos" }, { href: "/clientes", label: "Clientes" }] },
   { href: "/popup", label: "Pop-Up", icon: "✿", pages: [] },
   { href: "/catalogo", label: "Productos", icon: "❀", pages: [{ href: "/catalogo", label: "Inventario" }, { href: "/insumos", label: "Insumos" }] },
@@ -14,7 +14,7 @@ export const SECTIONS = [
 ];
 
 function sectionOf(path: string) {
-  return SECTIONS.find((s) => (s.href === "/" ? path === "/" : path.startsWith(s.href) || s.pages.some((p) => path.startsWith(p.href))));
+  return SECTIONS.find((s) => (s.href === "/admin" ? path === "/admin" : path.startsWith(s.href) || s.pages.some((p) => path.startsWith(p.href))));
 }
 
 export function SectionTabs() {
@@ -45,7 +45,7 @@ export function Nav({ email }: { email: string }) {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-56 flex-col border-r border-black/5 bg-white px-4 py-6 md:flex">
-        <Link href="/" className="mb-8 px-2 text-3xl">
+        <Link href="/admin" className="mb-8 px-2 text-3xl">
           <Wordmark />
         </Link>
         <nav className="flex flex-1 flex-col gap-1">
@@ -63,7 +63,7 @@ export function Nav({ email }: { email: string }) {
           ))}
         </nav>
         <PrivacyToggle className="mb-2 w-fit" />
-        <Link href="/tienda" target="_blank" className="mb-2 rounded-xl bg-lima-50 px-3 py-2 text-xs text-lima-700">
+        <Link href="/" target="_blank" className="mb-2 rounded-xl bg-lima-50 px-3 py-2 text-xs text-lima-700">
           Ver tienda pública ↗
         </Link>
         <Link href="/ajustes" className={`rounded-xl px-3 py-2 text-xs ${path.startsWith("/ajustes") ? "bg-fucsia-50 text-fucsia" : "text-gris hover:bg-black/5"}`}>
@@ -73,12 +73,12 @@ export function Nav({ email }: { email: string }) {
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-black/5 bg-white/90 px-4 py-3 backdrop-blur md:hidden">
-        <Link href="/" className="text-2xl">
+        <Link href="/admin" className="text-2xl">
           <Wordmark />
         </Link>
         <div className="flex items-center gap-1">
           <PrivacyToggle />
-          <Link href="/tienda" target="_blank" className="rounded-full px-3 py-1.5 text-xs text-lima-700">Tienda ↗</Link>
+          <Link href="/" target="_blank" className="rounded-full px-3 py-1.5 text-xs text-lima-700">Tienda ↗</Link>
           <Link
             href="/ajustes"
             aria-label="Equipo y cuenta"

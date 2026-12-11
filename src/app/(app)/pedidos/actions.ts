@@ -160,7 +160,7 @@ export async function setItemStage(itemId: string, stage: Stage) {
   }
   revalidatePath("/catalogo", "layout");
   revalidatePath("/pedidos", "layout");
-  revalidatePath("/");
+  revalidatePath("/admin");
 }
 
 export async function updateItem(itemId: string, fd: FormData) {
@@ -239,7 +239,7 @@ export async function markPaid(orderId: string) {
   }
   const sent = await autoInvoice(supabase, orderId);
   revalidatePath("/pedidos", "layout");
-  revalidatePath("/");
+  revalidatePath("/admin");
   return sent;
 }
 
@@ -382,7 +382,7 @@ export async function createStockBatch(input: { lines: StockLine[]; due_date: st
     return fail(e2);
   }
   revalidatePath("/pedidos", "layout");
-  revalidatePath("/");
+  revalidatePath("/admin");
   return { id: order.id as string, number: order.number as number };
 }
 
@@ -429,7 +429,7 @@ export async function completeOrder(orderId: string, fd: FormData) {
     if (error) return fail(error);
   }
   revalidatePath("/pedidos", "layout");
-  revalidatePath("/");
+  revalidatePath("/admin");
 }
 
 /** Revisa con CuboPago los cobros con tarjeta pendientes de un pedido (por si el aviso no llegó). */
@@ -442,5 +442,5 @@ export async function checkCardPayments(orderId: string) {
     return fail(`No se pudo consultar CuboPago: ${e instanceof Error ? e.message : "error"}`);
   }
   revalidatePath("/pedidos", "layout");
-  revalidatePath("/");
+  revalidatePath("/admin");
 }

@@ -23,7 +23,7 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
           <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menú" className="-ml-2 flex h-10 w-10 items-center justify-center justify-self-start">
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M3 7h18M3 12h18M3 17h18" /></svg>
           </button>
-          <Link href="/tienda" className="text-[1.9rem] leading-none" aria-label="EntreHilos, inicio">
+          <Link href="/" className="text-[1.9rem] leading-none" aria-label="EntreHilos, inicio">
             <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima-700">hilos</span>
           </Link>
           <div className="justify-self-end"><CartButton /></div>
@@ -36,7 +36,7 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
             <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar menú" className="-ml-2 flex h-10 w-10 items-center justify-center">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
-            <Link href="/tienda" className="text-[1.9rem] leading-none">
+            <Link href="/" className="text-[1.9rem] leading-none">
               <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima-700">hilos</span>
             </Link>
             <div className="justify-self-end"><CartButton /></div>

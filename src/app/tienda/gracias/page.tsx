@@ -28,7 +28,7 @@ export default async function GraciasPage({ searchParams }: PageProps<"/tienda/g
     try { await settlePayment(admin, pay as PaymentRow); } catch (e) { console.error("[tienda] confirmar", e); }
     pay = (await admin.from("payments").select("*").eq("id", p).maybeSingle()).data;
   }
-  if (!pay) return <Box><h1 className="font-serif text-2xl font-bold">No encontramos tu pago</h1><Link href="/tienda" className="shop-btn mt-6">Volver a la tienda</Link></Box>;
+  if (!pay) return <Box><h1 className="font-serif text-2xl font-bold">No encontramos tu pago</h1><Link href="/" className="shop-btn mt-6">Volver a la tienda</Link></Box>;
 
   if (pay.status === "pagado") {
     const { data: order } = pay.order_id ? await admin.from("orders").select("number, delivery_method, pickup_point").eq("id", pay.order_id).maybeSingle() : { data: null };
@@ -43,7 +43,7 @@ export default async function GraciasPage({ searchParams }: PageProps<"/tienda/g
           {email ? <>Te enviamos la factura a <strong>{email}</strong>. </> : null}
           {order?.delivery_method === "delivery" ? "Te escribimos para coordinar el delivery." : order?.pickup_point ? `Te avisamos cuando esté listo para retirar en ${order.pickup_point}.` : "Te avisamos cuando esté listo."}
         </p>
-        <Link href="/tienda" className="shop-btn-outline mt-6">Seguir viendo</Link>
+        <Link href="/" className="shop-btn-outline mt-6">Seguir viendo</Link>
       </Box>
     );
   }

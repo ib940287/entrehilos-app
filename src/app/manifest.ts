@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "EntreHilos",
     short_name: "EntreHilos",
     description: "Pedidos, gastos y finanzas de EntreHilos",
-    start_url: "/",
+    start_url: "/admin",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

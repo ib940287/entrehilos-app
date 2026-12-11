@@ -13,7 +13,8 @@ Proyecto independiente: su propio repo, su propia base de datos Supabase y su pr
 
 | Ruta | Qué hace |
 |---|---|
-| `/` | Resumen: ventas, cobrado, por cobrar, gastos, resultado, atrasados, tiempo de producción, entregas a tiempo |
+| `/` | Tienda pública (se sirve desde `/tienda`; `/tienda` redirige a `/`). Enlace discreto "Acceso" en el footer lleva a `/login` |
+| `/admin` | Resumen (solo socios): ventas, cobrado, por cobrar, gastos, resultado, atrasados, tiempo de producción, entregas a tiempo |
 | `/pedidos` | Tablero por etapa (Nuevo → Confirmado → En bordado → Listo → Empacado → Entregado), vista por fecha y vista de entregas |
 | `/clientes` | Historial y total comprado por cliente |
 | `/catalogo` | Productos con receta de costos, margen, link de Cuanto y si se muestran en la tienda |
@@ -21,7 +22,7 @@ Proyecto independiente: su propio repo, su propia base de datos Supabase y su pr
 | `/drops` | Números de cada drop |
 | `/gastos` | Gastos asociados a drop, producto, insumo, pedido o general; reembolsos a socios |
 | `/simulador` | Simula costos de un drop y guarda escenarios para comparar |
-| `/tienda` | Tienda pública con carrito y pago con tarjeta (sin login) |
+| `/tienda/...` | Ficha, carrito, checkout y gracias de la tienda pública con carrito y pago con tarjeta (sin login) |
 | `/pagar/<token>` | Link de pago de un pedido para la clienta, con tarjeta vía CuboPago (sin login) |
 
 ## Reglas que hace el app solo

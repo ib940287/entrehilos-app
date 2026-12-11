@@ -1,8 +1,23 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Refresca la sesión de Supabase y protege todo excepto /login, /tienda, el link de pago (/pagar) y el aviso de CuboPago.
+// La raíz "/" es la tienda pública (se sirve desde /tienda). El app interno de socios vive en /admin y
+// demás rutas internas: refresca la sesión de Supabase y protege todo excepto la tienda, /login,
+// el link de pago (/pagar) y el aviso de CuboPago.
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/tienda";
+    return NextResponse.rewrite(url);
+  }
+  // Links viejos a /tienda (QR, Instagram) van a la raíz, conservando ?ver= / ?tipo=.
+  if (pathname === "/tienda") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    return NextResponse.redirect(url, 308);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -32,11 +47,18 @@ export async function proxy(request: NextRequest) {
   if (!data?.claims && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+  if (data?.claims && path === "/login") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin";
+    url.search = "";
     return NextResponse.redirect(url);
   }
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

@@ -9,7 +9,7 @@ import { BarList } from "@/components/ui";
 import { MonthlyChart } from "@/components/MonthlyChart";
 import { cash } from "@/lib/cash";
 
-export default async function Dashboard({ searchParams }: PageProps<"/">) {
+export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
   const period = (sp.periodo as string) ?? "mes";
   const supabase = await createClient();
@@ -102,7 +102,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const keepOf10 = s.revenue > 0 && profit > 0 ? Math.round((profit / s.revenue) * 10) : null;
   const periodName = period === "mes" ? "este mes" : period === "anio" ? "este año" : "desde el inicio";
   const tab = (k: string, l: string) => (
-    <Link href={`/?periodo=${k}`} className={`rounded-full px-3 py-1 text-sm ${period === k ? "bg-fucsia text-white" : "text-gris"}`}>{l}</Link>
+    <Link href={`/admin?periodo=${k}`} className={`rounded-full px-3 py-1 text-sm ${period === k ? "bg-fucsia text-white" : "text-gris"}`}>{l}</Link>
   );
   const flow = STAGES.filter((x) => x.key !== "entregado").map((x) => ({
     ...x,

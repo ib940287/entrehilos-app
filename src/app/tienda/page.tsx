@@ -57,16 +57,16 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
           <div className="absolute inset-x-0 bottom-0 px-6 pb-10 text-center text-white">
             <p className="font-hand text-xl">bordado a mano en Panamá</p>
             <h1 className="mt-1 font-serif text-4xl font-bold italic md:text-5xl">Colección EntreHilos</h1>
-            <Link href="/tienda?ver=coleccion" className="mt-5 inline-block border border-white px-8 py-3 text-sm tracking-wide transition hover:bg-white hover:text-tinta">Ver todo</Link>
+            <Link href="/?ver=coleccion" className="mt-5 inline-block border border-white px-8 py-3 text-sm tracking-wide transition hover:bg-white hover:text-tinta">Ver todo</Link>
           </div>
         </div>
       </section>
 
       {kinds.length > 1
-        ? kinds.map((k) => <ProductRow key={k} title={KIND_PLURAL[k] ?? k} href={`/tienda?tipo=${k}`} products={coleccion.filter((p) => p.kind === k)} />)
-        : <ProductRow title="Colección" href="/tienda?ver=coleccion" products={coleccion} />}
+        ? kinds.map((k) => <ProductRow key={k} title={KIND_PLURAL[k] ?? k} href={`/?tipo=${k}`} products={coleccion.filter((p) => p.kind === k)} />)
+        : <ProductRow title="Colección" href="/?ver=coleccion" products={coleccion} />}
 
-      <ProductRow title="Custom a pedido" href="/tienda?ver=custom" products={custom} />
+      <ProductRow title="Custom a pedido" href="/?ver=custom" products={custom} />
 
       <section className="mx-auto mt-6 max-w-6xl px-4">
         <div className="grid items-center gap-6 bg-lavanda-50 p-8 md:grid-cols-2">
@@ -76,7 +76,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
             <p className="mt-3 text-sm text-gris">Bordado pequeño $50 · mediano $70 · grande $85, con la prenda incluida.</p>
           </div>
           <div className="space-y-3">
-            {custom.length > 0 && <Link href="/tienda?ver=custom" className="shop-btn">Diseñar mi custom</Link>}
+            {custom.length > 0 && <Link href="/?ver=custom" className="shop-btn">Diseñar mi custom</Link>}
             <a href={wa("Hola! Tengo una duda sobre un diseño custom")} target="_blank" rel="noreferrer" className="shop-btn-outline">¿Dudas? Escríbenos</a>
           </div>
         </div>

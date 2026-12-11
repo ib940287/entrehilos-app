@@ -12,7 +12,7 @@ type Supa = Awaited<ReturnType<typeof createClient>>;
 function refresh(popupId?: string) {
   revalidatePath("/popup", "layout");
   if (popupId) revalidatePath(`/popup/${popupId}`);
-  revalidatePath("/");
+  revalidatePath("/admin");
   revalidatePath("/pedidos");
   revalidatePath("/gastos");
 }
