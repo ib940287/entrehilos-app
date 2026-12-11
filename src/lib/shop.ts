@@ -6,6 +6,7 @@ import { autoInvoice } from "@/lib/invoice-mail";
 import { CARD_METHOD, embroideryOf } from "@/lib/constants";
 import { consumeForItems } from "@/lib/inventory";
 import { todayISO } from "@/lib/format";
+import { checkCode, discounted, markCodeUsed } from "@/lib/subscribers";
 
 /** Puntos de retiro que ve la clienta en la tienda. */
 export const SHOP_PICKUP_POINTS = ["El Cangrejo", "Tumba Muerto"];
@@ -20,6 +21,8 @@ export type CheckoutInput = {
   name: string; phone: string; email: string;
   delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null; notes: string | null;
   lines: { productId: string; size: string | null; qty: number; custom?: { embroidery: string; idea: string; photo: string | null } | null }[];
+  /** Código de bienvenida del pop-up (10% en el primer pedido). */
+  discount_code?: string | null;
 };
 
 export type CheckoutLine = {
@@ -37,6 +40,8 @@ export type CheckoutData = {
   customer: { name: string; phone: string; email: string };
   delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null; notes: string | null;
   fee: number; lines: CheckoutLine[];
+  /** Código de bienvenida aplicado: los precios de las líneas ya vienen con el descuento. */
+  discount?: { code: string; pct: number; amount: number } | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -96,10 +101,21 @@ export async function validateCheckout(admin: SupabaseClient, input: CheckoutInp
     out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: Number(p.price), image_url: p.image_url });
   }
 
+  // Código de bienvenida: descuento sobre las piezas (no sobre el delivery), línea por línea.
+  let discount: CheckoutData["discount"] = null;
+  if (input.discount_code?.trim()) {
+    const c = await checkCode(admin, input.discount_code, email);
+    if ("error" in c) return c;
+    const before = out.reduce((s, l) => s + l.price * l.qty, 0);
+    for (const l of out) l.price = discounted(l.price, c.pct);
+    const after = out.reduce((s, l) => s + l.price * l.qty, 0);
+    discount = { code: c.code, pct: c.pct, amount: Math.round((before - after) * 100) / 100 };
+  }
+
   const fee = delivery === "delivery" ? deliveryFee() ?? 0 : 0;
   const total = out.reduce((s, l) => s + l.price * l.qty, 0) + fee;
   return {
-    data: { customer: { name, phone, email }, delivery, pickup_point, address, notes: input.notes?.trim().slice(0, 500) || null, fee, lines: out },
+    data: { customer: { name, phone, email }, delivery, pickup_point, address, notes: input.notes?.trim().slice(0, 500) || null, fee, lines: out, discount },
     total: Math.round(total * 100) / 100,
   };
 }
@@ -114,7 +130,7 @@ export async function startShopCheckout(admin: SupabaseClient, input: CheckoutIn
   if (error || !pay) return { error: "No pudimos iniciar el pago. Intenta de nuevo en un momento." };
 
   const items = data.lines.map((l) => ({
-    name: `${l.name}${l.size && !["única", "propio"].includes(l.size) ? ` · ${l.size}` : ""}${l.custom ? ` · bordado ${l.custom.label.toLowerCase()}` : ""}`.slice(0, 100),
+    name: `${l.name}${l.size && !["única", "propio"].includes(l.size) ? ` · ${l.size}` : ""}${l.custom ? ` · bordado ${l.custom.label.toLowerCase()}` : ""}${data.discount ? ` (-${data.discount.pct}%)` : ""}`.slice(0, 100),
     price: l.price.toFixed(2),
     quantity: l.qty,
     ...(l.image_url?.startsWith("http") ? { url: l.image_url } : l.image_url ? { url: `${origin}${l.image_url}` } : {}),
@@ -172,7 +188,11 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
       payment_status: "pagado",
       payment_method: CARD_METHOD,
       amount_paid: amount,
-      notes: [data.notes, data.delivery === "delivery" && !data.fee ? "Delivery: coordinar costo con la clienta" : null].filter(Boolean).join(" · ") || null,
+      notes: [
+        data.notes,
+        data.delivery === "delivery" && !data.fee ? "Delivery: coordinar costo con la clienta" : null,
+        data.discount ? `Descuento de bienvenida ${data.discount.pct}% (código ${data.discount.code}): -$${data.discount.amount.toFixed(2)}` : null,
+      ].filter(Boolean).join(" · ") || null,
     })
     .select("id")
     .single();
@@ -182,6 +202,7 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
     return;
   }
   await admin.from("payments").update({ order_id: order.id }).eq("id", paymentId);
+  if (data.discount) await markCodeUsed(admin, data.discount.code, order.id);
 
   const ids = data.lines.map((l) => l.product_id);
   const { data: costs } = await admin.from("product_costs").select("product_id, unit_cost").in("product_id", ids);

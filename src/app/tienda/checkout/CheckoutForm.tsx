@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { money } from "@/lib/format";
 import { embroideryOf } from "@/lib/constants";
 import { usePricedCart } from "../carrito/CartView";
-import { startCheckout } from "../actions";
+import { previewDiscount, startCheckout } from "../actions";
+import { CODE_KEY } from "../WelcomePopup";
 
 const SAVED = "entrehilos-datos";
 
@@ -20,6 +21,35 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
   const [delivery, setDelivery] = useState<"pickup" | "delivery">("pickup");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [codeInput, setCodeInput] = useState("");
+  const [applied, setApplied] = useState<{ code: string; pct: number } | null>(null);
+  const [codeMsg, setCodeMsg] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  // Código de bienvenida guardado por el pop-up: se aplica solo.
+  useEffect(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(CODE_KEY); } catch { /* modo privado */ }
+    if (!saved) return;
+    previewDiscount(saved, null).then((r) => {
+      if ("error" in r) { try { localStorage.removeItem(CODE_KEY); } catch { /* */ } }
+      else { setCodeInput(r.code); setApplied(r); }
+    }).catch(() => {});
+  }, []);
+
+  async function applyCode(email: string) {
+    if (!codeInput.trim()) return;
+    setChecking(true);
+    setCodeMsg(null);
+    try {
+      const r = await previewDiscount(codeInput, email || null);
+      if ("error" in r) { setApplied(null); setCodeMsg(r.error); } else setApplied(r);
+    } catch {
+      setCodeMsg("No pudimos revisar el código. Intenta de nuevo.");
+    } finally {
+      setChecking(false);
+    }
+  }
 
   if (loading) return <p className="py-16 text-center text-gris">Cargando…</p>;
   if (!lines.length || problems > 0) {
@@ -32,7 +62,9 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
   }
 
   const shipping = delivery === "delivery" ? fee ?? 0 : 0;
-  const total = subtotal + shipping;
+  // Igual que en el servidor: descuento línea por línea, redondeado a centavos.
+  const discountAmt = applied ? Math.round(lines.reduce((s, l) => s + (l.price - Math.round(l.price * (100 - applied.pct)) / 100) * l.qty, 0) * 100) / 100 : 0;
+  const total = Math.round((subtotal - discountAmt + shipping) * 100) / 100;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,8 +82,13 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
         address: delivery === "delivery" ? data.address : null,
         notes: get("notes") || null,
         lines: lines.map((l) => ({ productId: l.productId, size: l.size, qty: l.qty, custom: l.custom ?? null })),
+        discount_code: applied?.code ?? null,
       });
-      if ("error" in r) { setError(r.error); setPending(false); return; }
+      if ("error" in r) {
+        // Si el código falló (ya usado, no es primer pedido), se quita para que pueda pagar sin él.
+        if (applied && /código|primer pedido/i.test(r.error)) { setApplied(null); setCodeMsg(r.error); try { localStorage.removeItem(CODE_KEY); } catch { /* */ } }
+        setError(r.error); setPending(false); return;
+      }
       window.location.href = r.url;
     } catch {
       setError("No pudimos conectar. Revisa tu internet e intenta de nuevo.");
@@ -110,8 +147,26 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
               <span className="whitespace-nowrap">{money(l.price * l.qty)}</span>
             </li>
           ))}
+          {applied && discountAmt > 0 ? <li className="flex justify-between text-fucsia"><span>Descuento {applied.pct}% · {applied.code}</span><span className="whitespace-nowrap">−{money(discountAmt)}</span></li> : null}
           {delivery === "delivery" && fee ? <li className="flex justify-between"><span>Delivery</span><span>{money(fee)}</span></li> : null}
         </ul>
+        <div className="border-t border-black/10 pt-3">
+          {applied ? (
+            <p className="flex items-center justify-between text-sm">
+              <span>Código <b>{applied.code}</b> aplicado ✓</span>
+              <button type="button" onClick={() => { setApplied(null); setCodeInput(""); }} className="text-xs text-gris underline">Quitar</button>
+            </p>
+          ) : (
+            <div className="flex gap-2">
+              <input value={codeInput} onChange={(e) => setCodeInput(e.target.value.toUpperCase())} placeholder="Código de descuento" autoCapitalize="characters" className="shop-field py-2 text-sm"
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode((e.currentTarget.form?.elements.namedItem("email") as HTMLInputElement | null)?.value ?? ""); } }} />
+              <button type="button" disabled={checking || !codeInput.trim()} onClick={(e) => applyCode((e.currentTarget.form?.elements.namedItem("email") as HTMLInputElement | null)?.value ?? "")} className="shrink-0 border border-tinta px-4 text-sm disabled:opacity-40">
+                {checking ? "…" : "Aplicar"}
+              </button>
+            </div>
+          )}
+          {codeMsg && <p className="mt-2 text-xs text-red-700">{codeMsg}</p>}
+        </div>
         <div className="flex justify-between border-t border-black/10 pt-3 text-lg font-bold"><span>Total</span><span>{money(total)}</span></div>
         {error && <p className="bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <button disabled={pending} className="shop-btn">
