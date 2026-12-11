@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { cuboConfigured } from "@/lib/cubo";
 import { startShopCheckout, type CheckoutInput } from "@/lib/shop";
 import { siteOrigin } from "@/lib/site";
+import { checkCode, subscribe, type SubscribeResult } from "@/lib/subscribers";
 
 export type CartProduct = {
   id: string; name: string; price: number; image_url: string | null; line: string;
@@ -52,4 +53,18 @@ export async function uploadReferencePhoto(fd: FormData): Promise<{ url: string 
   const { error } = await admin.storage.from("custom-refs").upload(path, file, { contentType: file.type, upsert: false });
   if (error) return { error: "No pudimos subir la foto. Intenta de nuevo." };
   return { url: admin.storage.from("custom-refs").getPublicUrl(path).data.publicUrl };
+}
+
+/** Pop-up de la tienda: guarda el correo y devuelve el código de 10% para el primer pedido. */
+export async function joinList(email: string, phone: string | null): Promise<SubscribeResult> {
+  const admin = createAdminClient();
+  if (!admin) return { error: "No pudimos guardar tu correo. Intenta de nuevo más tarde." };
+  return subscribe(admin, email, phone);
+}
+
+/** Checkout: revisa el código antes de pagar para mostrar el total con descuento. */
+export async function previewDiscount(code: string, email: string | null): Promise<{ code: string; pct: number } | { error: string }> {
+  const admin = createAdminClient();
+  if (!admin) return { error: "No pudimos revisar el código ahora." };
+  return checkCode(admin, code, email);
 }

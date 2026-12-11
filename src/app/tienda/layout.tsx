@@ -1,5 +1,6 @@
 import { ShopHeader, type ShopNavItem } from "./ShopHeader";
 import { KIND_PLURAL, publicProducts } from "./shop-data";
+import { WelcomePopup } from "./WelcomePopup";
 import { publicUgc } from "@/lib/ugc";
 
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
@@ -17,8 +18,11 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
     { href: "/tienda/carrito", label: "Carrito" },
   ];
 
+  const popupImage = (products.find((p) => p.line === "coleccion" && p.image_url) ?? products.find((p) => p.image_url))?.image_url ?? null;
+
   return (
     <div className="min-h-screen bg-white text-tinta">
+      <WelcomePopup image={popupImage} />
       <ShopHeader nav={nav} instagram={IG} whatsapp={WA} />
       {children}
       <footer className="mt-16 bg-crema px-4 py-12">
