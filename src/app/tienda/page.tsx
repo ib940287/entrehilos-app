@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { KIND_PLURAL, publicProducts } from "./shop-data";
 import { ProductCard, ProductRow } from "./ProductCard";
-import { ShopImage } from "./ShopImage";
+import { BrandHero, CraftSection, CustomExamples, Lookbook, PanamaBanner, XmasSection } from "./BrandSections";
+import { OG_IMAGE } from "./brand-photos";
 import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
 import { UgcMarquee } from "./ugc/UgcMarquee";
 import { TestimonialCarousel } from "./ugc/TestimonialCarousel";
@@ -24,8 +25,10 @@ const KIND_SEO: Record<string, string> = {
 export async function generateMetadata({ searchParams }: PageProps<"/tienda">): Promise<Metadata> {
   const { tipo, ver } = await searchParams;
   const all = await publicProducts();
-  const hero = all.find((p) => p.image_url);
-  const images = hero?.image_url ? [{ url: absUrl(hero.image_url), alt: "Ropa bordada a mano por EntreHilos" }] : [{ url: `${SITE_URL}/icon-512.png` }];
+  const first = all.find((p) => p.image_url);
+  const listImage = first?.image_url ? { url: absUrl(first.image_url), alt: "Ropa bordada a mano por EntreHilos" } : { url: `${SITE_URL}/icon-512.png` };
+  // Portada: foto de la marca; listados: la primera pieza con foto.
+  const images = typeof tipo === "string" || typeof ver === "string" ? [listImage] : [{ url: absUrl(OG_IMAGE.src), alt: OG_IMAGE.alt }];
   let title = `${SITE_NAME} | Ropa bordada a mano en Panamá`;
   let description = SITE_DESCRIPTION;
   let canonical = "/";
@@ -79,6 +82,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
         <JsonLd data={listJsonLd(title, list)} />
         <h1 className="text-center font-serif text-3xl font-bold">{title}</h1>
         <p className="mx-auto mt-2 max-w-md text-center text-sm text-gris">{intro}</p>
+        {ver === "custom" && <div className="mt-6"><CustomExamples /></div>}
         {list.length === 0 ? (
           <p className="py-20 text-center text-gris">Pronto nuevas piezas ✿</p>
         ) : (
@@ -94,7 +98,6 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   }
 
   // ---------- Inicio ----------
-  const hero = coleccion.find((p) => p.image_url && (p.stock ?? 0) > 0) ?? coleccion.find((p) => p.image_url) ?? all.find((p) => p.image_url);
   const kinds = [...new Set(coleccion.map((p) => p.kind))];
 
   // Fotos y reseñas de clientas: cada sección solo aparece si hay contenido publicado.
@@ -109,25 +112,19 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
     <main>
       <JsonLd data={storeJsonLd()} />
       <JsonLd data={listJsonLd("Colección EntreHilos", all)} />
-      <section className="relative">
-        <div className="relative h-[78vh] max-h-[720px] min-h-[420px] overflow-hidden bg-fucsia">
-          {hero?.image_url && <ShopImage src={hero.image_url} alt={`${hero.name}, ropa bordada a mano en Panamá por EntreHilos`} sizes="100vw" priority />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/5 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 px-6 pb-10 text-center text-white">
-            <h1>
-              <span className="block font-hand text-xl font-normal">bordado a mano en Panamá</span>
-              <span className="mt-1 block font-serif text-4xl font-bold italic md:text-5xl">Colección EntreHilos</span>
-            </h1>
-            <Link href="/?ver=coleccion" className="mt-5 inline-block border border-white px-8 py-3 text-sm tracking-wide transition hover:bg-white hover:text-tinta">Ver todo</Link>
-          </div>
-        </div>
-      </section>
+      <BrandHero />
+
+      <XmasSection />
 
       {kinds.length > 1
         ? kinds.map((k) => <ProductRow key={k} title={KIND_PLURAL[k] ?? k} href={`/?tipo=${k}`} products={coleccion.filter((p) => p.kind === k)} />)
         : <ProductRow title="Colección" href="/?ver=coleccion" products={coleccion} />}
 
+      <CraftSection />
+
       <UgcMarquee photos={photos} />
+
+      <Lookbook />
 
       <ProductRow title="Custom a pedido" href="/?ver=custom" products={custom} />
 
@@ -144,10 +141,11 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
             {custom.length > 0 && <Link href="/?ver=custom" className="shop-btn">Diseñar mi custom</Link>}
             <a href={wa("Hola! Tengo una duda sobre un diseño custom")} target="_blank" rel="noreferrer" className="shop-btn-outline">¿Dudas? Escríbenos</a>
           </div>
+          <div className="md:col-span-2"><CustomExamples /></div>
         </div>
       </section>
 
-      <section className="mx-auto mt-14 max-w-3xl px-4 text-center">
+      <PanamaBanner>
         <h2 className="font-serif text-2xl font-bold">Ropa bordada a mano en Panamá</h2>
         <p className="mt-3 text-sm leading-relaxed text-gris">
           En EntreHilos bordamos a mano, una por una, t-shirts, tank tops, carteras y tote bags con diseños inspirados en Panamá.
@@ -155,7 +153,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
           También bordamos tus ideas: nombres, fechas, logos o regalos personalizados.
           Compra en línea con tarjeta y retira gratis en El Cangrejo o Tumba Muerto, o pide delivery en Ciudad de Panamá.
         </p>
-      </section>
+      </PanamaBanner>
     </main>
   );
 }
