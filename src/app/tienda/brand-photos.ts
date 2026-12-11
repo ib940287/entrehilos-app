@@ -60,7 +60,8 @@ export const LOOKBOOK = [
   p("lookbook-tank-palmera-3.jpg", "Chica bailando con tank top de palmerita bordada a mano y falda de colores"),
 ];
 
-export const POPUP = p("popup-xmas.jpg", "T-shirts blancos con bordados navideños en mostacillas de entrehilos");
+/** Encuadre 7:4 igual al del pop-up, así el bordado sale completo. */
+export const POPUP = p("popup-bordado-xmas.jpg", "Galleta de jengibre, bastón, copo de nieve y bola navideña bordados a mano en mostacillas y perlas sobre un t-shirt blanco");
 
 /** Imagen para compartir en redes (Open Graph) de la portada. */
 export const OG_IMAGE = HERO.xmas[2];
