@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "EntreHilos",
-    short_name: "EntreHilos",
-    description: "Pedidos, gastos y finanzas de EntreHilos",
+    name: "entrehilos",
+    short_name: "entrehilos",
+    description: "Pedidos, gastos y finanzas de entrehilos",
     start_url: "/admin",
     scope: "/",
     display: "standalone",

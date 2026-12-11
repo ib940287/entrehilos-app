@@ -32,13 +32,13 @@ export async function deliverInvoice(supabase: Supa, orderId: string, onlyIfUnse
   try {
     const transport = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
     await transport.sendMail({
-      from: `EntreHilos <${user}>`,
+      from: `entrehilos <${user}>`,
       to,
       subject: `Pedido #${o.number}`,
-      text: `Hola ${first}!\n\nGracias por tu compra en EntreHilos. Te adjuntamos la factura de tu pedido #${o.number}.${care ? " También te enviamos nuestro care tag con las instrucciones para el cuidado de tu t-shirt, para que tu bordado se mantenga lindo por mucho tiempo." : ""}\n\nCualquier cosa nos escribes por Instagram @${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}.\n\nCon cariño,\nEntreHilos · bordado a mano en Panamá`,
+      text: `Hola ${first}!\n\nGracias por tu compra en entrehilos. Te adjuntamos la factura de tu pedido #${o.number}.${care ? " También te enviamos nuestro care tag con las instrucciones para el cuidado de tu t-shirt, para que tu bordado se mantenga lindo por mucho tiempo." : ""}\n\nCualquier cosa nos escribes por Instagram @${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}.\n\nCon cariño,\nentrehilos · bordado a mano en Panamá`,
       attachments: [
-        { filename: `EntreHilos-Pedido-${o.number}.pdf`, content: Buffer.from(pdf), contentType: "application/pdf" },
-        ...(care ? [{ filename: "EntreHilos-Care-Tag.pdf", content: care, contentType: "application/pdf" }] : []),
+        { filename: `entrehilos-Pedido-${o.number}.pdf`, content: Buffer.from(pdf), contentType: "application/pdf" },
+        ...(care ? [{ filename: "entrehilos-Care-Tag.pdf", content: care, contentType: "application/pdf" }] : []),
       ],
     });
   } catch (e) {

@@ -72,7 +72,7 @@ export async function startCheckout(admin: SupabaseClient, o: PayOrder, origin: 
 
   try {
     const link = await createOneUseLink({
-      description: `EntreHilos · Pedido #${o.number}${items ? "" : " (saldo)"}`,
+      description: `entrehilos · Pedido #${o.number}${items ? "" : " (saldo)"}`,
       amount: cents(balance),
       redirectUri: `${origin}/pagar/${o.pay_token}?volvio=${pay.id}`,
       metadata: { orderId: o.id, orderNumber: String(o.number), paymentId: pay.id },

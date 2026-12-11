@@ -28,7 +28,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
       <footer className="mt-0 bg-tinta px-4 pb-8 pt-14 text-white/80 md:px-8">
         <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[2fr_1fr_1fr_1fr]">
           <div>
-            <Link href="/" className="text-4xl leading-none" aria-label="EntreHilos, inicio">
+            <Link href="/" className="text-4xl leading-none" aria-label="entrehilos, inicio">
               <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima">hilos</span>
             </Link>
             <p className="mt-4 font-serif text-xl italic lowercase text-white">para las que no nacieron para vestirse básicas.</p>
@@ -59,7 +59,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
           </div>
         </div>
         <div className="mx-auto mt-12 flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs">
-          <p>© {new Date().getFullYear()} EntreHilos. Hecho a mano en Panamá.</p>
+          <p>© {new Date().getFullYear()} entrehilos. Hecho a mano en Panamá.</p>
           <div className="flex items-center gap-2">
             {["Visa", "Mastercard"].map((c) => <span key={c} className="rounded border border-white/25 px-2 py-0.5">{c}</span>)}
             <span>Pago seguro con CuboPago</span>

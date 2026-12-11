@@ -58,7 +58,7 @@ export default async function PopupPage() {
     <PopupPOS
       popup={active}
       products={list}
-      payers={["EntreHilos", ...(team ?? []).map((t) => t.name)]}
+      payers={["entrehilos", ...(team ?? []).map((t) => t.name)]}
       instagram={IG}
       qrSvg={qrSvg}
     />

@@ -7,7 +7,7 @@ import { startPayment } from "../actions";
 import { PayButton } from "../PayButton";
 
 export const metadata: Metadata = {
-  title: "EntreHilos · Pagar pedido",
+  title: "entrehilos · Pagar pedido",
   robots: { index: false, follow: false },
 };
 
@@ -117,7 +117,7 @@ export default async function PagarPage({ params, searchParams }: PageProps<"/pa
             ) : (
               <p className="rounded-2xl bg-black/[.03] p-3 text-center text-sm text-gris">El pago con tarjeta todavía no está activo. Escríbenos por {contact} para pagar.</p>
             )}
-            <p className="text-center text-xs text-gris">Pago seguro con CuboPago. EntreHilos nunca ve los datos de tu tarjeta.</p>
+            <p className="text-center text-xs text-gris">Pago seguro con CuboPago. entrehilos nunca ve los datos de tu tarjeta.</p>
           </div>
         )}
       </div>

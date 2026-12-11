@@ -42,7 +42,7 @@ export function TestimonialCarousel({ reviews, avg, count }: { reviews: ReviewVi
           {r.photo_url && (
             <div key={`f-${r.id}`} className="ugc-fade relative min-h-[320px] md:min-h-[440px]">
               <div className="absolute inset-0 [&>div]:!aspect-auto [&>div]:h-full">
-                <UgcImage src={r.photo_url} alt={`${r.author_name} con su pieza EntreHilos`} sizes="(min-width: 768px) 40vw, 100vw" />
+                <UgcImage src={r.photo_url} alt={`${r.author_name} con su pieza entrehilos`} sizes="(min-width: 768px) 40vw, 100vw" />
               </div>
             </div>
           )}

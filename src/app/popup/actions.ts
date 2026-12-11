@@ -201,7 +201,7 @@ export async function quickExpense(popupId: string, fd: FormData) {
     amount,
     scope: "general",
     popup_id: popupId,
-    paid_by: str(fd.get("paid_by")) ?? "EntreHilos",
+    paid_by: str(fd.get("paid_by")) ?? "entrehilos",
     notes: str(fd.get("notes")),
   });
   if (error) return fail(error);

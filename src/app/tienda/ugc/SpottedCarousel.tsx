@@ -6,10 +6,10 @@ import { ShopImage } from "../ShopImage";
 export type SpottedItem = { id: string; src: string; alt: string; handle: string; href: string; external?: boolean };
 
 /**
- * "Spotted in EntreHilos": título grande, @cuenta y flechas; tarjetas altas redondeadas con el @ abajo.
+ * "seen on u": fotos de clientas reales. Título grande, @cuenta y flechas; tarjetas altas redondeadas con el @ abajo.
  * Se desliza con el dedo en celular y con las flechas en escritorio.
  */
-export function SpottedCarousel({ items, instagram, subtitle = "tus favoritas, puestas." }: { items: SpottedItem[]; instagram: string; subtitle?: string }) {
+export function SpottedCarousel({ items, instagram }: { items: SpottedItem[]; instagram: string }) {
   const rail = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: items.length <= 1 });
   if (items.length === 0) return null;
@@ -27,12 +27,8 @@ export function SpottedCarousel({ items, instagram, subtitle = "tus favoritas, p
   return (
     <section className="py-12 md:py-16" aria-labelledby="spotted-titulo">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 md:flex-row md:items-end md:justify-between md:px-8">
-        <h2 id="spotted-titulo" className="leading-none">
-          <span className="block text-[2rem] md:inline md:text-[2.75rem]">
-            <span className="font-sans font-extrabold uppercase tracking-tight">Spotted in </span>
-            <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima-700">hilos</span>
-          </span>
-          <span className="mt-2 block text-base font-normal text-gris md:ml-2 md:mt-0 md:inline">· {subtitle}</span>
+        <h2 id="spotted-titulo" className="font-serif text-[2.6rem] font-bold italic lowercase leading-none md:text-[3.25rem]">
+          seen on <span className="text-fucsia">u</span>
         </h2>
         <div className="flex items-center gap-3">
           <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" className="mr-auto border-b-2 border-tinta pb-0.5 text-base font-semibold md:mr-1">@{instagram}</a>
@@ -46,7 +42,7 @@ export function SpottedCarousel({ items, instagram, subtitle = "tus favoritas, p
             <>
               <ShopImage src={it.src} alt={it.alt} sizes="(min-width: 768px) 24vw, 72vw" priority={false} className="transition duration-500 group-hover:scale-[1.03]" />
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/55 to-transparent" />
-              <span className="absolute bottom-4 left-4 text-sm font-semibold text-white md:text-base">@{it.handle}</span>
+              {it.handle && <span className="absolute bottom-4 left-4 text-sm font-semibold text-white md:text-base">{it.handle}</span>}
             </>
           );
           const cls = "group relative block aspect-[5/7] w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-fucsia-50 sm:w-[44%] md:w-[calc(23.5%)]";
