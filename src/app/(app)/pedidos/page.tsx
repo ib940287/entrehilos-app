@@ -60,23 +60,23 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
             { key: "tablero", label: "Tablero", href: qs({ vista: "tablero" }) },
             { key: "lista", label: "Por fecha", href: qs({ vista: "lista" }) },
             { key: "entregas", label: "Entregas", href: qs({ vista: "entregas" }) },
-            { key: "completar", label: `Por completar${incomplete ? ` (${incomplete})` : ""}`, href: "/pedidos/completar" },
+            { key: "completar", label: "Por completar", shortLabel: "Completar", count: incomplete, href: "/pedidos/completar" },
           ]}
         />
-        <form className="mb-4 flex flex-wrap gap-2">
+        <form className="mb-4 flex w-full flex-wrap gap-2 sm:w-auto">
           <input type="hidden" name="vista" value={view} />
           {tipo && <input type="hidden" name="tipo" value={tipo} />}
-          <select name="drop" defaultValue={dropFilter} className="input w-auto">
+          <select name="drop" defaultValue={dropFilter} className="input min-w-0 grow basis-[calc(50%-0.25rem)] sm:w-auto sm:grow-0 sm:basis-auto">
             <option value="">Todos los drops</option>
             {drops?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
           {view === "tablero" && (
-            <select name="quien" defaultValue={who} className="input w-auto">
+            <select name="quien" defaultValue={who} className="input min-w-0 grow basis-[calc(50%-0.25rem)] sm:w-auto sm:grow-0 sm:basis-auto">
               <option value="">Todo el equipo</option>
               {team?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           )}
-          <button className="btn-secondary">Filtrar</button>
+          <button className="btn-secondary grow sm:grow-0">Filtrar</button>
         </form>
       </div>
 

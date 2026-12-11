@@ -43,18 +43,34 @@ export function Stat({ label, value, hint, tone = "default" }: {
   );
 }
 
-export function Tabs({ tabs, current }: { tabs: { key: string; label: string; href: string }[]; current: string }) {
+export function Tabs({
+  tabs, current,
+}: { tabs: { key: string; label: string; shortLabel?: string; href: string; count?: number }[]; current: string }) {
+  // En celular ocupa todo el ancho, sin partir texto y con scroll horizontal si no cabe; en pantallas grandes se ajusta al contenido.
   return (
-    <div className="mb-4 inline-flex rounded-full bg-white p-1 ring-1 ring-black/5">
-      {tabs.map((t) => (
-        <Link
-          key={t.key}
-          href={t.href}
-          className={`rounded-full px-4 py-1.5 text-sm ${t.key === current ? "bg-fucsia text-white" : "text-gris hover:text-tinta"}`}
-        >
-          {t.label}
-        </Link>
-      ))}
+    <div className="no-scrollbar mb-4 flex w-full gap-1 overflow-x-auto rounded-full bg-white p-1 ring-1 ring-black/5 sm:inline-flex sm:w-auto">
+      {tabs.map((t) => {
+        const on = t.key === current;
+        return (
+          <Link
+            key={t.key}
+            href={t.href}
+            className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] sm:flex-none sm:px-4 sm:text-sm ${on ? "bg-fucsia text-white" : "text-gris hover:text-tinta"}`}
+          >
+            {t.shortLabel ? (
+              <>
+                <span className="sm:hidden">{t.shortLabel}</span>
+                <span className="hidden sm:inline">{t.label}</span>
+              </>
+            ) : (
+              t.label
+            )}
+            {!!t.count && (
+              <span className={`rounded-full px-1.5 text-[11px] font-semibold leading-4 ${on ? "bg-white/25 text-white" : "bg-fucsia-50 text-fucsia"}`}>{t.count}</span>
+            )}
+          </Link>
+        );
+      })}
     </div>
   );
 }
