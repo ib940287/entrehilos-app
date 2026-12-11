@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Wordmark } from "@/components/Wordmark";
 import { login } from "./actions";
+
+export const metadata: Metadata = { title: "EntreHilos · Acceso", robots: { index: false, follow: false } };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error } = await searchParams;

@@ -8,9 +8,9 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
   const products = await publicProducts();
   const kinds = [...new Set(products.filter((p) => p.line === "coleccion").map((p) => p.kind))];
   const nav: ShopNavItem[] = [
-    { href: "/tienda?ver=coleccion", label: "Colección" },
-    ...kinds.map((k) => ({ href: `/tienda?tipo=${k}`, label: KIND_PLURAL[k] ?? k })),
-    ...(products.some((p) => p.line !== "coleccion") ? [{ href: "/tienda?ver=custom", label: "Custom a pedido" }] : []),
+    { href: "/?ver=coleccion", label: "Colección" },
+    ...kinds.map((k) => ({ href: `/?tipo=${k}`, label: KIND_PLURAL[k] ?? k })),
+    ...(products.some((p) => p.line !== "coleccion") ? [{ href: "/?ver=custom", label: "Custom a pedido" }] : []),
     { href: "/tienda/carrito", label: "Carrito" },
   ];
 
@@ -32,7 +32,10 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
             {["Visa", "Mastercard"].map((c) => <span key={c} className="border border-black/15 px-2 py-0.5">{c}</span>)}
             <span>Pago seguro con CuboPago</span>
           </div>
-          <p className="text-xs text-gris">© {new Date().getFullYear()} EntreHilos</p>
+          <div className="flex items-center justify-between text-xs text-gris">
+            <p>© {new Date().getFullYear()} EntreHilos</p>
+            <a href="/login" rel="nofollow" className="opacity-50 hover:opacity-100">Acceso</a>
+          </div>
         </div>
       </footer>
     </div>

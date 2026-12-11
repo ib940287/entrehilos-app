@@ -42,7 +42,7 @@ export async function createExpense(fd: FormData) {
     revalidatePath("/catalogo", "layout");
   }
   revalidatePath("/gastos");
-  revalidatePath("/");
+  revalidatePath("/admin");
 }
 
 export async function deleteExpense(id: string) {
@@ -61,7 +61,7 @@ export async function markReimbursed(ids: string[]) {
     if (err) return fail(err);
   }
   revalidatePath("/gastos");
-  revalidatePath("/");
+  revalidatePath("/admin");
 }
 
 const UNIT_LABEL: Record<string, [string, string]> = {
@@ -117,5 +117,5 @@ export async function logRecurring(id: string, fd: FormData) {
   });
   if (error) return fail(error);
   revalidatePath("/gastos");
-  revalidatePath("/");
+  revalidatePath("/admin");
 }

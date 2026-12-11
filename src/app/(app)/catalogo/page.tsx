@@ -48,7 +48,7 @@ export default async function CatalogoPage() {
       <PageHeader
         title="Productos"
         subtitle="la colección que tienes en stock y las bases para custom made"
-        action={<Link href="/tienda" target="_blank" className="btn-secondary">Ver tienda ↗</Link>}
+        action={<Link href="/" target="_blank" className="btn-secondary">Ver tienda ↗</Link>}
       />
 
       {/* ---------- Colección ---------- */}

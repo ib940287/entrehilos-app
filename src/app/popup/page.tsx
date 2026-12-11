@@ -51,7 +51,7 @@ export default async function PopupPage() {
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? "https";
   const qrSvg = host
-    ? await QRCode.toString(`${proto}://${host}/tienda`, { type: "svg", margin: 0, color: { dark: "#2b2d42", light: "#ffffff" } })
+    ? await QRCode.toString(`${proto}://${host}/`, { type: "svg", margin: 0, color: { dark: "#2b2d42", light: "#ffffff" } })
     : null;
 
   return (

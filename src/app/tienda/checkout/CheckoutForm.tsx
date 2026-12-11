@@ -26,7 +26,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
     return (
       <div className="py-16 text-center">
         <p className="text-gris">{lines.length ? "Hay piezas de tu carrito que ya no están disponibles." : "Tu carrito está vacío."}</p>
-        <Link href={lines.length ? "/tienda/carrito" : "/tienda"} className="shop-btn mx-auto mt-6 max-w-xs">{lines.length ? "Revisar carrito" : "Ver la tienda"}</Link>
+        <Link href={lines.length ? "/tienda/carrito" : "/"} className="shop-btn mx-auto mt-6 max-w-xs">{lines.length ? "Revisar carrito" : "Ver la tienda"}</Link>
       </div>
     );
   }

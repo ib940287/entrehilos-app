@@ -14,7 +14,7 @@ const hand = Architects_Daughter({ variable: "--font-hand", subsets: ["latin"], 
 
 export const metadata: Metadata = {
   title: "EntreHilos",
-  description: "Gestión interna de EntreHilos",
+  description: "Ropa y accesorios bordados a mano en Panamá. Cada pieza es única.",
   // Al agregarlo a la pantalla de inicio se abre como app (sin barras del navegador)
   appleWebApp: { capable: true, title: "EntreHilos", statusBarStyle: "default" },
   icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },

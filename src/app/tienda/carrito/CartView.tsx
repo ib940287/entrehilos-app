@@ -46,7 +46,7 @@ export function CartView() {
     return (
       <div className="py-16 text-center">
         <p className="text-gris">Tu carrito está vacío.</p>
-        <Link href="/tienda" className="shop-btn mx-auto mt-6 max-w-xs">Ver la tienda</Link>
+        <Link href="/" className="shop-btn mx-auto mt-6 max-w-xs">Ver la tienda</Link>
       </div>
     );
   }
@@ -99,7 +99,7 @@ export function CartView() {
         {problems > 0
           ? <button disabled className="shop-btn">Revisa tu carrito</button>
           : <Link href="/tienda/checkout" className="shop-btn">Finalizar compra</Link>}
-        <Link href="/tienda" className="block text-center text-sm text-gris underline">Seguir comprando</Link>
+        <Link href="/" className="block text-center text-sm text-gris underline">Seguir comprando</Link>
       </aside>
     </div>
   );
