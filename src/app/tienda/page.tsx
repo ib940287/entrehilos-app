@@ -9,7 +9,7 @@ import { JoinSection } from "./JoinSection";
 import { SpottedCarousel, type SpottedItem } from "./ugc/SpottedCarousel";
 import { photoAlt } from "./ugc/alt";
 import { heroMedia } from "@/lib/shop-settings";
-import { averageRating, galleryPhotos, instagramEmbed, publicUgc, reviewViews } from "@/lib/ugc";
+import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
 import { TestimonialCarousel } from "./ugc/TestimonialCarousel";
 import { JsonLd, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absUrl, productPath, storeJsonLd } from "@/lib/seo";
 
@@ -117,7 +117,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const testimonials = reviews.slice(0, 8).map((r, i) => ({ ...r, photo_url: r.photo_url ?? spare[i % Math.max(1, spare.length)]?.image_url ?? null }));
 
   // "seen on u": solo fotos de clientas reales (nunca fotos de la marca ni de inventario). Sin fotos, la sección no sale.
-  const spotted: SpottedItem[] = [...ugc.embeds.map((e) => ({ id: e.id, src: "", alt: `${e.customer_name ?? "Clienta"} con su pieza entrehilos en Instagram`, handle: e.instagram ? `@${e.instagram}` : e.customer_name ?? "", href: instagramEmbed(e.url)!.url, external: true, embed: instagramEmbed(e.url)!.embed })), ...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/clientas" }))];
+  const spotted: SpottedItem[] = photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/clientas" }));
 
   return (
     <main>

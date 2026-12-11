@@ -3,10 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { ShopImage } from "../ShopImage";
 
-export type SpottedItem = { id: string; src: string; alt: string; handle: string; href: string; external?: boolean; embed?: string };
-
-/** Alto de la barra de perfil del embed de Instagram: se esconde para que la tarjeta muestre solo el post. */
-const IG_HEADER = 54;
+export type SpottedItem = { id: string; src: string; alt: string; handle: string; href: string; external?: boolean };
 
 /**
  * "seen on u": fotos de clientas reales. Título grande, @cuenta y flechas; tarjetas altas redondeadas con el @ abajo.
@@ -48,23 +45,6 @@ export function SpottedCarousel({ items, instagram }: { items: SpottedItem[]; in
               {it.handle && <span className="absolute bottom-4 left-4 text-sm font-semibold text-white md:text-base">{it.handle}</span>}
             </>
           );
-          if (it.embed) {
-            return (
-              <div key={`${it.id}-${i}`} className="relative aspect-[5/7] w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-tinta sm:w-[44%] md:w-[calc(23.5%)]">
-                <iframe
-                  src={it.embed}
-                  title={it.alt}
-                  loading="lazy"
-                  scrolling="no"
-                  allow="autoplay; encrypted-media; picture-in-picture"
-                  className="absolute border-0 bg-white"
-                  // El post de Instagram es 4:5: un poco más ancho que la tarjeta (5:7) para llenarla de alto.
-                  style={{ top: -IG_HEADER, left: "-6%", width: "112%", height: `calc(100% + ${IG_HEADER + 400}px)` }}
-                />
-                {it.handle && <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/45 px-3 py-1 text-xs font-semibold text-white backdrop-blur">{it.handle}</span>}
-              </div>
-            );
-          }
           const cls = "group relative block aspect-[5/7] w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-fucsia-50 sm:w-[44%] md:w-[calc(23.5%)]";
           return it.external ? (
             <a key={`${it.id}-${i}`} href={it.href} target="_blank" rel="noreferrer" className={cls}>{inner}</a>
