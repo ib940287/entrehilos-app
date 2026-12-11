@@ -109,7 +109,7 @@ export function WelcomePopup({ image, alt = "Ropa bordada a mano por EntreHilos"
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={close} role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div className="relative max-h-[92vh] w-full overflow-y-auto bg-white sm:max-w-md" onClick={(e) => e.stopPropagation()}>
         <button onClick={close} aria-label="Cerrar" className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center text-3xl leading-none text-white drop-shadow">×</button>
-        <div className="relative h-56 bg-fucsia sm:h-64">
+        <div className="relative aspect-[7/4] bg-fucsia">
           {image && <ShopImage src={image} alt={alt} sizes="(min-width: 640px) 448px, 100vw" />}
         </div>
         <div className="p-6 sm:p-8">
