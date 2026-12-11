@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
     // Al guardar algo, la página afectada se recarga igual (revalidatePath).
     staleTimes: { dynamic: 30, static: 180 },
   },
+  // El care tag se lee del disco al enviar la factura; se incluye en todas las rutas del servidor.
+  outputFileTracingIncludes: {
+    "/**": ["./src/assets/care-tag.pdf"],
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }],
   },
