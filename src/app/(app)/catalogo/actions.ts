@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/action";
@@ -39,6 +39,7 @@ export async function updateProduct(id: string, fd: FormData) {
   if (error) return fail(error);
   revalidatePath("/catalogo", "layout");
   revalidatePath("/tienda");
+  updateTag("shop");
 }
 
 export async function deleteProduct(id: string) {
@@ -90,6 +91,7 @@ export async function togglePublic(id: string, value: boolean) {
   }
   revalidatePath("/catalogo");
   revalidatePath("/tienda");
+  updateTag("shop");
 }
 
 /** Conteo de inventario: guarda cuántas piezas hay de cada talla (campos "qty:<talla>"). */
@@ -107,5 +109,6 @@ export async function setStockCounts(productId: string, fd: FormData) {
   if (error) return fail(error);
   revalidatePath("/catalogo", "layout");
   revalidatePath("/tienda");
+  updateTag("shop");
   revalidatePath("/popup", "layout");
 }

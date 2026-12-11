@@ -17,6 +17,8 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/";
     return NextResponse.redirect(url, 308);
   }
+  // Fichas, carrito y checkout de la tienda: públicas, sin tocar la sesión (más rápido).
+  if (pathname.startsWith("/tienda/")) return NextResponse.next();
 
   let response = NextResponse.next({ request });
 
@@ -60,5 +62,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt|sitemap.xml|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

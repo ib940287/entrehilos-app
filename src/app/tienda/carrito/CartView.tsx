@@ -5,6 +5,7 @@ import { cart, useCart, type CartLine } from "@/lib/cart";
 import { money } from "@/lib/format";
 import { embroideryOf } from "@/lib/constants";
 import { cartProducts, type CartProduct } from "../actions";
+import { productPath } from "@/lib/seo";
 
 export type PricedLine = CartLine & { product: CartProduct; available: number; price: number };
 
@@ -61,12 +62,12 @@ export function CartView() {
           const short = !out && l.qty > l.available;
           return (
             <li key={l.id} className="flex gap-4 border-b border-black/10 py-4">
-              <Link href={`/tienda/${l.productId}`} className="h-28 w-[84px] shrink-0 overflow-hidden bg-fucsia-50">
+              <Link href={productPath(l.product)} className="h-28 w-[84px] shrink-0 overflow-hidden bg-fucsia-50">
                 {l.product.image_url && <img src={l.product.image_url} alt={l.product.name} className={`h-full w-full object-cover ${out ? "grayscale" : ""}`} />}
               </Link>
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex justify-between gap-2">
-                  <Link href={`/tienda/${l.productId}`} className="text-sm leading-snug">{l.product.name}</Link>
+                  <Link href={productPath(l.product)} className="text-sm leading-snug">{l.product.name}</Link>
                   <span className="whitespace-nowrap text-sm">{money(l.price * l.qty)}</span>
                 </div>
                 {l.size && l.size !== "única" && l.size !== "propio" && <span className="text-xs text-gris">Talla: {l.size}</span>}

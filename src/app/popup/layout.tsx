@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Toaster } from "@/components/toast";
 
-export const metadata: Metadata = { title: "EntreHilos · Pop-Up" };
+export const metadata: Metadata = { title: "EntreHilos · Pop-Up", robots: { index: false, follow: false } };
 
 export default async function PopupLayout({ children }: LayoutProps<"/popup">) {
   const supabase = await createClient();
