@@ -5,10 +5,10 @@ import { Empty, PageHeader, Tabs } from "@/components/ui";
 import { todayISO } from "@/lib/format";
 import { PhotoUploader } from "./PhotoUploader";
 import { HeroVideoUploader } from "./HeroVideoUploader";
-import { deletePhoto, deleteReview, saveReview, togglePhoto, updatePhoto } from "./actions";
+import { addInstagramPost, deletePhoto, deleteReview, saveReview, togglePhoto, updatePhoto } from "./actions";
 
 type Photo = {
-  id: string; image_url: string; customer_name: string | null; instagram: string | null; caption: string | null;
+  id: string; image_url: string | null; instagram_url: string | null; customer_name: string | null; instagram: string | null; caption: string | null;
   product_id: string | null; published: boolean; featured: boolean; sort: number;
 };
 type Review = {
@@ -55,7 +55,7 @@ export default async function ResenasPage({ searchParams }: PageProps<"/resenas"
   const tab = ver === "reviews" ? "reviews" : ver === "portada" ? "portada" : "fotos";
   const supabase = await createClient();
   const [{ data: ph }, { data: rv }, { data: pr }, { data: hv }] = await Promise.all([
-    supabase.from("customer_photos").select("id,image_url,customer_name,instagram,caption,product_id,published,featured,sort").order("featured", { ascending: false }).order("sort").order("created_at", { ascending: false }),
+    supabase.from("customer_photos").select("id,image_url,instagram_url,customer_name,instagram,caption,product_id,published,featured,sort").order("featured", { ascending: false }).order("sort").order("created_at", { ascending: false }),
     supabase.from("reviews").select("id,author_name,location,rating,body,product_id,photo_id,review_date,published,featured").order("featured", { ascending: false }).order("review_date", { ascending: false }),
     supabase.from("products").select("id,name").eq("active", true).order("name"),
     supabase.from("shop_settings").select("value").eq("key", "hero_video").maybeSingle(),
@@ -93,13 +93,34 @@ export default async function ResenasPage({ searchParams }: PageProps<"/resenas"
             <summary className="cursor-pointer font-medium text-fucsia">+ Subir fotos de clientas</summary>
             <div className="mt-4"><PhotoUploader products={products} /></div>
           </details>
+          <details className="card mb-6 p-5">
+            <summary className="cursor-pointer font-medium text-fucsia">+ Pegar posts o reels de Instagram</summary>
+            <ActionForm action={addInstagramPost} success="Agregado a seen on u" resetOnSuccess className="mt-4 grid gap-3 md:grid-cols-2">
+              <textarea name="links" required rows={3} placeholder="https://www.instagram.com/reel/… (puedes pegar varios, uno por línea)" className="input md:col-span-2" />
+              <input name="customer_name" placeholder="Nombre de la clienta (opcional)" className="input" />
+              <input name="instagram" placeholder="@instagram de la clienta" className="input" />
+              <select name="product_id" defaultValue="" className="input">
+                <option value="">Pieza que lleva (opcional)</option>
+                {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+              <input name="caption" placeholder="Frase corta (opcional)" className="input" />
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="published" defaultChecked className="h-4 w-4 accent-fucsia" /> Publicado en la tienda</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="featured" className="h-4 w-4 accent-fucsia" /> Destacar (sale primero)</label>
+              <p className="text-xs text-gris md:col-span-2">El post o reel tiene que ser de una cuenta pública. En la tienda sale dentro de la tarjeta y el video se ve ahí mismo.</p>
+              <button className="btn-primary md:w-fit">Agregar</button>
+            </ActionForm>
+          </details>
           {photos.length === 0 ? (
             <Empty>Aún no hay fotos. Sube las fotos que las clientas te mandaron (con su permiso) y aparecerán en la tienda: en la página Clientas y en la cinta del inicio.</Empty>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {photos.map((p) => (
                 <div key={p.id} className={`card overflow-hidden ${p.published ? "" : "opacity-60"}`}>
-                  <Thumb src={p.image_url} className="aspect-[4/5]" />
+                  {p.image_url ? <Thumb src={p.image_url} className="aspect-[4/5]" /> : (
+                    <a href={p.instagram_url ?? "#"} target="_blank" rel="noreferrer" className="flex aspect-[4/5] flex-col items-center justify-center gap-1 bg-gradient-to-br from-fucsia-50 to-lavanda-50 text-center text-sm text-fucsia">
+                      <span className="text-2xl">▶</span>Post de Instagram ↗
+                    </a>
+                  )}
                   <div className="space-y-2 p-3">
                     <div className="truncate text-sm font-medium">{p.customer_name ?? (p.instagram ? `@${p.instagram}` : "Sin nombre")}</div>
                     <div className="truncate text-xs text-gris">{productName(p.product_id) ?? "Sin pieza"}</div>
@@ -157,7 +178,7 @@ export default async function ResenasPage({ searchParams }: PageProps<"/resenas"
               {reviews.map((r) => (
                 <details key={r.id} className={`card ${r.published ? "" : "opacity-60"}`}>
                   <summary className="flex cursor-pointer items-start gap-3 p-4">
-                    {r.photo_id && photos.find((p) => p.id === r.photo_id) && <Thumb src={photos.find((p) => p.id === r.photo_id)!.image_url} className="h-12 w-12 shrink-0 rounded-full" />}
+                    {r.photo_id && photos.find((p) => p.id === r.photo_id)?.image_url && <Thumb src={photos.find((p) => p.id === r.photo_id)!.image_url!} className="h-12 w-12 shrink-0 rounded-full" />}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="font-medium">{r.author_name}</span>

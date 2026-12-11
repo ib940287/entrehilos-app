@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd, SITE_NAME, SITE_URL, INSTAGRAM, absUrl } from "@/lib/seo";
-import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
+import { averageRating, galleryPhotos, instagramEmbed, publicUgc, reviewViews } from "@/lib/ugc";
 import { UgcGallery } from "../ugc/UgcGallery";
 import { photoAlt } from "../ugc/alt";
 import { RatingSummary, ReviewsWall } from "../ugc/Reviews";
@@ -88,10 +88,10 @@ export default async function ClientasPage() {
 
       <SpottedCarousel
         instagram={INSTAGRAM}
-        items={photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/?ver=coleccion" }))}
+        items={[...ugc.embeds.map((e) => ({ id: e.id, src: "", alt: `${e.customer_name ?? "Clienta"} con su pieza entrehilos en Instagram`, handle: e.instagram ? `@${e.instagram}` : e.customer_name ?? "", href: instagramEmbed(e.url)!.url, external: true, embed: instagramEmbed(e.url)!.embed })), ...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/?ver=coleccion" }))]}
       />
 
-      {photos.length === 0 && reviews.length === 0 && (
+      {photos.length === 0 && reviews.length === 0 && ugc.embeds.length === 0 && (
         <section className="mx-auto max-w-md px-4 py-20 text-center">
           <p className="font-serif text-2xl italic">Muy pronto ✿</p>
           <p className="mt-2 text-sm text-gris">Estamos reuniendo las fotos y reseñas de nuestras clientas.</p>

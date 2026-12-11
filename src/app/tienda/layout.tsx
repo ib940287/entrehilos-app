@@ -10,7 +10,7 @@ const WA = process.env.NEXT_PUBLIC_WHATSAPP;
 
 export default async function TiendaLayout({ children }: LayoutProps<"/tienda">) {
   const [products, ugc] = await Promise.all([publicProducts(), publicUgc()]);
-  const hasClientas = ugc.photos.length > 0 || ugc.reviews.length > 0;
+  const hasClientas = ugc.photos.length > 0 || ugc.reviews.length > 0 || ugc.embeds.length > 0;
   const kinds = [...new Set(products.filter((p) => p.line === "coleccion").map((p) => p.kind))];
   const nav: ShopNavItem[] = [
     { href: "/?ver=coleccion", label: "Colección" },
