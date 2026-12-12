@@ -49,10 +49,10 @@ export function careEmailHtml(first: string, src: (icon: string) => string) {
         .map(
           (t) => `<td width="50%" valign="top" style="padding:0 10px 22px 0;">
             <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-              <td valign="middle" style="padding-right:10px;"><img src="${src(t.icon)}" width="34" height="34" alt="" style="display:block;"></td>
+              <td valign="middle" style="padding-right:10px;"><img src="${src(t.icon)}" width="40" height="40" alt="" style="display:block;"></td>
               <td valign="middle" style="font-family:${sans};font-size:16px;font-weight:700;color:${FU};">${t.title}</td>
             </tr></table>
-            <div style="font-family:${sans};font-size:14px;line-height:20px;font-weight:600;color:${LA};padding-top:6px;">${t.body}</div>
+            <div style="font-family:${sans};font-size:14px;line-height:20px;font-weight:500;color:${LA};padding-top:6px;">${t.body}</div>
           </td>`,
         )
         .join("")}</tr>`,
@@ -60,6 +60,8 @@ export function careEmailHtml(first: string, src: (icon: string) => string) {
   }
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only">
+<style>:root{color-scheme:light only;supported-color-schemes:light only;}</style>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,800&display=swap" rel="stylesheet">
 <title>ya tienes tu pieza entrehilos</title></head>
 <body style="margin:0;padding:0;background:${CR};">
@@ -78,11 +80,11 @@ export function careEmailHtml(first: string, src: (icon: string) => string) {
   </td></tr>
   <tr><td style="padding:26px 30px 2px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows.join("")}</table></td></tr>
   <tr><td style="padding:0 30px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FU};border-radius:12px;"><tr>
-      <td width="40" valign="middle" style="padding:16px 0 16px 18px;"><img src="${src("heart")}" width="30" height="30" alt="" style="display:block;"></td>
-      <td valign="middle" style="padding:16px 18px 16px 12px;font-family:${sans};color:#ffffff;">
-        <div style="font-size:16px;font-weight:700;">extra tip!</div>
-        <div style="font-size:14px;line-height:20px;font-weight:600;">evita estirar, retorcer o frotar el bordado, y el contacto con cosas que puedan engancharse en él.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px solid ${FU};border-radius:12px;"><tr>
+      <td width="40" valign="middle" style="padding:14px 0 14px 16px;"><img src="${src("heart")}" width="40" height="40" alt="" style="display:block;"></td>
+      <td valign="middle" style="padding:14px 18px 14px 12px;font-family:${sans};">
+        <div style="font-size:16px;font-weight:700;color:${FU};">extra tip!</div>
+        <div style="font-size:14px;line-height:20px;font-weight:500;color:${LA};">evita estirar, retorcer o frotar el bordado, y el contacto con cosas que puedan engancharse en él.</div>
       </td></tr></table>
   </td></tr>
   <tr><td style="padding:26px 30px 8px;font-family:${sans};font-size:15px;line-height:23px;color:${LA};">
