@@ -20,6 +20,9 @@ const TIPS: { icon: string; title: string; body: string }[] = [
   { icon: "iron", title: "planchado", body: "al revés y a baja temperatura. nunca directamente sobre el bordado." },
 ];
 
+/** care_sent_at de un pedido que no recibió el correo (ya entregado antes, o ya le llegó otro hace poco). */
+const SKIPPED = "2000-01-01T00:00:00Z";
+
 const ICONS = ["logo", "heart", ...TIPS.map((t) => t.icon)];
 
 /** Archivos del correo (logo, íconos y el care tag en PDF), leídos una sola vez. */
@@ -122,10 +125,11 @@ export function careEmailText(first: string) {
 export async function autoCareEmail(supabase: Supa, orderId: string): Promise<{ notice?: string; warn?: string }> {
   const { data } = await supabase
     .from("orders")
-    .select("for_stock, care_sent_at, customers(name, email), order_items(stage)")
+    .select("customer_id, for_stock, care_sent_at, customers(name, email), order_items(stage)")
     .eq("id", orderId)
     .maybeSingle();
   const o = data as unknown as {
+    customer_id: string | null;
     for_stock: boolean;
     care_sent_at: string | null;
     customers: { name: string; email: string | null } | null;
@@ -140,6 +144,23 @@ export async function autoCareEmail(supabase: Supa, orderId: string): Promise<{ 
   if (!user || !pass) return { warn: "Guardado, pero el correo de cuidado no se envió: falta configurar el correo (Gmail)." };
   const a = await assets();
   if (!a) return { warn: "Guardado, pero el correo de cuidado no se envió: faltan los archivos del care tag." };
+
+  // Si la clienta ya recibió este correo en los últimos 7 días (otro pedido), no se repite.
+  // Ese pedido queda marcado con SKIPPED, que no cuenta como envío para la regla de 7 días.
+  if (o.customer_id) {
+    const since = new Date(Date.now() - 7 * 86400_000).toISOString();
+    const { data: recent } = await supabase
+      .from("orders")
+      .select("id")
+      .eq("customer_id", o.customer_id)
+      .neq("id", orderId)
+      .gt("care_sent_at", since)
+      .limit(1);
+    if (recent?.length) {
+      await supabase.from("orders").update({ care_sent_at: SKIPPED }).eq("id", orderId).is("care_sent_at", null);
+      return {};
+    }
+  }
 
   // Se marca antes de enviar para que dos cambios seguidos no lo manden dos veces.
   const { data: claimed } = await supabase
