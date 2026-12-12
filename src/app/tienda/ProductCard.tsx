@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { money } from "@/lib/format";
-import { EMBROIDERY_SIZES } from "@/lib/constants";
 import { productAlt, productPath } from "@/lib/seo";
 import { ShopImage } from "./ShopImage";
 
@@ -31,7 +30,7 @@ export function ProductCard({ p, className = "" }: { p: ShopProduct; className?:
       {p.kind && KIND_LABEL[p.kind] && <div className="mt-3 text-[10px] uppercase tracking-[0.2em] text-gris">{KIND_LABEL[p.kind]}</div>}
       <div className={`flex items-baseline justify-between gap-3 ${p.kind && KIND_LABEL[p.kind] ? "mt-1" : "mt-3"}`}>
         <h3 className="text-sm font-semibold uppercase leading-snug tracking-wide text-tinta">{p.name}</h3>
-        <span className="shrink-0 text-sm text-tinta">{p.line === "coleccion" ? money(p.price) : `Desde ${money(EMBROIDERY_SIZES[0].price)}`}</span>
+        <span className="shrink-0 text-sm text-tinta">{p.line === "coleccion" ? money(p.price) : "Contáctanos"}</span>
       </div>
     </Link>
   );

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ShopImage } from "./ShopImage";
-import { EMBROIDERY_SIZES } from "@/lib/constants";
 import { CUSTOM, DETALLES, HERO, LOOKBOOK, XMAS, isXmasSeason } from "./brand-photos";
 
 const eyebrowCls = "flex items-center gap-2 text-[11px] uppercase tracking-[0.25em] text-gris";
@@ -87,8 +86,8 @@ export function XmasSection() {
   );
 }
 
-/** Custom: "elige tu bordado", con ejemplos y precios por tamaño. */
-export function CustomPick({ whatsappHref, hasCustom }: { whatsappHref: string; hasCustom: boolean }) {
+/** Custom: "elige tu bordado", con ejemplos. Sin precios: cada custom se cotiza. */
+export function CustomPick({ whatsappHref }: { whatsappHref: string }) {
   return (
     <section className="py-12 md:py-16" aria-labelledby="custom-titulo">
       <div className="mx-auto max-w-6xl px-4 md:grid md:grid-cols-[2fr_3fr] md:items-end md:gap-10">
@@ -99,14 +98,9 @@ export function CustomPick({ whatsappHref, hasCustom }: { whatsappHref: string; 
         <p className="mt-3 text-sm leading-relaxed text-gris md:mt-0 md:text-base">Nombres, fechas, frases, logos o lo que imagines, bordado a mano en la prenda. La prenda va incluida.</p>
       </div>
       <div className="mx-auto mt-6 max-w-6xl px-4"><CustomExamples /></div>
-      <div className="mx-auto mt-6 flex max-w-6xl flex-wrap items-center gap-3 px-4">
-        {EMBROIDERY_SIZES.map((s) => (
-          <span key={s.key} className="rounded-full border border-tinta/20 bg-white px-4 py-2 text-sm"><span className="font-serif italic lowercase">{s.label}</span> · ${s.price}</span>
-        ))}
-      </div>
       <div className="mx-auto mt-6 flex max-w-6xl flex-wrap gap-3 px-4">
-        {hasCustom && <Link href="/?ver=custom" className="rounded-full bg-fucsia px-6 py-3 text-sm font-medium text-white transition hover:bg-fucsia-700">Diseñar mi custom</Link>}
-        <a href={whatsappHref} target="_blank" rel="noreferrer" className="rounded-full border border-tinta px-6 py-3 text-sm transition hover:bg-tinta hover:text-white">¿Dudas? Escríbenos</a>
+        <Link href="/?ver=custom#solicitud" className="rounded-full bg-fucsia px-6 py-3 text-sm font-medium text-white transition hover:bg-fucsia-700">Diseñar mi custom</Link>
+        <a href={whatsappHref} target="_blank" rel="noreferrer" className="rounded-full border border-tinta px-6 py-3 text-sm transition hover:bg-tinta hover:text-white">Contáctanos para saber más</a>
       </div>
     </section>
   );
