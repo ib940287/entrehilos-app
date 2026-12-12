@@ -1,18 +1,9 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import nodemailer from "nodemailer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { INVOICE_SELECT, buildInvoicePdf, type InvoiceOrder } from "@/lib/invoice";
 
 type Supa = SupabaseClient;
-
-/** Guía de cuidado (care tag) que va como segundo PDF en el correo de la factura. Diseño en design/care-tag.html. */
-let careTag: Promise<Buffer | null> | null = null;
-function careTagPdf() {
-  careTag ??= readFile(path.join(process.cwd(), "src/assets/care-tag.pdf")).catch(() => null);
-  return careTag;
-}
 
 /** Arma el PDF y lo envía por Gmail. Devuelve un mensaje de error, o null si se envió. */
 export async function deliverInvoice(supabase: Supa, orderId: string, onlyIfUnsent = false): Promise<{ error: string } | { to: string } | null> {
@@ -27,7 +18,6 @@ export async function deliverInvoice(supabase: Supa, orderId: string, onlyIfUnse
   if (!user || !pass) return { error: "Falta configurar el correo de envío (GMAIL_USER y GMAIL_APP_PASSWORD en Vercel)." };
 
   const pdf = await buildInvoicePdf(o);
-  const care = await careTagPdf();
   const first = o.customers?.name.split(" ")[0] ?? "";
   try {
     const transport = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
@@ -35,11 +25,8 @@ export async function deliverInvoice(supabase: Supa, orderId: string, onlyIfUnse
       from: `entrehilos <${user}>`,
       to,
       subject: `Pedido #${o.number}`,
-      text: `Hola ${first}!\n\nGracias por tu compra en entrehilos. Te adjuntamos la factura de tu pedido #${o.number}.${care ? " También te enviamos nuestro care tag con las instrucciones para el cuidado de tu t-shirt, para que tu bordado se mantenga lindo por mucho tiempo." : ""}\n\nCualquier cosa nos escribes por Instagram @${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}.\n\nCon cariño,\nentrehilos · bordado a mano en Panamá`,
-      attachments: [
-        { filename: `entrehilos-Pedido-${o.number}.pdf`, content: Buffer.from(pdf), contentType: "application/pdf" },
-        ...(care ? [{ filename: "entrehilos-Care-Tag.pdf", content: care, contentType: "application/pdf" }] : []),
-      ],
+      text: `Hola ${first}!\n\nGracias por tu compra en entrehilos. Te adjuntamos la factura de tu pedido #${o.number}.\n\nCualquier cosa nos escribes por Instagram @${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}.\n\nCon cariño,\nentrehilos · bordado a mano en Panamá`,
+      attachments: [{ filename: `entrehilos-Pedido-${o.number}.pdf`, content: Buffer.from(pdf), contentType: "application/pdf" }],
     });
   } catch (e) {
     return { error: `No se pudo enviar el correo: ${e instanceof Error ? e.message : "error desconocido"}` };
