@@ -4,8 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { money } from "@/lib/format";
 import { deliveryFee } from "@/lib/shop";
 import { AddToCart, type SizeStock } from "../AddToCart";
-import { CustomizeForm } from "../CustomizeForm";
-import { EMBROIDERY_SIZES } from "@/lib/constants";
+import { CustomRequestForm } from "../CustomRequestForm";
+
+const KIND_LABEL_ES: Record<string, string> = { tshirt: "T-shirt", tank: "Tank top", tote: "Tote bag", camisa: "Camisa", cartera: "Cartera" };
 import { ProductTabs } from "../ProductTabs";
 import { ProductRow } from "../ProductCard";
 import { KIND_PLURAL, publicProducts } from "../shop-data";
@@ -102,21 +103,13 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
             reviewBody: r.body,
           })),
         }),
-        offers: coleccion
-          ? {
+        // Custom: sin precio publicado (se cotiza), así que no lleva oferta.
+        ...(coleccion && { offers: {
               "@type": "Offer", url, priceCurrency: "USD", price: Number(p.price).toFixed(2),
               availability: totalStock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
               itemCondition: "https://schema.org/NewCondition",
               seller: { "@id": `${SITE_URL}/#tienda` },
-            }
-          : {
-              "@type": "AggregateOffer", url, priceCurrency: "USD",
-              lowPrice: EMBROIDERY_SIZES[0].price.toFixed(2), highPrice: EMBROIDERY_SIZES[EMBROIDERY_SIZES.length - 1].price.toFixed(2),
-              offerCount: EMBROIDERY_SIZES.length,
-              availability: "https://schema.org/MadeToOrder",
-              itemCondition: "https://schema.org/NewCondition",
-              seller: { "@id": `${SITE_URL}/#tienda` },
-            },
+            } }),
       },
       {
         "@type": "BreadcrumbList",
@@ -153,13 +146,13 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
                 <Stars rating={avg} /> {avg.toFixed(1)} · {reviews.length} {reviews.length === 1 ? "reseña" : "reseñas"}
               </a>
             )}
-            <div className="mt-2 text-lg">{coleccion ? money(p.price) : `Desde ${money(EMBROIDERY_SIZES[0].price)}`}</div>
+            <div className="mt-2 text-lg">{coleccion ? money(p.price) : "Precio según tu diseño · contáctanos para saber más"}</div>
           </div>
 
           {coleccion ? (
             <AddToCart product={{ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }} sizes={sizes} />
           ) : (
-            <CustomizeForm product={{ id: p.id, name: p.name, image_url: p.image_url }} sizes={p.sizes ?? []} />
+            <CustomRequestForm whatsapp={process.env.NEXT_PUBLIC_WHATSAPP ?? null} instagram={process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"} product={p.name} garment={KIND_LABEL_ES[p.kind]} />
           )}
 
           <ProductTabs description={p.description || productDescription(p)} fee={deliveryFee()} />

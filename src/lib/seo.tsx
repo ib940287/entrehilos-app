@@ -1,4 +1,3 @@
-import { EMBROIDERY_SIZES } from "@/lib/constants";
 
 /** Dominio público de la tienda (canonical, sitemap, Open Graph). */
 export const SITE_URL = (process.env.APP_URL?.replace(/\/+$/, "") || "https://www.shopentrehilos.com");
@@ -33,7 +32,7 @@ export function productDescription(p: { name: string; kind: string; line: string
   const noun = KIND_NOUN[p.kind] ?? "Pieza";
   return p.line === "coleccion"
     ? `${p.name}: ${noun.toLowerCase()} bordada a mano en Panamá por entrehilos. Pieza única, cantidades limitadas. Compra en línea con retiro o delivery.`
-    : `${noun} con bordado custom a mano en Panamá: tú eliges el diseño y nosotras lo bordamos. Desde $${EMBROIDERY_SIZES[0].price}. Pide el tuyo en entrehilos.`;
+    : `${noun} con bordado custom a mano en Panamá: tú eliges el diseño y nosotras lo bordamos. Cuéntanos tu idea y te contactamos. Pide el tuyo en entrehilos.`;
 }
 
 /** Texto alternativo descriptivo para las fotos de producto. */

@@ -68,3 +68,52 @@ export async function previewDiscount(code: string, email: string | null): Promi
   if (!admin) return { error: "No pudimos revisar el código ahora." };
   return checkCode(admin, code, email);
 }
+
+export type CustomRequest = {
+  name: string; phone: string; email: string; garment: string; idea: string; photos: string[]; product?: string | null; website?: string;
+};
+
+/** Formulario de la página Custom: manda la solicitud al correo de la tienda (con las fotos de referencia). */
+export async function sendCustomRequest(r: CustomRequest): Promise<{ ok: true } | { error: string }> {
+  if (r.website) return { ok: true }; // campo trampa para bots
+  const name = r.name?.trim().slice(0, 120);
+  const phone = r.phone?.trim().slice(0, 40);
+  const email = r.email?.trim().slice(0, 160);
+  const idea = r.idea?.trim().slice(0, 2000);
+  const garment = r.garment?.trim().slice(0, 80);
+  const photos = (r.photos ?? []).filter((u) => typeof u === "string" && u.startsWith("https://")).slice(0, 6);
+  if (!name) return { error: "Escribe tu nombre." };
+  if (!phone || phone.replace(/\D/g, "").length < 7) return { error: "Escribe tu celular para poder contactarte." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Revisa tu correo." };
+  if (!idea && photos.length === 0) return { error: "Cuéntanos tu idea o sube una foto de referencia." };
+
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!user || !pass) return { error: "No pudimos enviar tu solicitud. Escríbenos por WhatsApp o Instagram." };
+  const { default: nodemailer } = await import("nodemailer");
+  const lines = [
+    `Nombre: ${name}`,
+    `Celular: ${phone}`,
+    email ? `Correo: ${email}` : null,
+    garment ? `Prenda: ${garment}` : null,
+    r.product ? `Desde la pieza: ${String(r.product).slice(0, 120)}` : null,
+    "",
+    "Idea:",
+    idea || "(sin texto, ver fotos)",
+    "",
+    photos.length ? `Fotos de referencia:\n${photos.join("\n")}` : "Sin fotos de referencia.",
+  ].filter((l) => l !== null);
+  try {
+    const transport = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
+    await transport.sendMail({
+      from: `entrehilos tienda <${user}>`,
+      to: process.env.CUSTOM_REQUESTS_TO || user,
+      replyTo: email || undefined,
+      subject: `Solicitud custom: ${name}${garment ? ` · ${garment}` : ""}`,
+      text: lines.join("\n"),
+    });
+  } catch {
+    return { error: "No pudimos enviar tu solicitud. Intenta de nuevo o escríbenos por WhatsApp." };
+  }
+  return { ok: true };
+}

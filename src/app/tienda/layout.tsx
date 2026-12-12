@@ -16,7 +16,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
   const nav: ShopNavItem[] = [
     { href: "/?ver=coleccion", label: "Colección" },
     ...kinds.map((k) => ({ href: `/?tipo=${k}`, label: KIND_PLURAL[k] ?? k })),
-    ...(products.some((p) => p.line !== "coleccion") ? [{ href: "/?ver=custom", label: "Custom a pedido" }] : []),
+    { href: "/?ver=custom", label: "Custom a pedido" },
     ...(hasClientas ? [{ href: "/clientas", label: "Clientas" }] : []),
     { href: "/tienda/carrito", label: "Carrito" },
   ];

@@ -10,7 +10,7 @@ export type SpottedItem = { id: string; src: string; alt: string; handle: string
  * Se desliza solo, despacio y en bucle (la lista va dos veces); se pausa al tocar o pasar el mouse.
  * También se mueve con el dedo y con las flechas.
  */
-export function SpottedCarousel({ items, instagram }: { items: SpottedItem[]; instagram: string }) {
+export function SpottedCarousel({ items, instagram, title, id = "spotted-titulo" }: { items: SpottedItem[]; instagram: string; title?: React.ReactNode; id?: string }) {
   const rail = useRef<HTMLDivElement>(null);
   const paused = useRef(false);
   const resumeAt = useRef(0);
@@ -56,10 +56,10 @@ export function SpottedCarousel({ items, instagram }: { items: SpottedItem[]; in
 
   const arrow = "flex h-12 w-12 items-center justify-center rounded-full border border-tinta/30 text-lg transition hover:border-tinta disabled:opacity-30 md:h-14 md:w-14";
   return (
-    <section className="py-12 md:py-16" aria-labelledby="spotted-titulo">
+    <section className="py-12 md:py-16" aria-labelledby={id}>
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 md:flex-row md:items-end md:justify-between md:px-8">
-        <h2 id="spotted-titulo" className="font-serif text-[2.6rem] font-bold italic lowercase leading-none md:text-[3.25rem]">
-          seen on <span className="text-fucsia">u</span>
+        <h2 id={id} className="font-serif text-[2.6rem] font-bold italic lowercase leading-none md:text-[3.25rem]">
+          {title ?? <>seen on <span className="text-fucsia">u</span></>}
         </h2>
         <div className="flex items-center gap-3">
           <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" className="mr-auto border-b-2 border-tinta pb-0.5 text-base font-semibold md:mr-1">@{instagram}</a>

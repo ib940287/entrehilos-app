@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { KIND_PLURAL, publicProducts } from "./shop-data";
 import { ProductCard } from "./ProductCard";
-import { AtelierSection, CustomExamples, CustomPick, PanamaBanner, XmasSection, reelSlides } from "./BrandSections";
+import { AtelierSection, CustomPick, PanamaBanner, XmasSection, reelSlides } from "./BrandSections";
 import { OG_IMAGE, isXmasSeason } from "./brand-photos";
 import { ReelHero } from "./ReelHero";
 import { LineTabs, type Line } from "./LineTabs";
 import { JoinSection } from "./JoinSection";
 import { SpottedCarousel, type SpottedItem } from "./ugc/SpottedCarousel";
 import { DEFAULT_REEL, SEEN_ON_U } from "./seen-on-u";
+import { CUSTOM_DESIGNS } from "./custom-designs";
+import { CustomRequestForm } from "./CustomRequestForm";
 import { photoAlt } from "./ugc/alt";
 import { heroMedia } from "@/lib/shop-settings";
 import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
@@ -16,7 +18,7 @@ import { JsonLd, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absUrl, productPath, sto
 
 const LIST_SEO: Record<string, { title: string; description: string }> = {
   coleccion: { title: "Colección entrehilos: ropa bordada a mano en Panamá", description: "T-shirts, tank tops y carteras bordadas a mano en Panamá, listas para llevar. Pocas piezas de cada diseño. Compra en línea con tarjeta." },
-  custom: { title: "Bordado custom a pedido en Panamá", description: "Diseña tu prenda bordada a mano: nombres, fechas, logos o tu idea. T-shirts, totes y más desde $50 con la prenda incluida. Hecho en Panamá." },
+  custom: { title: "Bordado custom a pedido en Panamá", description: "Diseña tu prenda bordada a mano: nombres, fechas, logos o tu idea. Mira los customs que hemos hecho y mándanos tu idea con fotos de referencia. Hecho en Panamá." },
   todo: { title: "Toda la tienda", description: SITE_DESCRIPTION },
 };
 const KIND_SEO: Record<string, string> = {
@@ -75,28 +77,45 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const custom = all.filter((p) => p.line !== "coleccion");
   const wa = (text: string) => (WA ? `https://wa.me/${WA}?text=${encodeURIComponent(text)}` : `https://instagram.com/${IG}`);
 
+  // ---------- Custom: carrusel de customs que hemos hecho + formulario (sin precios) ----------
+  if (ver === "custom" && typeof tipo !== "string") {
+    const designs: SpottedItem[] = CUSTOM_DESIGNS.map((m) => ({ id: m.src, src: m.src, alt: m.alt, handle: m.handle ?? "", href: "/?ver=custom#solicitud", video: m.video, poster: m.poster }));
+    return (
+      <main className="pb-12">
+        <section className="mx-auto max-w-3xl px-4 pt-10 text-center md:pt-14">
+          <p className="text-[11px] uppercase tracking-[0.3em] text-lavanda">custom a pedido</p>
+          <h1 className="mt-3 font-serif text-[2.8rem] font-bold italic lowercase leading-[0.95] md:text-6xl">tu idea, <span className="text-fucsia">bordada</span> a mano</h1>
+          <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-gris md:text-base">Nombres, fechas, frases, logos o lo que imagines, en la prenda que quieras. Cada custom es único: cuéntanos tu idea y te contactamos para saber más.</p>
+          <a href="#solicitud" className="mt-6 inline-block rounded-full bg-tinta px-7 py-3 text-sm font-medium text-white transition hover:bg-black">Pedir mi custom</a>
+        </section>
+
+        <SpottedCarousel id="customs-titulo" items={designs} instagram={IG} title={<>customs que <span className="text-fucsia">hicimos</span></>} />
+
+        <section id="solicitud" className="mx-auto max-w-3xl scroll-mt-24 px-4">
+          <h2 className="text-center font-serif text-[2.2rem] font-bold italic lowercase leading-none md:text-5xl">cuéntanos tu <span className="text-fucsia">idea</span></h2>
+          <p className="mx-auto mb-6 mt-3 max-w-md text-center text-sm text-gris">Describe lo que quieres y sube fotos de referencia. Te escribimos para afinar el diseño y darte el precio.</p>
+          <CustomRequestForm whatsapp={WA ?? null} instagram={IG} />
+        </section>
+      </main>
+    );
+  }
+
   // ---------- Listado (una categoría o todo) ----------
   if (typeof tipo === "string" || typeof ver === "string") {
     const list = typeof tipo === "string" ? coleccion.filter((p) => p.kind === tipo) : ver === "custom" ? custom : ver === "todo" ? all : coleccion;
     const title = typeof tipo === "string" ? KIND_PLURAL[tipo] ?? tipo : ver === "custom" ? "Custom a pedido" : ver === "todo" ? "Todo" : "Colección entrehilos";
-    const intro = ver === "custom"
-      ? "Elige la prenda, el tamaño del bordado y cuéntanos tu idea. Pequeño $50 · Mediano $70 · Grande $85, con la prenda incluida."
-      : "Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.";
+    const intro = "Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.";
     return (
       <main className="mx-auto max-w-6xl px-4 pb-8 pt-8">
         <JsonLd data={listJsonLd(title, list)} />
         <h1 className="text-center font-serif text-3xl font-bold">{title}</h1>
         <p className="mx-auto mt-2 max-w-md text-center text-sm text-gris">{intro}</p>
-        {ver === "custom" && <div className="mt-6"><CustomExamples /></div>}
         {list.length === 0 ? (
           <p className="py-20 text-center text-gris">Pronto nuevas piezas ✿</p>
         ) : (
           <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4">
             {list.map((p) => <ProductCard key={p.id} p={p} />)}
           </div>
-        )}
-        {ver === "custom" && (
-          <div className="mx-auto mt-10 max-w-sm"><a href={wa("Hola! Tengo una duda sobre un diseño custom")} target="_blank" rel="noreferrer" className="shop-btn-outline">¿Dudas? Escríbenos</a></div>
         )}
       </main>
     );
@@ -132,7 +151,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
 
       <XmasSection />
 
-      <CustomPick whatsappHref={wa("Hola! Tengo una duda sobre un diseño custom")} hasCustom={custom.length > 0} />
+      <CustomPick whatsappHref={wa("Hola! Quiero saber más sobre un diseño custom")} />
 
       <SpottedCarousel items={spotted} instagram={IG} />
 
