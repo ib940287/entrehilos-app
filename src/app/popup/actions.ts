@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/action";
 import { num, str, todayISO } from "@/lib/format";
 import { autoInvoice } from "@/lib/invoice-mail";
+import { autoCareEmail } from "@/lib/care-mail";
 import { adjustStock } from "@/lib/stock";
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
@@ -177,8 +178,10 @@ export async function recordSale(popupId: string, sale: SaleInput) {
   }
   for (const l of lines) if (l.product_id) await adjustStock(supabase, l.product_id, l.size, -l.qty);
   const sent = total > 0 ? await autoInvoice(supabase, order.id) : {};
+  // La pieza se entrega en el momento: también le llega el correo de cuidado.
+  const care = await autoCareEmail(supabase, order.id);
   refresh(popupId);
-  return sent;
+  return { notice: [sent.notice, care.notice].filter(Boolean).join(" · ") || undefined, warn: [sent.warn, care.warn].filter(Boolean).join(" · ") || undefined };
 }
 
 export async function deleteSale(orderId: string, popupId: string) {

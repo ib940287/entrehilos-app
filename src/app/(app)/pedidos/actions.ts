@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/action";
 import { autoInvoice, deliverInvoice } from "@/lib/invoice-mail";
+import { autoCareEmail } from "@/lib/care-mail";
 import { consumeForItems, consumeMaterials } from "@/lib/inventory";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cuboConfigured } from "@/lib/cubo";
@@ -135,7 +136,7 @@ export async function deleteOrder(id: string) {
 
 export async function setItemStage(itemId: string, stage: Stage) {
   const supabase = await createClient();
-  const { data: item } = await supabase.from("order_items").select("stage, product_id, size, qty, stock_reserved, orders(for_stock)").eq("id", itemId).single();
+  const { data: item } = await supabase.from("order_items").select("order_id, stage, product_id, size, qty, stock_reserved, orders(for_stock)").eq("id", itemId).single();
   const forStock = !!(item?.orders as unknown as { for_stock: boolean } | null)?.for_stock;
   {
     const { error: err } = await supabase.from("order_items").update({ stage }).eq("id", itemId);
@@ -158,9 +159,12 @@ export async function setItemStage(itemId: string, stage: Stage) {
   } else if (item && item.product_id && item.stage === "entregado" && stage !== "entregado") {
     await adjustStock(supabase, item.product_id, item.size, -sign * item.qty);
   }
+  // Cuando todo el pedido de una clienta queda entregado, le llega el correo de cuidado (una sola vez).
+  const care = item && stage === "entregado" && item.stage !== "entregado" && !forStock ? await autoCareEmail(supabase, item.order_id) : {};
   revalidatePath("/catalogo", "layout");
   revalidatePath("/pedidos", "layout");
   revalidatePath("/admin");
+  return care;
 }
 
 export async function updateItem(itemId: string, fd: FormData) {
