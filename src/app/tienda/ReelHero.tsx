@@ -163,7 +163,7 @@ export function ReelHero({ video, poster, slides, instagram, eyebrow }: Props) {
               <h1 className="mt-3 font-serif text-[2.6rem] italic leading-[0.95] lowercase md:sr-only">
                 para las que no nacieron para vestirse <span className="text-lima">básicas.</span>
               </h1>
-              <p className="mt-2 max-w-xs text-sm text-white/90 md:text-[13px]">Bordado a mano en Panamá, cuenta por cuenta.</p>
+              <p className="mt-2 max-w-xs text-sm text-white/90 md:text-[13px]">Bordado a mano en Panamá, bead by bead.</p>
               <div className="mt-4 flex gap-2">
                 <Link href="/?ver=coleccion" className="rounded-full bg-fucsia px-5 py-3 text-sm font-medium text-white transition hover:bg-fucsia-700 md:px-4 md:py-2.5">Ver la colección</Link>
                 <Link href="/?ver=custom" className="rounded-full border border-white/80 px-5 py-3 text-sm transition hover:bg-white hover:text-tinta md:px-4 md:py-2.5">Diseña la tuya</Link>

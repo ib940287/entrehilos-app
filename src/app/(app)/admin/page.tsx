@@ -42,16 +42,17 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const blocked = openItems.filter((i) => i.blocked);
   const byPerson = groupSum(openItems, (i) => i.team_members?.name ?? "Sin asignar", (i) => i.qty);
 
-  // Tiempo de producción: entra a "En bordado" → "Empacado" (confirmado/listo son las etapas viejas)
+  // Tiempo de producción: entra a "En bordado" → sale de bordado ("Listo para empacar" o "Empacado"; confirmado es la etapa vieja)
   const firstAt = new Map<string, Record<string, string>>();
-  const alias: Record<string, string> = { confirmado: "bordado", listo: "empacado" };
+  const alias: Record<string, string> = { confirmado: "bordado" };
   (logs ?? []).forEach((l) => {
     const m = firstAt.get(l.item_id) ?? {};
     const st = alias[l.stage] ?? l.stage;
     if (!m[st] || l.changed_at < m[st]) m[st] = l.changed_at;
     firstAt.set(l.item_id, m);
   });
-  const durations = [...firstAt.values()].filter((m) => m.bordado && m.empacado && m.empacado > m.bordado).map((m) => (Date.parse(m.empacado) - Date.parse(m.bordado)) / 86400000);
+  const doneAt = (m: Record<string, string>) => [m.listo, m.empacado].filter(Boolean).sort()[0];
+  const durations = [...firstAt.values()].filter((m) => m.bordado && doneAt(m) && doneAt(m) > m.bordado).map((m) => (Date.parse(doneAt(m)) - Date.parse(m.bordado)) / 86400000);
   const avgDays = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null;
 
   // Entregas a tiempo
@@ -142,11 +143,11 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
           <h2 className="h2">En el taller</h2>
           <Link href="/pedidos" className="text-sm text-fucsia">ver tablero ›</Link>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {flow.map((f, i) => (
-            <Link key={f.key} href="/pedidos" className="relative rounded-2xl bg-black/[.03] p-3 text-center hover:bg-fucsia-50">
-              <div className="text-3xl font-bold tabular-nums">{f.n}</div>
-              <div className="text-sm font-medium">{f.label}</div>
+            <Link key={f.key} href="/pedidos" className="relative rounded-2xl bg-black/[.03] px-1 py-3 text-center hover:bg-fucsia-50 sm:p-3">
+              <div className="text-2xl font-bold tabular-nums sm:text-3xl">{f.n}</div>
+              <div className="text-xs font-medium leading-tight sm:text-sm">{f.label}</div>
               <div className="hidden text-xs text-gris sm:block">{f.hint}</div>
               {i < flow.length - 1 && <span className="absolute -right-2 top-1/2 z-10 -translate-y-1/2 text-gris">›</span>}
             </Link>

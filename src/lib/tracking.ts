@@ -30,7 +30,7 @@ export async function loadTracking(admin: SupabaseClient, token: string): Promis
 
 /** La línea del delivery no es una pieza. */
 export const isPiece = (i: TrackItem) => !(i.product_id === null && (i.design ?? "").toLowerCase() === "delivery");
-const LEGACY: Record<string, Stage> = { confirmado: "bordado", listo: "empacado" };
+const LEGACY: Record<string, Stage> = { confirmado: "bordado" };
 export const stageIndex = (s: string) => {
   const i = STAGES.findIndex((x) => x.key === (LEGACY[s] ?? s));
   return i < 0 ? 0 : i;

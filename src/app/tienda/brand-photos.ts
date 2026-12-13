@@ -34,7 +34,7 @@ export const XMAS = {
   ],
 };
 
-/** Detalles del bordado: sección "cuenta por cuenta". */
+/** Detalles del bordado: sección "bead by bead". */
 export const DETALLES = [
   p("detalle-arbol.jpg", "Detalle de arbolito de Navidad bordado en mostacillas verdes con perlas y estrella dorada"),
   p("detalle-isla.jpg", "Bordado a mano de una isla con palmera, mar y velero en mostacillas, diseño de entrehilos"),

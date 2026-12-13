@@ -34,7 +34,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
               <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima">hilos</span>
             </Link>
             <p className="mt-4 font-serif text-xl italic lowercase text-white">para las que no nacieron para vestirse básicas.</p>
-            <p className="mt-2 max-w-sm text-sm">Bordado a mano en Panamá, en pocas piezas. Cada una se cose cuenta por cuenta, y muchas se hacen solo para ti.</p>
+            <p className="mt-2 max-w-sm text-sm">Bordado a mano en Panamá, en pocas piezas. Cada una se cose bead by bead, y muchas se hacen solo para ti.</p>
           </div>
           <div>
             <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-white">Tienda</h2>

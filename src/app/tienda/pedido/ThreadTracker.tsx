@@ -8,25 +8,29 @@ const DUR = 2.6; // segundos que tarda el hilo en llegar
 
 type Geo = { w: number; h: number; vertical: boolean };
 const H: Geo = { w: 1000, h: 180, vertical: false };
-const V: Geo = { w: 150, h: 1000, vertical: true };
+const ROW = 140; // alto por etapa en celular (px)
+const COL = 92; // ancho de la columna del hilo en celular (px)
+/** Geometría vertical con la misma proporción que su caja: así los textos quedan a la altura de cada bead. */
+const vGeo = (n: number): Geo => ({ w: 150, h: Math.round((150 * ROW * n) / COL), vertical: true });
 
-/** Punto del hilo en t (0..1): una onda suave que cruza los 4 beads grandes en t = 0, 1/3, 2/3, 1. */
-function point(g: Geo, t: number): [number, number] {
-  const wave = Math.sin(3 * Math.PI * t);
+/** Punto del hilo en t (0..1): una onda suave que cruza los beads grandes (uno por etapa) en t = k / segs. */
+function point(g: Geo, t: number, segs: number): [number, number] {
+  const wave = Math.sin(segs * Math.PI * t);
   if (g.vertical) {
-    const top = 70, bottom = g.h - 70;
+    const top = 50, bottom = g.h - 50;
     return [g.w / 2 + 42 * wave, top + (bottom - top) * t];
   }
-  const left = 70, right = g.w - 70;
+  // Cada bead queda centrado sobre su columna de texto.
+  const left = g.w / (2 * (segs + 1)), right = g.w - left;
   return [left + (right - left) * t, g.h / 2 + 46 * wave];
 }
 /** El hilo como path + su largo real (Chrome no escala bien el dash con pathLength). */
-function pathD(g: Geo) {
+function pathD(g: Geo, segs: number) {
   const pts: string[] = [];
   let len = 0;
   let prev: [number, number] | null = null;
   for (let i = 0; i <= 240; i++) {
-    const p = point(g, i / 240);
+    const p = point(g, i / 240, segs);
     if (prev) len += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
     prev = p;
     pts.push(`${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`);
@@ -34,14 +38,14 @@ function pathD(g: Geo) {
   return { d: pts.join(" "), len: Math.ceil(len) };
 }
 
-function Thread({ g, progress, current, done, play }: { g: Geo; progress: number; current: number; done: boolean; play: boolean }) {
-  const { d, len } = pathD(g);
+function Thread({ g, segs, progress, current, done, play }: { g: Geo; segs: number; progress: number; current: number; done: boolean; play: boolean }) {
+  const { d, len } = pathD(g, segs);
   const seeds: number[] = [];
-  for (let s = 0; s < 3; s++) for (let k = 1; k <= N_SEEDS; k++) seeds.push((s + k / (N_SEEDS + 1)) / 3);
-  const big = [0, 1, 2, 3].map((i) => i / 3);
+  for (let s = 0; s < segs; s++) for (let k = 1; k <= N_SEEDS; k++) seeds.push((s + k / (N_SEEDS + 1)) / segs);
+  const big = Array.from({ length: segs + 1 }, (_, i) => i / segs);
   const dur = play ? DUR : 0.001;
   const id = g.vertical ? "v" : "h";
-  const R = g.vertical ? 20 : 24;
+  const R = g.vertical ? 18 : 22;
 
   return (
     <svg viewBox={`0 0 ${g.w} ${g.h}`} className="h-full w-full overflow-visible" role="img" aria-label="Avance de tu pedido">
@@ -80,7 +84,7 @@ function Thread({ g, progress, current, done, play }: { g: Geo; progress: number
 
       {/* cuentas pequeñas: se encienden cuando el hilo las atraviesa */}
       {seeds.map((t) => {
-        const [x, y] = point(g, t);
+        const [x, y] = point(g, t, segs);
         const on = t <= progress;
         return (
           <circle
@@ -100,7 +104,7 @@ function Thread({ g, progress, current, done, play }: { g: Geo; progress: number
 
       {/* beads grandes = etapas */}
       {big.map((t, i) => {
-        const [x, y] = point(g, t);
+        const [x, y] = point(g, t, segs);
         const reached = i <= current;
         const isNow = i === current && !done;
         return (
@@ -120,7 +124,7 @@ function Thread({ g, progress, current, done, play }: { g: Geo; progress: number
             />
             {/* brillo y agujero del bead */}
             <ellipse cx={x - R * 0.35} cy={y - R * 0.4} rx={R * 0.28} ry={R * 0.16} fill="#fff" opacity={reached ? 0.55 : 0.9} transform={`rotate(-30 ${x - R * 0.35} ${y - R * 0.4})`} />
-            {i < current || (done && i === 3) ? (
+            {i < current || (done && i === segs) ? (
               <path d={`M${x - R * 0.36} ${y + 1} l${R * 0.25} ${R * 0.26} l${R * 0.5} ${-R * 0.52}`} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             ) : (
               <circle cx={x} cy={y} r={R * 0.2} fill={reached ? "#7a0832" : "#2b2d42"} opacity={reached ? 0.55 : 0.12} />
@@ -156,16 +160,18 @@ const reducedMotion = () => window.matchMedia(MOTION).matches;
 export function ThreadTracker({ steps, current, done }: { steps: TrackStep[]; current: number; done: boolean }) {
   const play = !useSyncExternalStore(subscribeMotion, reducedMotion, () => false);
   // Hasta un poco más allá del bead actual: se ve que ya está trabajando en esa etapa.
-  const progress = done ? 1 : Math.min(1, current / 3 + (current < 3 ? 0.06 : 0));
+  const segs = steps.length - 1;
+  const V = vGeo(steps.length);
+  const progress = done ? 1 : Math.min(1, current / segs + (current < segs ? 0.05 : 0));
 
   return (
     <div>
       {/* escritorio: horizontal */}
       <div className="hidden md:block">
         <div className="relative mx-auto aspect-[1000/180] w-full">
-          <Thread g={H} progress={progress} current={current} done={done} play={play} />
+          <Thread g={H} segs={segs} progress={progress} current={current} done={done} play={play} />
         </div>
-        <ol className="relative mt-2 grid grid-cols-4 gap-4">
+        <ol className="relative mt-2 grid gap-3" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
           {steps.map((s, i) => (
             <li key={s.title} className={`text-center transition ${i > current ? "opacity-45" : ""}`}>
               <p className={`text-[11px] font-semibold uppercase tracking-[0.2em] ${i === current ? "text-fucsia" : "text-gris"}`}>Paso {i + 1}</p>
@@ -178,14 +184,14 @@ export function ThreadTracker({ steps, current, done }: { steps: TrackStep[]; cu
       </div>
 
       {/* celular: vertical */}
-      <div className="relative grid grid-cols-[92px_1fr] md:hidden" style={{ height: 600 }}>
-        <div className="h-full"><Thread g={V} progress={progress} current={current} done={done} play={play} /></div>
+      <div className="relative grid md:hidden" style={{ height: ROW * steps.length, gridTemplateColumns: `${COL}px 1fr` }}>
+        <div className="h-full"><Thread g={V} segs={segs} progress={progress} current={current} done={done} play={play} /></div>
         <ol className="relative h-full">
           {steps.map((s, i) => (
             <li
               key={s.title}
               className={`absolute left-2 right-0 -translate-y-4 transition ${i > current ? "opacity-45" : ""}`}
-              style={{ top: `${((70 + (860 * i) / 3) / 1000) * 100}%` }}
+              style={{ top: `${((50 + ((V.h - 100) * i) / segs) / V.h) * 100}%` }}
             >
               <p className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${i === current ? "text-fucsia" : "text-gris"}`}>Paso {i + 1}</p>
               <p className="font-serif text-lg font-bold lowercase italic leading-tight">{s.title}</p>

@@ -115,11 +115,11 @@ function Board({ orders, who }: { orders: Order[]; who: string }) {
     .sort((a, b) => b.stage_changed_at.localeCompare(a.stage_changed_at));
   const SHOW = 30;
   return (
-    <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
+    <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
       {cols.map((c) => {
         const colItems = items.filter((i) => i.stage === c.key).sort(sortItems);
         return (
-          <section key={c.key} className="w-72 shrink-0 snap-start rounded-2xl bg-black/[.03] p-2 md:w-auto">
+          <section key={c.key} className="w-72 shrink-0 snap-start rounded-2xl bg-black/[.03] p-2 lg:w-auto">
             <header className="mb-2 flex items-baseline justify-between px-2 pt-1">
               <h2 className="text-sm font-semibold">{c.label}</h2>
               <span className="text-xs text-gris">{colItems.length}</span>
@@ -130,7 +130,7 @@ function Board({ orders, who }: { orders: Order[]; who: string }) {
           </section>
         );
       })}
-      <section className="w-72 shrink-0 snap-start rounded-2xl bg-lima-50 p-2 md:w-auto">
+      <section className="w-72 shrink-0 snap-start rounded-2xl bg-lima-50 p-2 lg:w-auto">
         <header className="mb-2 flex items-baseline justify-between px-2 pt-1">
           <h2 className="text-sm font-semibold">Entregado</h2>
           <span className="text-xs text-gris">{delivered.length}</span>

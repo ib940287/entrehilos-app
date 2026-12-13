@@ -25,15 +25,17 @@ function steps(o: TrackOrder, current: number): TrackStep[] {
   const date = (i: number) => (i === 0 ? when(o.created_at) : i === current ? when(stageSince(o, i)) : null);
   return [
     { title: "recibido", text: o.payment_status === "pagado" || o.payment_status === "cortesia" ? "Tu pago está confirmado y tu pedido entró a la fila." : "Recibimos tu pedido.", date: date(0) },
-    { title: "en bordado", text: "Lo estamos bordando a mano, cuenta por cuenta.", date: date(1) },
-    { title: "empacado", text: pickup ? `Listo y empacado. Te esperamos ${where}.`.replace(" .", ".") : "Listo y empacado. Te escribimos para el delivery.", date: date(2) },
-    { title: "entregado", text: "¡Ya es tuyo! Gracias por llevar entrehilos.", date: date(3) },
+    { title: "en bordado", text: "Lo estamos bordando a mano, bead by bead.", date: date(1) },
+    { title: "listo para empacar", text: "Ya está bordado. Lo estamos planchando y preparando con cariño.", date: date(2) },
+    { title: "empacado", text: pickup ? `Empacado y listo. Te esperamos ${where}.`.replace(" .", ".") : "Empacado y listo. Te escribimos para el delivery.", date: date(3) },
+    { title: "entregado", text: "¡Ya es tuyo! ¡Gracias por apoyarnos!", date: date(4) },
   ];
 }
 
 const HEADLINE = [
   "recibimos tu pedido",
   "lo estamos bordando a mano",
+  "lo estamos preparando para ti",
   "tu pedido está empacado",
   "tu pedido ya es tuyo",
 ];
@@ -57,7 +59,7 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
   if (!o) return <NotFound />;
 
   const current = orderStage(o);
-  const done = current === 3;
+  const done = current === 4;
   const pieces = o.order_items.filter(isPiece);
   const delivery = o.order_items.filter((i) => !isPiece(i)).reduce((s, i) => s + Number(i.unit_price) * i.qty, 0);
   const total = piecesTotal(o);
@@ -121,8 +123,8 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
                     <p className="font-medium">{i.products?.name ?? "Pieza"}{i.qty > 1 ? ` × ${i.qty}` : ""}</p>
                     <p className="truncate text-sm text-gris">{[i.size && `Talla ${i.size}`, i.design].filter(Boolean).join(" · ")}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${s === 3 ? "bg-lima-50 text-lima-700" : s >= 1 ? "bg-fucsia-50 text-fucsia-700" : "bg-black/5 text-gris"}`}>
-                    {["Recibida", "En bordado", "Empacada", "Entregada"][s]}
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${s === 4 ? "bg-lima-50 text-lima-700" : s >= 1 ? "bg-fucsia-50 text-fucsia-700" : "bg-black/5 text-gris"}`}>
+                    {["Recibida", "En bordado", "Lista para empacar", "Empacada", "Entregada"][s]}
                   </span>
                 </li>
               );
