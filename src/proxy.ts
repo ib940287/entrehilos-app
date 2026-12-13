@@ -28,6 +28,17 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/clientas";
     return NextResponse.redirect(url, 308);
   }
+  // Seguimiento de pedido: URL corta /pedido y /pedido/<token> (se sirve desde /tienda/pedido).
+  if (pathname === "/pedido" || pathname.startsWith("/pedido/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/tienda${pathname}`;
+    return NextResponse.rewrite(url);
+  }
+  if (pathname === "/tienda/pedido" || pathname.startsWith("/tienda/pedido/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.slice("/tienda".length);
+    return NextResponse.redirect(url, 308);
+  }
   // Fichas, carrito y checkout de la tienda: públicas, sin tocar la sesión (más rápido).
   if (pathname.startsWith("/tienda/")) return NextResponse.next();
 

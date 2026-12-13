@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cuboConfigured } from "@/lib/cubo";
-import { money } from "@/lib/format";
+import { money, orderNo } from "@/lib/format";
 import { PAY_SELECT, payBalance, payTotal, pieceName, settlePayment, settlePendingForOrder, type PayOrder, type PaymentRow } from "@/lib/payments";
 import { startPayment } from "../actions";
 import { PayButton } from "../PayButton";
@@ -79,7 +79,7 @@ export default async function PagarPage({ params, searchParams }: PageProps<"/pa
     <Shell>
       <div className="rounded-3xl bg-white p-6 ring-1 ring-black/5">
         <p className="text-sm text-gris">{first ? `Hola ${first} ✿` : "Hola ✿"}</p>
-        <h1 className="font-serif text-2xl font-bold">Pedido #{o.number}</h1>
+        <h1 className="font-serif text-2xl font-bold">Pedido #{orderNo(o.number)}</h1>
 
         <ul className="mt-4 divide-y divide-black/5">
           {o.order_items.map((i, k) => (

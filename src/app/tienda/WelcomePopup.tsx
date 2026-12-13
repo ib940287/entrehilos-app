@@ -53,7 +53,7 @@ export function WelcomePopup({ image, alt = "Ropa bordada a mano por entrehilos"
   const [done, setDone] = useState<{ code: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const blocked = path.startsWith("/tienda/checkout") || path.startsWith("/tienda/gracias") || path.startsWith("/pagar");
+  const blocked = path.startsWith("/tienda/checkout") || path.startsWith("/tienda/gracias") || path.startsWith("/pedido") || path.startsWith("/tienda/pedido") || path.startsWith("/pagar");
 
   useEffect(() => {
     if (blocked || read(SUBSCRIBED_KEY)) return;

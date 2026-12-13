@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_SELECT, isDone, itemTitle, missingOf } from "@/lib/orders";
 import { PICKUP_POINTS } from "@/lib/constants";
-import { shortDate } from "@/lib/format";
+import { shortDate, orderNo } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { Empty, PageHeader } from "@/components/ui";
 import { ActionForm } from "@/components/ActionForm";
@@ -37,11 +37,11 @@ export default async function CompletarPage({ searchParams }: PageProps<"/pedido
             const itemMiss = (id: string, k: string) => miss.some((m) => m.itemId === id && m.key === k);
             const items = (o.order_items ?? []).filter((i) => miss.some((m) => m.itemId === i.id));
             return (
-              <ActionForm key={o.id} action={completeOrder.bind(null, o.id)} success={`Pedido #${o.number} actualizado`} className="card p-4">
+              <ActionForm key={o.id} action={completeOrder.bind(null, o.id)} success={`Pedido #${orderNo(o.number)} actualizado`} className="card p-4">
                 <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <Link href={`/pedidos/${o.id}`} className="font-semibold hover:text-fucsia">
-                      #{o.number} · {o.customers?.name ?? "Sin clienta"}
+                      #{orderNo(o.number)} · {o.customers?.name ?? "Sin clienta"}
                     </Link>
                     <div className="text-xs text-gris">pedido el {shortDate(o.order_date)}{o.channel ? ` · ${o.channel}` : ""}</div>
                   </div>

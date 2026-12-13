@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { STAGES, nextStage, prevStage, stageLabel } from "@/lib/constants";
 import { ORDER_SELECT, missingOf, itemTitle, orderBalance, orderStage, orderTotal, isDone } from "@/lib/orders";
-import { daysUntil, dueLabel, priorityOf } from "@/lib/format";
+import { daysUntil, dueLabel, priorityOf, orderNo } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
 import { Empty, PageHeader, PaymentChip, PriorityChip, Tabs } from "@/components/ui";
 import { setItemStage } from "./actions";
@@ -143,7 +143,7 @@ function Board({ orders, who }: { orders: Order[]; who: string }) {
               className="max-w-full truncate rounded-full bg-white px-2.5 py-1 text-xs ring-1 ring-black/5 hover:ring-fucsia"
               title={itemTitle(i)}
             >
-              <span className="text-gris">#{i.order.number}</span> {i.order.for_stock ? "stock" : i.order.customers?.name ?? "Sin cliente"}
+              <span className="text-gris">#{orderNo(i.order.number)}</span> {i.order.for_stock ? "stock" : i.order.customers?.name ?? "Sin cliente"}
             </Link>
           ))}
         </div>
@@ -166,7 +166,7 @@ function ItemCard({ item, order }: { item: OrderItem; order: Order }) {
           <div className="font-medium leading-tight">
             {order.for_stock ? <span className="text-lavanda">Para stock</span> : order.customers?.name ?? "Sin cliente"}
           </div>
-          <span className="text-xs text-gris">#{order.number}</span>
+          <span className="text-xs text-gris">#{orderNo(order.number)}</span>
         </div>
         <div className="mt-0.5 text-sm text-gris">{itemTitle(item)}{item.qty > 1 ? ` ×${item.qty}` : ""}</div>
         <div className="mt-2 flex flex-wrap gap-1">
@@ -218,7 +218,7 @@ function ListView({ orders, stock }: { orders: Order[]; stock: Order[] }) {
                   const done = isDone(o);
                   return (
                     <tr key={o.id} className="hover:bg-fucsia-50/40">
-                      <td><Link className="text-fucsia" href={`/pedidos/${o.id}`}>#{o.number}</Link></td>
+                      <td><Link className="text-fucsia" href={`/pedidos/${o.id}`}>#{orderNo(o.number)}</Link></td>
                       <td><Link href={`/pedidos/${o.id}`}>{o.for_stock ? <span className="text-lavanda">Para stock</span> : o.customers?.name ?? "—"}</Link>{o.urgent && <span className="ml-1 text-fucsia">●</span>}</td>
                       <td className="text-gris">{(o.order_items ?? []).map((i) => itemTitle(i)).join(", ")}</td>
                       <td><PriorityChip p={priorityOf(o.due_date, o.urgent, done)} text={done ? "Entregado" : dueLabel(o.due_date)} /></td>
@@ -259,7 +259,7 @@ function DeliveryView({ orders }: { orders: Order[] }) {
               <li key={o.id} className="py-2">
                 <Link href={`/pedidos/${o.id}`} className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="font-medium">{o.customers?.name} <span className="text-xs text-gris">#{o.number}</span></div>
+                    <div className="font-medium">{o.customers?.name} <span className="text-xs text-gris">#{orderNo(o.number)}</span></div>
                     <div className="text-xs text-gris">{o.delivery_method === "delivery" ? o.address : `${(o.order_items ?? []).length} piezas`} · {stageLabel(orderStage(o))}</div>
                   </div>
                   <div className="text-right">

@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createStockBatch } from "@/app/(app)/pedidos/actions";
 import { toast } from "./toast";
+import { orderNo } from "@/lib/format";
 
 type P = { id: string; name: string; sizes: string[]; stock: number | null };
 type T = { id: string; name: string };
@@ -28,7 +29,7 @@ export function StockForm({ products, team, initialProduct }: { products: P[]; t
         notes: notes || null,
       });
       if ("error" in r) return toast(r.error, "error");
-      toast(`Producción para stock #${r.number} creada`);
+      toast(`Producción para stock #${orderNo(r.number)} creada`);
       router.push("/pedidos?tipo=stock");
     });
   }

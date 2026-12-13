@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_SELECT, itemTitle, orderStage, orderTotal } from "@/lib/orders";
 import { stageLabel } from "@/lib/constants";
-import { shortDate } from "@/lib/format";
+import { shortDate, orderNo } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { PaymentChip } from "@/components/ui";
 import { saveCustomer } from "../actions";
@@ -41,7 +41,7 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id}>
-                  <td><Link className="text-fucsia" href={`/pedidos/${o.id}`}>#{o.number}</Link></td>
+                  <td><Link className="text-fucsia" href={`/pedidos/${o.id}`}>#{orderNo(o.number)}</Link></td>
                   <td>{shortDate(o.order_date)}</td>
                   <td className="text-gris">{(o.order_items ?? []).map(itemTitle).join(", ")}</td>
                   <td>{stageLabel(orderStage(o))}</td>
