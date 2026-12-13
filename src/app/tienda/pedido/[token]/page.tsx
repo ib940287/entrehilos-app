@@ -26,7 +26,7 @@ function steps(o: TrackOrder, current: number): TrackStep[] {
   return [
     { title: "recibido", text: o.payment_status === "pagado" || o.payment_status === "cortesia" ? "Tu pago está confirmado y tu pedido entró a la fila." : "Recibimos tu pedido.", date: date(0) },
     { title: "en bordado", text: "Lo estamos bordando a mano, bead by bead.", date: date(1) },
-    { title: "listo para empacar", text: "Ya está bordado. Lo estamos planchando y preparando con cariño.", date: date(2) },
+    { title: "listo para empacar", text: "Ya está bordado. Lo estamos preparando con cariño.", date: date(2) },
     { title: "empacado", text: pickup ? `Empacado y listo. Te esperamos ${where}.`.replace(" .", ".") : "Empacado y listo. Te escribimos para el delivery.", date: date(3) },
     { title: "entregado", text: "¡Ya es tuyo! ¡Gracias por apoyarnos!", date: date(4) },
   ];
