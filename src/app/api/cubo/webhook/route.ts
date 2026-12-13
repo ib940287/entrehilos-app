@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { cuboConfigured } from "@/lib/cubo";
+import { cuboConfigured, logCubo } from "@/lib/cubo";
 import { settlePayment, type PaymentRow } from "@/lib/payments";
 
 /**
@@ -13,6 +13,7 @@ export async function POST(req: Request) {
 
   let body: { identifier?: unknown; metadata?: { paymentId?: unknown; orderId?: unknown } | null } = {};
   try { body = await req.json(); } catch { return Response.json({ ok: false }, { status: 400 }); }
+  await logCubo({ direction: "webhook", method: "POST", path: "/api/cubo/webhook", request: body, status: 200 });
 
   const paymentId = typeof body.metadata?.paymentId === "string" ? body.metadata.paymentId : null;
   const identifier = typeof body.identifier === "string" ? body.identifier : null;
