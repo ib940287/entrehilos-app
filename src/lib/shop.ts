@@ -219,8 +219,8 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
       : {
           order_id: order.id, product_id: l.product_id, size: l.size, qty: l.qty, unit_price: l.price,
           unit_cost: costOf.get(l.product_id) ?? null,
-          // Piezas de la Colección: ya están hechas, solo falta empacar y entregar.
-          stage: "empacado", stock_reserved: true, design: null, notes: null,
+          // Piezas de la Colección: ya están bordadas, falta planchar, empacar y entregar.
+          stage: "listo", stock_reserved: true, design: null, notes: null,
         },
   );
   // Todas las filas con las mismas columnas: así ninguna queda en null por faltar.

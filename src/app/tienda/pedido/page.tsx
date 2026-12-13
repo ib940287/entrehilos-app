@@ -3,7 +3,7 @@ import { LookupForm } from "./LookupForm";
 
 export const metadata: Metadata = {
   title: "Sigue tu pedido · entrehilos",
-  description: "Mira en qué paso va tu pedido de entrehilos: recibido, en bordado, empacado o entregado.",
+  description: "Mira en qué paso va tu pedido de entrehilos: recibido, en bordado, listo para empacar, empacado o entregado.",
   alternates: { canonical: "/pedido" },
 };
 
@@ -16,7 +16,7 @@ export default async function PedidoLookupPage({ searchParams }: PageProps<"/tie
         <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-fucsia">Seguimiento</p>
         <h1 className="mt-2 font-serif text-4xl font-bold lowercase italic leading-tight md:text-5xl">¿en qué va tu pedido?</h1>
         <p className="mt-4 max-w-md text-gris">
-          Cada pieza se borda a mano, cuenta por cuenta. Aquí ves en qué paso va la tuya. El número de pedido está en el correo de tu factura.
+          Cada pieza se borda a mano, bead by bead. Aquí ves en qué paso va la tuya. El número de pedido está en el correo de tu factura.
         </p>
         <svg viewBox="0 0 320 60" className="mt-8 h-12 w-64" aria-hidden>
           <path d="M6 30 C 50 0, 80 60, 120 30 S 200 0, 240 30 S 300 50, 314 30" fill="none" stroke="#ec1763" strokeWidth="3" strokeLinecap="round" />
