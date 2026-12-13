@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { todayISO, shortDate } from "@/lib/format";
+import { todayISO, shortDate, orderNo } from "@/lib/format";
 import { cash } from "@/lib/cash";
 import { Empty, PageHeader, Stat } from "@/components/ui";
 import { ActionForm } from "@/components/ActionForm";
@@ -74,7 +74,7 @@ export default async function CuboPage({ searchParams }: PageProps<"/cubo">) {
                 {txs.map((t) => (
                   <tr key={t.key}>
                     <td className="whitespace-nowrap">{shortDate(t.date)}</td>
-                    <td>{t.orderId ? <Link className="underline" href={`/pedidos/${t.orderId}`}>#{t.number}</Link> : "—"} <span className="text-gris">{t.customer ?? ""}</span>{t.reference && <div className="text-xs text-gris">ref {t.reference}</div>}</td>
+                    <td>{t.orderId ? <Link className="underline" href={`/pedidos/${t.orderId}`}>#{orderNo(t.number)}</Link> : "—"} <span className="text-gris">{t.customer ?? ""}</span>{t.reference && <div className="text-xs text-gris">ref {t.reference}</div>}</td>
                     <td>{t.kind === "pos" ? "POS" : "Link"}</td>
                     <td>
                       {t.orderId ? (

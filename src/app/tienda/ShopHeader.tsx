@@ -33,7 +33,7 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M3 7h18M3 12h18M3 17h18" /></svg>
             </button>
             <nav className="hidden items-center gap-6 xl:flex" aria-label="Tienda">
-              {nav.filter((n) => n.href !== "/tienda/carrito").slice(0, 5).map((n) => (
+              {nav.filter((n) => n.href !== "/tienda/carrito" && n.href !== "/pedido").slice(0, 5).map((n) => (
                 <Link key={n.href} href={n.href} className="whitespace-nowrap text-[11px] font-semibold uppercase leading-none tracking-[0.12em] text-tinta transition hover:text-fucsia">
                   {n.label === "Custom a pedido" ? "Custom" : n.label}
                 </Link>
@@ -43,7 +43,13 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
           <Link href="/" className="text-[1.9rem] leading-none" aria-label="entrehilos, inicio">
             <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima-700">hilos</span>
           </Link>
-          <div className="justify-self-end"><CartButton /></div>
+          <div className="flex items-center gap-1 justify-self-end">
+            <Link href="/pedido" aria-label="Sigue tu pedido" className="hidden h-10 items-center gap-1.5 px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta transition hover:text-fucsia sm:flex">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Z" /><path d="m3 7.5 9 4.5 9-4.5M12 12v9" /></svg>
+              <span className="hidden xl:inline">Mi pedido</span>
+            </Link>
+            <CartButton />
+          </div>
         </div>
       </header>
 

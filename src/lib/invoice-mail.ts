@@ -2,6 +2,8 @@ import "server-only";
 import nodemailer from "nodemailer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { INVOICE_SELECT, buildInvoicePdf, type InvoiceOrder } from "@/lib/invoice";
+import { orderNo } from "@/lib/format";
+import { SITE_URL } from "@/lib/seo";
 
 type Supa = SupabaseClient;
 
@@ -9,9 +11,9 @@ type Supa = SupabaseClient;
 export async function deliverInvoice(supabase: Supa, orderId: string, onlyIfUnsent = false): Promise<{ error: string } | { to: string } | null> {
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD;
-  const { data } = await supabase.from("orders").select(INVOICE_SELECT).eq("id", orderId).maybeSingle();
+  const { data } = await supabase.from("orders").select(`${INVOICE_SELECT}, pay_token`).eq("id", orderId).maybeSingle();
   if (!data) return { error: "No se encontró el pedido." };
-  const o = data as unknown as InvoiceOrder & { invoice_sent_at?: string | null };
+  const o = data as unknown as InvoiceOrder & { invoice_sent_at?: string | null; pay_token?: string | null };
   if (onlyIfUnsent && o.invoice_sent_at) return null;
   const to = o.customers?.email;
   if (!to) return { error: "La clienta no tiene email. Agrégalo en su ficha." };
@@ -24,9 +26,9 @@ export async function deliverInvoice(supabase: Supa, orderId: string, onlyIfUnse
     await transport.sendMail({
       from: `entrehilos <${user}>`,
       to,
-      subject: `Pedido #${o.number}`,
-      text: `Hola ${first}!\n\nGracias por tu compra en entrehilos. Te adjuntamos la factura de tu pedido #${o.number}.\n\nCualquier cosa nos escribes por Instagram @${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}.\n\nCon cariño,\nentrehilos · bordado a mano en Panamá`,
-      attachments: [{ filename: `entrehilos-Pedido-${o.number}.pdf`, content: Buffer.from(pdf), contentType: "application/pdf" }],
+      subject: `Pedido #${orderNo(o.number)}`,
+      text: `Hola ${first}!\n\nGracias por tu compra en entrehilos. Te adjuntamos la factura de tu pedido #${orderNo(o.number)}.\n\n${o.pay_token ? `Sigue tu pedido aquí, paso a paso:\n${SITE_URL}/pedido/${o.pay_token}\n\n` : ""}Cualquier cosa nos escribes por Instagram @${process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"}.\n\nCon cariño,\nentrehilos · bordado a mano en Panamá`,
+      attachments: [{ filename: `entrehilos-Pedido-${orderNo(o.number)}.pdf`, content: Buffer.from(pdf), contentType: "application/pdf" }],
     });
   } catch (e) {
     return { error: `No se pudo enviar el correo: ${e instanceof Error ? e.message : "error desconocido"}` };

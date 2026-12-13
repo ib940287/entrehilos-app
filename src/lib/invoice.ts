@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { money, shortDate } from "./format";
+import { orderNo } from "@/lib/format";
 
 const FUCSIA = rgb(0.925, 0.09, 0.388);
 const LIMA = rgb(0.804, 0.839, 0.161);
@@ -116,7 +117,7 @@ function invoiceMethod(m: string | null): string | null {
 
 export async function buildInvoicePdf(o: InvoiceOrder): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Pedido #${o.number} - entrehilos`);
+  pdf.setTitle(`Pedido #${orderNo(o.number)} - entrehilos`);
   pdf.setAuthor("entrehilos");
   const page = pdf.addPage([595.28, 841.89]); // A4
   const { width, height } = page.getSize();
@@ -135,7 +136,7 @@ export async function buildInvoicePdf(o: InvoiceOrder): Promise<Uint8Array> {
   text(page, "hilos", M + serif.widthOfTextAtSize("entre", 44), height - 82, serifIt, 44, LIMA);
   text(page, "bordado a mano en Panamá", M, height - 108, sans, 11, rgb(1, 1, 1));
   right(page, "FACTURA", width - M, height - 70, bold, 12, rgb(1, 1, 1));
-  right(page, `Pedido #${o.number}`, width - M, height - 92, serif, 22, rgb(1, 1, 1));
+  right(page, `Pedido #${orderNo(o.number)}`, width - M, height - 92, serif, 22, rgb(1, 1, 1));
   right(page, shortDate(o.order_date), width - M, height - 110, sans, 11, rgb(1, 1, 1));
 
   // Clienta y entrega
@@ -212,7 +213,7 @@ export async function buildInvoicePdf(o: InvoiceOrder): Promise<Uint8Array> {
   } else {
     const p2 = pdf.addPage([width, height]);
     p2.drawRectangle({ x: 0, y: 0, width, height, color: CREMA });
-    text(p2, `Pedido #${o.number}`, M, height - 60, serif, 16, FUCSIA);
+    text(p2, `Pedido #${orderNo(o.number)}`, M, height - 60, serif, 16, FUCSIA);
     drawPolicy(p2, layout, M, height - 80, boxW, sans, bold, serifIt);
   }
 

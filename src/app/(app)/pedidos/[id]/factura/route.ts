@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { INVOICE_SELECT, buildInvoicePdf, type InvoiceOrder } from "@/lib/invoice";
+import { orderNo } from "@/lib/format";
 
 // La factura se genera al momento con los datos actuales del pedido.
 export async function GET(_req: Request, ctx: RouteContext<"/pedidos/[id]/factura">) {
@@ -12,7 +13,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/pedidos/[id]/factur
   return new Response(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="entrehilos-Pedido-${o.number}.pdf"`,
+      "Content-Disposition": `inline; filename="entrehilos-Pedido-${orderNo(o.number)}.pdf"`,
       "Cache-Control": "private, no-store",
     },
   });

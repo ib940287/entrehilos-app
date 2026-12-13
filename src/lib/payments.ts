@@ -5,6 +5,7 @@ import { consumeForItems } from "@/lib/inventory";
 import { autoInvoice } from "@/lib/invoice-mail";
 import { CARD_METHOD } from "@/lib/constants";
 import { createOrderFromCheckout, type CheckoutData } from "@/lib/shop";
+import { orderNo } from "@/lib/format";
 
 
 /** Lo que ve la clienta en su link de pago. */
@@ -72,10 +73,10 @@ export async function startCheckout(admin: SupabaseClient, o: PayOrder, origin: 
 
   try {
     const link = await createOneUseLink({
-      description: `entrehilos · Pedido #${o.number}${items ? "" : " (saldo)"}`,
+      description: `entrehilos · Pedido #${orderNo(o.number)}${items ? "" : " (saldo)"}`,
       amount: cents(balance),
       redirectUri: `${origin}/pagar/${o.pay_token}?volvio=${pay.id}`,
-      metadata: { orderId: o.id, orderNumber: String(o.number), paymentId: pay.id },
+      metadata: { orderId: o.id, orderNumber: orderNo(o.number), paymentId: pay.id },
       clientName: o.customers?.name || undefined,
       clientEmail: o.customers?.email || undefined,
       clientPhone: cuboPhone(o.customers?.phone),
