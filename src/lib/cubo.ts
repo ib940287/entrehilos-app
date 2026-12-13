@@ -95,3 +95,15 @@ export function cuboPhone(phone: string | null | undefined) {
   if (digits.startsWith("507") && digits.length >= 10) return `+${digits}`;
   return undefined;
 }
+
+/**
+ * Mensaje claro para la clienta según el motivo de rechazo que da Cubo (código del banco).
+ * Ej.: "51 - FONDOS INSUFICIENTES", "01 - LLAMAR AL EMISOR", "EB - ERROR DE DÍGITO", "30 - ERROR DE FORMATO".
+ */
+export function rejectionMessage(reason: string | null | undefined): string {
+  const code = (reason ?? "").trim().toUpperCase().split(/\s*[-–:]\s*/)[0];
+  if (code === "51" || /FONDOS/.test(reason?.toUpperCase() ?? "")) return "Tu tarjeta no tiene fondos suficientes. Prueba con otra tarjeta.";
+  if (code === "01" || code === "02" || /EMISOR/.test(reason?.toUpperCase() ?? "")) return "Tu banco no autorizó el pago. Llama a tu banco o prueba con otra tarjeta.";
+  if (code === "EB" || code === "30" || /D[ÍI]GITO|FORMATO/.test(reason?.toUpperCase() ?? "")) return "Parece que algún dato de la tarjeta no está bien. Revisa el número, la fecha y el código e inténtalo de nuevo.";
+  return "Tu banco no aprobó el pago. Puedes intentarlo de nuevo con otra tarjeta.";
+}
