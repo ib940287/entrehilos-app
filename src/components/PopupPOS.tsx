@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { recordSale, quickExpense, type SaleLine } from "@/app/popup/actions";
 import { CARD_METHOD, CUBO_POS, EXPENSE_CATEGORIES } from "@/lib/constants";
-import { money } from "@/lib/format";
+import { money, shortDate, todayISO } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
 import { toast } from "./toast";
 import { CustomerPicker, PickedCustomer } from "./CustomerPicker";
@@ -40,30 +40,43 @@ export function PopupPOS({
   const clientOk = !!client && !!phone.trim() && /\S+@\S+\.\S+/.test(email);
   const [cartOpen, setCartOpen] = useState(false);
   const [expenseOpen, setExpenseOpen] = useState(false);
-  const [custom, setCustom] = useState<{ name: string; price: string } | null>(null);
+  const [custom, setCustom] = useState<{ name: string; price: string; future: boolean } | null>(null);
+  const [dueDate, setDueDate] = useState("");
   const [pending, start] = useTransition();
 
   const total = useMemo(() => lines.reduce((s, l) => s + l.price * l.qty, 0), [lines]);
   const count = lines.reduce((s, l) => s + l.qty, 0);
-  const inCart = (id: string) => lines.filter((l) => l.product_id === id).reduce((s, l) => s + l.qty, 0);
-  const inCartSize = (id: string, size: string) => lines.filter((l) => l.product_id === id && l.size === size).reduce((s, l) => s + l.qty, 0);
+  const hasFuture = lines.some((l) => l.future);
+  /** Piezas que se llevan hoy (las de entrega futura no salen del stock). */
+  const inCart = (id: string) => lines.filter((l) => l.product_id === id && !l.future).reduce((s, l) => s + l.qty, 0);
+  const inCartSize = (id: string, size: string) => lines.filter((l) => l.product_id === id && l.size === size && !l.future).reduce((s, l) => s + l.qty, 0);
+  const inBag = (id: string) => lines.filter((l) => l.product_id === id).reduce((s, l) => s + l.qty, 0);
   /** Cuántas quedan de una talla (null = sin control de stock). */
   const leftOf = (p: PosProduct, size: string) => (p.bySize && size in p.bySize ? p.bySize[size] - inCartSize(p.id, size) : null);
 
+  const lineKey = (id: string, size: string | null, future: boolean) => `${id}|${size ?? ""}${future ? "|futura" : ""}`;
+
+  /** Suma una línea; si ya existe una igual (misma pieza, talla y forma de entrega) le sube la cantidad. */
+  function push(line: Omit<Line, "key" | "qty"> & { qty?: number }) {
+    const key = lineKey(line.product_id!, line.size, !!line.future);
+    const qty = line.qty ?? 1;
+    setLines((ls) =>
+      ls.some((l) => l.key === key)
+        ? ls.map((l) => (l.key === key ? { ...l, qty: l.qty + qty } : l))
+        : [...ls, { ...line, key, qty }],
+    );
+  }
+
   function add(p: PosProduct, size: string | null) {
     const left = size ? leftOf(p, size) : null;
-    if (left !== null && left <= 0) return toast(`No queda ${p.name} en ${size}`, "error");
-    const key = `${p.id}|${size ?? ""}`;
-    setLines((ls) => {
-      const found = ls.find((l) => l.key === key);
-      if (found) return ls.map((l) => (l.key === key ? { ...l, qty: l.qty + 1 } : l));
-      return [...ls, { key, product_id: p.id, name: p.name, size, qty: 1, price: Number(p.price) }];
-    });
+    const noStock = (left !== null && left <= 0) || (p.stock !== null && inCart(p.id) >= p.stock);
+    // Sin stock: se puede pedir igual, como entrega futura.
+    if (noStock) toast(`No queda ${p.name}${size ? ` en ${size}` : ""}: va como entrega futura 📅`);
+    push({ product_id: p.id, name: p.name, size, price: Number(p.price), future: noStock });
     setPicking(null);
   }
 
   function tap(p: PosProduct) {
-    if (p.stock !== null && inCart(p.id) >= p.stock) return toast(`No quedan más ${p.name}`, "error");
     if (p.sizes.length > 1) setPicking(picking === p.id ? null : p.id);
     else add(p, p.sizes[0] ?? null);
   }
@@ -71,8 +84,21 @@ export function PopupPOS({
   function addCustom() {
     const price = Number(custom?.price);
     if (!custom?.name || !(price >= 0)) return;
-    setLines((ls) => [...ls, { key: `custom-${Date.now()}`, product_id: null, name: custom.name, size: null, qty: 1, price }]);
+    setLines((ls) => [...ls, { key: `custom-${Date.now()}`, product_id: null, name: custom.name, size: null, qty: 1, price, future: custom.future }]);
     setCustom(null);
+  }
+
+  /** Cambia una línea entre "se lleva hoy" y "entrega futura". */
+  function toggleFuture(l: Line) {
+    if (!l.product_id) return setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, future: !x.future } : x)));
+    const future = !l.future;
+    if (!future) {
+      const p = products.find((x) => x.id === l.product_id);
+      const left = p ? (l.size ? leftOf(p, l.size) : p.stock === null ? null : p.stock - inCart(p.id)) : null;
+      if (left !== null && left < l.qty) return toast(`No hay stock para llevarse ${l.qty} hoy`, "error");
+    }
+    setLines((ls) => ls.filter((x) => x.key !== l.key));
+    push({ ...l, future });
   }
 
   function changeQty(key: string, d: number) {
@@ -82,9 +108,11 @@ export function PopupPOS({
   function charge() {
     if (!client) return toast("Busca la clienta o créala como nueva.", "error");
     if (!clientOk) return toast("Falta el celular o un email válido de la clienta.", "error");
+    if (hasFuture && !dueDate) return toast("Pon la fecha de entrega de las piezas a futuro.", "error");
     start(async () => {
       const r = await recordSale(popup.id, {
-        lines: lines.map(({ product_id, name, size, qty, price }) => ({ product_id, name, size, qty, price })),
+        lines: lines.map(({ product_id, name, size, qty, price, future }) => ({ product_id, name, size, qty, price, future: !!future })),
+        due_date: hasFuture ? dueDate : null,
         payment_method: method,
         customer_id: client.id,
         customer_name: client.name,
@@ -96,6 +124,7 @@ export function PopupPOS({
       if (r?.notice) toast(r.notice);
       if (r?.warn) toast(r.warn, "error");
       setLines([]);
+      setDueDate("");
       setClient(null);
       setPhone("");
       setEmail("");
@@ -120,6 +149,14 @@ export function PopupPOS({
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{l.name}</div>
                 <div className="text-xs text-gris">{[l.size, money(l.price)].filter(Boolean).join(" · ")}</div>
+                <button
+                  onClick={() => toggleFuture(l)}
+                  className={`mt-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${
+                    l.future ? "bg-lavanda-50 text-lavanda ring-lavanda/40" : "bg-white text-gris ring-black/10"
+                  }`}
+                >
+                  {l.future ? `📅 entrega futura${dueDate ? ` · ${shortDate(dueDate)}` : ""}` : "se lleva hoy ✓"}
+                </button>
               </div>
               <div className="flex items-center gap-1">
                 <button onClick={() => changeQty(l.key, -1)} className="h-8 w-8 rounded-full bg-black/5 text-lg leading-none">−</button>
@@ -129,6 +166,14 @@ export function PopupPOS({
             </li>
           ))}
         </ul>
+      )}
+
+      {hasFuture && (
+        <div className="mt-3 rounded-2xl bg-lavanda-50 p-3">
+          <label className="label">📅 Fecha de entrega de lo que va a futuro *</label>
+          <input type="date" value={dueDate} min={todayISO()} onChange={(e) => setDueDate(e.target.value)} className="input mt-1" />
+          <p className="mt-1 text-xs text-gris">Esas piezas entran al tablero de pedidos como Nuevo. Lo demás queda entregado hoy.</p>
+        </div>
       )}
 
       <div className="mt-4 border-t border-dashed border-black/10 pt-4">
@@ -209,12 +254,11 @@ export function PopupPOS({
           {products.map((p) => {
             const left = p.stock === null ? null : p.stock - inCart(p.id);
             const soldOut = left !== null && left <= 0;
-            const qty = inCart(p.id);
+            const qty = inBag(p.id);
             return (
               <div key={p.id} className="relative">
                 <button
                   onClick={() => tap(p)}
-                  disabled={soldOut && qty === 0}
                   className={`group block w-full overflow-hidden rounded-3xl bg-white text-left ring-1 transition active:scale-[.98] ${
                     qty ? "ring-2 ring-fucsia" : "ring-black/5 hover:shadow-md"
                   }`}
@@ -228,7 +272,7 @@ export function PopupPOS({
                         <span className="text-fucsia">e</span><span className="italic text-lima">h</span>
                       </div>
                     )}
-                    {soldOut && <span className="absolute left-2 top-2 rounded-full bg-tinta px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">Sold out</span>}
+                    {soldOut && <span className="absolute left-2 top-2 rounded-full bg-tinta px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">Sold out · se puede pedir</span>}
                     {!soldOut && left !== null && left <= 3 && (
                       <span className="absolute left-2 top-2 rounded-full bg-lima px-2.5 py-1 text-[11px] text-tinta">¡Quedan {left}!</span>
                     )}
@@ -250,8 +294,8 @@ export function PopupPOS({
                         const left = leftOf(p, s);
                         const out = left !== null && left <= 0;
                         return (
-                          <button key={s} onClick={() => add(p, s)} disabled={out} className={`rounded-full px-3 py-1.5 text-sm ${out ? "bg-black/5 text-gris line-through" : "bg-fucsia-50 text-fucsia hover:bg-fucsia hover:text-white"}`}>
-                            {s}{left !== null && <span className="ml-1 text-xs opacity-70">({Math.max(0, left)})</span>}
+                          <button key={s} onClick={() => add(p, s)} className={`rounded-full px-3 py-1.5 text-sm ${out ? "bg-lavanda-50 text-lavanda" : "bg-fucsia-50 text-fucsia hover:bg-fucsia hover:text-white"}`}>
+                            {s}{left !== null && <span className="ml-1 text-xs opacity-70">{out ? "📅 pedir" : `(${left})`}</span>}
                           </button>
                         );
                       })()
@@ -269,13 +313,17 @@ export function PopupPOS({
               <div className="space-y-2">
                 <input autoFocus value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })} placeholder="¿Qué pieza?" className="input" />
                 <input value={custom.price} onChange={(e) => setCustom({ ...custom, price: e.target.value })} placeholder="Precio" inputMode="decimal" className="input" />
+                <label className="flex items-center justify-center gap-2 text-xs text-gris">
+                  <input type="checkbox" checked={custom.future} onChange={(e) => setCustom({ ...custom, future: e.target.checked })} />
+                  📅 se entrega después
+                </label>
                 <div className="flex gap-1">
                   <button onClick={() => setCustom(null)} className="btn-ghost btn-sm flex-1">Cancelar</button>
                   <button onClick={addCustom} className="btn-primary btn-sm flex-1">Agregar</button>
                 </div>
               </div>
             ) : (
-              <button onClick={() => setCustom({ name: "", price: "" })} className="font-hand text-lg text-lavanda">
+              <button onClick={() => setCustom({ name: "", price: "", future: false })} className="font-hand text-lg text-lavanda">
                 <span className="block text-4xl">＋</span>pieza suelta o custom
               </button>
             )}
