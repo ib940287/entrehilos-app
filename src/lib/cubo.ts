@@ -1,4 +1,5 @@
 import "server-only";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Cliente de la API de CuboPago (https://developers.cubopago.com).
@@ -14,22 +15,43 @@ async function cubo<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   const base = process.env.CUBO_API_URL?.replace(/\/+$/, "");
   const key = process.env.CUBO_API_KEY;
   if (!base || !key) throw new Error("CuboPago no está configurado (CUBO_API_URL y CUBO_API_KEY).");
-  const res = await fetch(`${base}${path}`, {
-    method,
-    headers: { "X-API-KEY": key, "Content-Type": "application/json", Accept: "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-    cache: "no-store",
-    signal: AbortSignal.timeout(20000),
-  });
+  const started = Date.now();
+  let res: Response;
+  try {
+    res = await fetch(`${base}${path}`, {
+      method,
+      headers: { "X-API-KEY": key, "Content-Type": "application/json", Accept: "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch (e) {
+    await logCubo({ direction: "request", method, path, request: body ?? null, status: null, response: { error: String(e) }, duration_ms: Date.now() - started });
+    throw e;
+  }
   const text = await res.text();
   let data: unknown = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* respuesta no JSON */ }
+  await logCubo({ direction: "request", method, path, request: body ?? null, status: res.status, response: data ?? (text ? { raw: text.slice(0, 2000) } : null), duration_ms: Date.now() - started });
   if (!res.ok) {
     const msg = (data as { message?: string | string[] } | null)?.message;
     const detail = Array.isArray(msg) ? msg.join(", ") : msg ?? text.slice(0, 200);
     throw new CuboError(res.status, `CuboPago respondió ${res.status}: ${detail || "sin detalle"}`);
   }
   return data as T;
+}
+
+export const cuboEnv = () => (/sandbox/i.test(process.env.CUBO_API_URL ?? "") ? "sandbox" : "produccion");
+
+/** Guarda la petición/respuesta (o el aviso recibido) para los ejemplos que pide Cubo. Nunca falla ni guarda la llave. */
+export async function logCubo(entry: { direction: "request" | "webhook"; method?: string; path?: string; request?: unknown; status?: number | null; response?: unknown; duration_ms?: number }) {
+  try {
+    const admin = createAdminClient();
+    if (!admin) return;
+    await admin.from("cubo_api_log").insert({ env: cuboEnv(), ...entry });
+  } catch (e) {
+    console.error("[cubo] no se pudo guardar el registro", e);
+  }
 }
 
 export class CuboError extends Error {
@@ -94,4 +116,16 @@ export function cuboPhone(phone: string | null | undefined) {
   if (digits.length === 7 || digits.length === 8) return `+507${digits}`;
   if (digits.startsWith("507") && digits.length >= 10) return `+${digits}`;
   return undefined;
+}
+
+/**
+ * Mensaje claro para la clienta según el motivo de rechazo que da Cubo (código del banco).
+ * Ej.: "51 - FONDOS INSUFICIENTES", "01 - LLAMAR AL EMISOR", "EB - ERROR DE DÍGITO", "30 - ERROR DE FORMATO".
+ */
+export function rejectionMessage(reason: string | null | undefined): string {
+  const code = (reason ?? "").trim().toUpperCase().split(/\s*[-–:]\s*/)[0];
+  if (code === "51" || /FONDOS/.test(reason?.toUpperCase() ?? "")) return "Tu tarjeta no tiene fondos suficientes. Prueba con otra tarjeta.";
+  if (code === "01" || code === "02" || /EMISOR/.test(reason?.toUpperCase() ?? "")) return "Tu banco no autorizó el pago. Llama a tu banco o prueba con otra tarjeta.";
+  if (code === "EB" || code === "30" || /D[ÍI]GITO|FORMATO/.test(reason?.toUpperCase() ?? "")) return "Parece que algún dato de la tarjeta no está bien. Revisa el número, la fecha y el código e inténtalo de nuevo.";
+  return "Tu banco no aprobó el pago. Puedes intentarlo de nuevo con otra tarjeta.";
 }

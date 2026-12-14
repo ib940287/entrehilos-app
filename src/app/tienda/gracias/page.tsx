@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { cuboConfigured } from "@/lib/cubo";
+import { cuboConfigured, rejectionMessage } from "@/lib/cubo";
 import { settlePayment, type PaymentRow } from "@/lib/payments";
 import { money, orderNo } from "@/lib/format";
 import { ClearCart } from "./ClearCart";
@@ -55,7 +55,8 @@ export default async function GraciasPage({ searchParams }: PageProps<"/tienda/g
     return (
       <Box>
         <h1 className="font-serif text-2xl font-bold">El pago no se completó</h1>
-        <p className="mt-2 text-gris">No se hizo ningún cobro. Tu carrito sigue guardado, puedes intentarlo de nuevo con otra tarjeta.</p>
+        <p className="mt-2 text-gris">{rejectionMessage(pay.rejection_reason)}</p>
+        <p className="mt-2 text-sm text-gris">No se hizo ningún cobro y tu carrito sigue guardado.</p>
         <Link href="/tienda/checkout" className="shop-btn mt-6">Intentar de nuevo</Link>
       </Box>
     );

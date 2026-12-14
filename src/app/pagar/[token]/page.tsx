@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { cuboConfigured } from "@/lib/cubo";
+import { cuboConfigured, rejectionMessage } from "@/lib/cubo";
 import { money, orderNo } from "@/lib/format";
 import { PAY_SELECT, payBalance, payTotal, pieceName, settlePayment, settlePendingForOrder, type PayOrder, type PaymentRow } from "@/lib/payments";
 import { startPayment } from "../actions";
@@ -56,11 +56,15 @@ export default async function PagarPage({ params, searchParams }: PageProps<"/pa
 
   // Al volver de Cubo, confirmamos el pago directamente con Cubo (sin esperar el aviso).
   let result: string | null = null;
+  let reason: string | null = null;
   if (cuboConfigured()) {
     try {
       if (typeof volvio === "string" && UUID.test(volvio)) {
         const { data: p } = await admin.from("payments").select("*").eq("id", volvio).eq("order_id", o.id).maybeSingle();
-        if (p) result = await settlePayment(admin, p as PaymentRow);
+        if (p) {
+          result = await settlePayment(admin, p as PaymentRow);
+          if (result === "rechazado") reason = (await admin.from("payments").select("rejection_reason").eq("id", p.id).maybeSingle()).data?.rejection_reason ?? null;
+        }
       } else {
         await settlePendingForOrder(admin, o.id);
       }
@@ -107,7 +111,7 @@ export default async function PagarPage({ params, searchParams }: PageProps<"/pa
           </div>
         ) : (
           <div className="mt-6 space-y-3">
-            {result === "rechazado" && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-700">El pago no se completó. Puedes intentarlo de nuevo con otra tarjeta.</p>}
+            {result === "rechazado" && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-700">El pago no se completó. {rejectionMessage(reason)}</p>}
             {result === "pendiente" && <p className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-800">Todavía no vemos tu pago. Si ya pagaste, recarga esta página en un minuto.</p>}
             {error === "cubo" && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-700">El sistema de pagos no respondió. Intenta de nuevo en un momento.</p>}
             {cuboConfigured() ? (
