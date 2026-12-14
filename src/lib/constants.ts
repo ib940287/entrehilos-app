@@ -1,13 +1,14 @@
 export const STAGES = [
   { key: "nuevo", label: "Nuevo", hint: "Por confirmar o pagar" },
   { key: "bordado", label: "En bordado", hint: "Pagado y en producción" },
+  { key: "listo", label: "Listo para empacar", hint: "Ya bordado (o en stock): planchar y preparar" },
   { key: "empacado", label: "Empacado", hint: "Listo para entregar" },
   { key: "entregado", label: "Entregado", hint: "" },
 ] as const;
 export type Stage = (typeof STAGES)[number]["key"];
 
-// "confirmado" y "listo" ya no se usan (pasaron a "En bordado" y "Empacado"), pero se mantienen por si aparecen en el historial
-const LEGACY: Record<string, string> = { confirmado: "En bordado", listo: "Empacado" };
+// "confirmado" ya no se usa (pasó a "En bordado"), pero se mantiene por si aparece en el historial
+const LEGACY: Record<string, string> = { confirmado: "En bordado" };
 export const stageLabel = (s: string) => STAGES.find((x) => x.key === s)?.label ?? LEGACY[s] ?? s;
 export const nextStage = (s: Stage): Stage | null => {
   const i = STAGES.findIndex((x) => x.key === s);

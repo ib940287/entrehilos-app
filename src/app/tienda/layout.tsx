@@ -18,6 +18,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
     ...kinds.map((k) => ({ href: `/?tipo=${k}`, label: KIND_PLURAL[k] ?? k })),
     { href: "/?ver=custom", label: "Custom a pedido" },
     ...(hasClientas ? [{ href: "/clientas", label: "Clientas" }] : []),
+    { href: "/pedido", label: "Sigue tu pedido" },
     { href: "/tienda/carrito", label: "Carrito" },
   ];
 
@@ -33,12 +34,12 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
               <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima">hilos</span>
             </Link>
             <p className="mt-4 font-serif text-xl italic lowercase text-white">para las que no nacieron para vestirse básicas.</p>
-            <p className="mt-2 max-w-sm text-sm">Bordado a mano en Panamá, en pocas piezas. Cada una se cose cuenta por cuenta, y muchas se hacen solo para ti.</p>
+            <p className="mt-2 max-w-sm text-sm">Bordado a mano en Panamá, en pocas piezas. Cada una se cose bead by bead, y muchas se hacen solo para ti.</p>
           </div>
           <div>
             <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-white">Tienda</h2>
             <ul className="mt-4 space-y-2 text-sm">
-              {nav.filter((n) => n.href !== "/tienda/carrito").map((n) => <li key={n.href}><Link href={n.href} className="hover:text-white">{n.label}</Link></li>)}
+              {nav.filter((n) => n.href !== "/tienda/carrito" && n.href !== "/pedido").map((n) => <li key={n.href}><Link href={n.href} className="hover:text-white">{n.label}</Link></li>)}
             </ul>
           </div>
           <div>
@@ -46,6 +47,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
             <ul className="mt-4 space-y-2 text-sm">
               {hasClientas && <li><Link href="/clientas" className="hover:text-white">Clientas y reseñas</Link></li>}
               <li><Link href="/tienda/carrito" className="hover:text-white">Carrito</Link></li>
+              <li><Link href="/pedido" className="hover:text-white">Sigue tu pedido</Link></li>
               <li>Retiro gratis en El Cangrejo o Tumba Muerto</li>
               <li>Delivery en Ciudad de Panamá</li>
             </ul>

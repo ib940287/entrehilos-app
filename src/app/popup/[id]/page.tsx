@@ -11,9 +11,9 @@ import { pickableProducts } from "@/lib/popup-products";
 import { cash } from "@/lib/cash";
 
 type Sale = {
-  id: string; number: number; created_at: string; payment_method: string | null; amount_paid: number;
+  id: string; number: number; created_at: string; payment_method: string | null; amount_paid: number; due_date: string | null;
   customers: { name: string } | null;
-  order_items: { product_id: string | null; qty: number; unit_price: number; unit_cost: number | null; design: string | null; size: string | null; products: { name: string } | null }[];
+  order_items: { product_id: string | null; qty: number; unit_price: number; unit_cost: number | null; design: string | null; size: string | null; stage: string; products: { name: string } | null }[];
 };
 
 export default async function PopupSummary({ params }: PageProps<"/popup/[id]">) {
@@ -23,7 +23,7 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
     supabase.from("popups").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("orders")
-      .select("id, number, created_at, payment_method, amount_paid, customers(name), order_items(product_id, qty, unit_price, unit_cost, design, size, products(name))")
+      .select("id, number, created_at, payment_method, amount_paid, due_date, customers(name), order_items(product_id, qty, unit_price, unit_cost, design, size, stage, products(name))")
       .eq("popup_id", id)
       .order("created_at", { ascending: false }),
     supabase.from("expenses").select("id, concept, amount, category, paid_by").eq("popup_id", id).order("created_at", { ascending: false }),
@@ -178,7 +178,14 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
                 {sales.map((o) => (
                   <tr key={o.id}>
                     <td className="whitespace-nowrap text-gris">{time(o.created_at)}</td>
-                    <td>{o.order_items.map((i) => `${i.qty}× ${i.products?.name ?? i.design ?? "pieza"}${i.size ? ` (${i.size})` : ""}`).join(", ")}</td>
+                    <td>
+                      {o.order_items.map((i) => `${i.qty}× ${i.products?.name ?? i.design ?? "pieza"}${i.size ? ` (${i.size})` : ""}`).join(", ")}
+                      {o.order_items.some((i) => i.stage !== "entregado") && (
+                        <Link href={`/pedidos/${o.id}`} className="ml-2 whitespace-nowrap rounded-full bg-lavanda-50 px-2 py-0.5 text-[11px] text-lavanda">
+                          📅 por entregar{o.due_date ? ` · ${shortDate(o.due_date)}` : ""}
+                        </Link>
+                      )}
+                    </td>
                     <td>{o.customers?.name ?? "—"}</td>
                     <td>{o.payment_method}</td>
                     <td className="text-right font-medium tabular-nums">{cash(o.amount_paid)}</td>

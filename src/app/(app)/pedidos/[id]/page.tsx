@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_SELECT, itemTitle, orderBalance, orderCost, orderStage, orderTotal, isDone } from "@/lib/orders";
 import { STAGES, SIZES, stageLabel } from "@/lib/constants";
-import { dueLabel, money, priorityOf, shortDate } from "@/lib/format";
+import { dueLabel, money, priorityOf, shortDate, orderNo } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { OrderFields } from "@/components/OrderFields";
 import { PaymentChip, PriorityChip } from "@/components/ui";
@@ -32,6 +32,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
   const cost = orderCost(o);
   const done = isDone(o);
   const payUrl = o.pay_token ? `${siteOrigin(await headers())}/pagar/${o.pay_token}` : null;
+  const trackUrl = o.pay_token ? `${siteOrigin(await headers())}/pedido/${o.pay_token}` : null;
   const cardPayments = (payments ?? []).filter((p) => p.status !== "pendiente" || !(payments ?? []).some((q) => q.status === "pagado")).slice(0, 6);
   const items = [...(o.order_items ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
 
@@ -40,7 +41,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
       <div>
         <Link href="/pedidos" className="text-sm text-gris">← Pedidos</Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="h1">#{o.number} · {o.for_stock ? <span className="text-lavanda">Producción para stock</span> : o.customers?.name ?? "Sin cliente"}</h1>
+          <h1 className="h1">#{orderNo(o.number)} · {o.for_stock ? <span className="text-lavanda">Producción para stock</span> : o.customers?.name ?? "Sin cliente"}</h1>
           <PriorityChip p={priorityOf(o.due_date, o.urgent, done)} text={done ? "Entregado" : dueLabel(o.due_date)} />
           {!o.for_stock && <PaymentChip status={o.payment_status} />}
           {o.urgent && <span className="chip bg-fucsia text-white ring-fucsia">Urgente</span>}
@@ -84,6 +85,18 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
         </span>
       </div>
 
+      {trackUrl && (
+        <section className="card p-5">
+          <h2 className="h2">Seguimiento</h2>
+          <p className="mb-2 mt-1 text-sm text-gris">La clienta ve en qué etapa va su pedido (se actualiza solo al mover las piezas). También lo encuentra en la tienda con el #{orderNo(o.number)} y su correo o celular.</p>
+          <PayLink
+            url={trackUrl}
+            phone={o.customers?.phone ?? null}
+            text={`Hola ${o.customers?.name.split(" ")[0] ?? ""}! Aquí puedes seguir tu pedido #${orderNo(o.number)} de entrehilos:`}
+          />
+        </section>
+      )}
+
       {(payUrl && orderBalance(o) > 0 || cardPayments.length > 0) && (
         <section className="card p-5">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -102,7 +115,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
               <PayLink
                 url={payUrl}
                 phone={o.customers?.phone ?? null}
-                text={`Hola ${o.customers?.name.split(" ")[0] ?? ""}! Aquí puedes pagar tu pedido #${o.number} de entrehilos con tarjeta:`}
+                text={`Hola ${o.customers?.name.split(" ")[0] ?? ""}! Aquí puedes pagar tu pedido #${orderNo(o.number)} de entrehilos con tarjeta:`}
               />
             </>
           )}

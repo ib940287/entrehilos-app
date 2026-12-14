@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cuboConfigured, rejectionMessage } from "@/lib/cubo";
 import { settlePayment, type PaymentRow } from "@/lib/payments";
-import { money } from "@/lib/format";
+import { money, orderNo } from "@/lib/format";
 import { ClearCart } from "./ClearCart";
 
 export const metadata: Metadata = { title: "Gracias · entrehilos", robots: { index: false } };
@@ -31,14 +32,16 @@ export default async function GraciasPage({ searchParams }: PageProps<"/tienda/g
   if (!pay) return <Box><h1 className="font-serif text-2xl font-bold">No encontramos tu pago</h1><Link href="/" className="shop-btn mt-6">Volver a la tienda</Link></Box>;
 
   if (pay.status === "pagado") {
-    const { data: order } = pay.order_id ? await admin.from("orders").select("number, delivery_method, pickup_point").eq("id", pay.order_id).maybeSingle() : { data: null };
+    const { data: order } = pay.order_id ? await admin.from("orders").select("number, pay_token, delivery_method, pickup_point").eq("id", pay.order_id).maybeSingle() : { data: null };
+    // Pago confirmado: la clienta sigue su pedido en la página de seguimiento.
+    if (order?.pay_token) redirect(`/pedido/${order.pay_token}?gracias=1`);
     const email = (pay.checkout as { customer?: { email?: string } } | null)?.customer?.email;
     return (
       <Box>
         <ClearCart />
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700">✓</div>
         <h1 className="mt-3 font-serif text-2xl font-bold">¡Gracias por tu compra!</h1>
-        {order && <p className="mt-1 text-lg">Pedido <strong>#{order.number}</strong> · {money(pay.amount)}</p>}
+        {order && <p className="mt-1 text-lg">Pedido <strong>#{orderNo(order.number)}</strong> · {money(pay.amount)}</p>}
         <p className="mt-3 text-gris">
           {email ? <>Te enviamos la factura a <strong>{email}</strong>. </> : null}
           {order?.delivery_method === "delivery" ? "Te escribimos para coordinar el delivery." : order?.pickup_point ? `Te avisamos cuando esté listo para retirar en ${order.pickup_point}.` : "Te avisamos cuando esté listo."}

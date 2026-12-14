@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { quickSale } from "@/app/(app)/pedidos/actions";
 import { createExpense } from "@/app/(app)/gastos/actions";
 import { CARD_METHOD, CUBO_POS, EXPENSE_CATEGORIES, PICKUP_POINTS } from "@/lib/constants";
-import { money } from "@/lib/format";
+import { money, orderNo } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
 import { toast } from "./toast";
 import { ProductOptions } from "./ProductOptions";
@@ -91,7 +91,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
         paid: paid === "si", payment_method: paid === "si" ? method : null,
       });
       if ("error" in r) return toast(r.error, "error");
-      toast(`Pedido #${r.number} registrado ✿`);
+      toast(`Pedido #${orderNo(r.number)} registrado ✿`);
       if (r.notice) toast(r.notice);
       if (r.warn) toast(r.warn, "error");
       setCreated(r);
@@ -102,7 +102,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
     return (
       <div className="py-4 text-center">
         <div className="text-5xl">✿</div>
-        <p className="mt-2 font-serif text-2xl font-bold">Pedido #{created.number} listo</p>
+        <p className="mt-2 font-serif text-2xl font-bold">Pedido #{orderNo(created.number)} listo</p>
         <p className="font-hand text-lg text-lavanda">ya quedó guardado</p>
         <div className="mt-5 grid gap-2">
           <a href={`/pedidos/${created.id}/factura`} target="_blank" rel="noreferrer" className="btn-secondary">Ver factura PDF</a>

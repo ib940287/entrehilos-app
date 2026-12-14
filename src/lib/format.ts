@@ -83,3 +83,18 @@ export function daysBetween(start: string, end: string | null | undefined) {
   if (!end) return 1;
   return Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
 }
+
+/**
+ * Número de pedido que se ve (tienda, facturas, correos y app): serie 19990## → 1999000 + número interno.
+ * Pedido 79 = 1999079, pedido 5 = 1999005; del 100 al 999 sigue igual de largo (100 = 1999100).
+ */
+export const ORDER_SERIES = 1999000;
+export const orderNo = (n: number | string | null | undefined) => (n === null || n === undefined || n === "" ? "—" : String(ORDER_SERIES + Number(n)));
+/** Lo que escribe la clienta ("#1999079", "1999079" o "79") → número interno, o null. */
+export function parseOrderNo(raw: string | null | undefined): number | null {
+  const d = (raw ?? "").replace(/\D/g, "");
+  if (!d || d.length > 9) return null;
+  const n = Number(d);
+  const internal = n > ORDER_SERIES ? n - ORDER_SERIES : n;
+  return internal > 0 && internal < 1_000_000 ? internal : null;
+}

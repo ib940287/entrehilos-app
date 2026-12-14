@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { EXPENSE_CATEGORIES } from "@/lib/constants";
-import { money, shortDate, todayISO } from "@/lib/format";
+import { money, shortDate, todayISO, orderNo } from "@/lib/format";
 import type { Expense } from "@/lib/types";
 import { BarList, Empty, PageHeader, Stat } from "@/components/ui";
 import { ExpenseForm } from "@/components/ExpenseForm";
@@ -71,7 +71,7 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
             drops={drops ?? []}
             products={products ?? []}
             materials={materials ?? []}
-            orders={(orders ?? []).map((o) => ({ id: o.id, name: `#${o.number} · ${(o.customers as unknown as { name: string } | null)?.name ?? ""}` }))}
+            orders={(orders ?? []).map((o) => ({ id: o.id, name: `#${orderNo(o.number)} · ${(o.customers as unknown as { name: string } | null)?.name ?? ""}` }))}
             payers={payers}
             today={todayISO()}
           />
@@ -116,7 +116,7 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
                   <td>{e.concept}{e.supplier && <div className="text-xs text-gris">{e.supplier}{e.quantity ? ` · ${Number(e.quantity)} uds` : ""}</div>}</td>
                   <td className="text-gris">{e.category}</td>
                   <td className="text-gris">
-                    {e.scope === "general" ? "General" : e.scope === "drop" ? e.drops?.name : e.scope === "producto" ? e.products?.name : e.scope === "insumo" ? e.materials?.name : e.orders ? `Pedido #${e.orders.number}` : "—"}
+                    {e.scope === "general" ? "General" : e.scope === "drop" ? e.drops?.name : e.scope === "producto" ? e.products?.name : e.scope === "insumo" ? e.materials?.name : e.orders ? `Pedido #${orderNo(e.orders.number)}` : "—"}
                     {e.scope !== "drop" && e.drops?.name && e.scope !== "general" ? ` · ${e.drops.name}` : e.scope === "general" && e.drops?.name ? ` · ${e.drops.name}` : ""}
                   </td>
                   <td>{e.paid_by}{e.paid_by !== "entrehilos" && <div className={`text-xs ${e.reimbursed ? "text-emerald-700" : "text-lavanda"}`}>{e.reimbursed ? "devuelto" : "por devolver"}</div>}</td>
