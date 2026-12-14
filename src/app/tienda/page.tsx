@@ -7,7 +7,7 @@ import { ReelHero } from "./ReelHero";
 import { LineTabs, type Line } from "./LineTabs";
 import { JoinSection } from "./JoinSection";
 import { SpottedCarousel, type SpottedItem } from "./ugc/SpottedCarousel";
-import { DEFAULT_REEL, SEEN_ON_U } from "./seen-on-u";
+import { SEEN_ON_U } from "./seen-on-u";
 import { CUSTOM_DESIGNS } from "./custom-designs";
 import { CustomRequestForm } from "./CustomRequestForm";
 import { photoAlt } from "./ugc/alt";
@@ -139,11 +139,16 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   // "seen on u": solo fotos de clientas reales (nunca fotos de la marca ni de inventario). Sin fotos, la sección no sale.
   const spotted: SpottedItem[] = [...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/clientas" })), ...SEEN_ON_U.map((m) => ({ id: m.src, src: m.src, alt: m.alt, handle: m.handle ?? "", href: "/clientas", video: m.video, poster: m.poster }))];
 
+  // Portada: el video subido en el admin primero y después los videos de clientas; sin videos, fotos de la marca.
+  const clientVideos = SEEN_ON_U.filter((m) => m.video).map((m) => ({ src: m.src, alt: m.alt, video: true, poster: m.poster ?? null }));
+  const reelVideos = [...(hero.video ? [{ src: hero.video, alt: "Video de entrehilos: piezas bordadas a mano en Panamá", video: true, poster: hero.poster }] : []), ...clientVideos];
+  const reel = reelVideos.length ? reelVideos : reelSlides().map((p) => ({ src: p.src, alt: p.alt }));
+
   return (
     <main>
       <JsonLd data={storeJsonLd()} />
       <JsonLd data={listJsonLd("Colección entrehilos", all)} />
-      <ReelHero video={hero.video ?? DEFAULT_REEL.video} poster={hero.video ? hero.poster : DEFAULT_REEL.poster} slides={reelSlides()} instagram={IG} eyebrow={isXmasSeason() ? "xmas drop" : "nuevo drop"} />
+      <ReelHero items={reel} instagram={IG} eyebrow={isXmasSeason() ? "xmas drop" : "nuevo drop"} />
 
       <LineTabs lines={lines} />
 
