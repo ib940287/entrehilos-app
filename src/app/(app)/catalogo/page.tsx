@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { kindLabel } from "@/lib/constants";
-import { pct, shortDate } from "@/lib/format";
+import { pct } from "@/lib/format";
 import type { Product, StockRow } from "@/lib/types";
 import { Empty, PageHeader } from "@/components/ui";
 import { ProductFields } from "@/components/ProductFields";
@@ -9,6 +9,7 @@ import { createProduct, togglePublic } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
 import { StockChips, StockCountForm, sortedStock } from "@/components/StockCounts";
 import { cash } from "@/lib/cash";
+import { shortDate } from "@/lib/format";
 
 type P = Product & { drops: { name: string } | null };
 
