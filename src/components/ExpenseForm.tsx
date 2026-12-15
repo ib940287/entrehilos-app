@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ActionForm } from "./ActionForm";
+import { PhotoInput } from "./PhotoInput";
 import { EXPENSE_CATEGORIES, EXPENSE_SCOPES } from "@/lib/constants";
 
 type Opt = { id: string; name: string };
@@ -58,7 +59,7 @@ export function ExpenseForm({
       {scope === "pedido" && (
         <div><label className="label">Pedido</label><select name="order_id" className="input" required><option value="">—</option>{orders.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
       )}
-      <div className="md:col-span-2"><label className="label">Foto del recibo</label><input type="file" name="receipt" accept="image/*,application/pdf" capture="environment" className="input" /></div>
+      <div className="md:col-span-2"><label className="label">Foto del recibo</label><PhotoInput name="receipt" accept="image/*,application/pdf" capture="environment" /></div>
       <div className="md:col-span-2"><label className="label">Notas</label><input name="notes" className="input" /></div>
       <button className="btn-primary md:col-span-4 md:w-fit">Guardar gasto</button>
     </ActionForm>

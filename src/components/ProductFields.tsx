@@ -1,5 +1,6 @@
 import { PRODUCT_KINDS, PRODUCT_LINES } from "@/lib/constants";
 import type { Product } from "@/lib/types";
+import { PhotoInput } from "./PhotoInput";
 
 export function ProductFields({ p, drops }: { p?: Product; drops: { id: string; name: string }[] }) {
   const line = p?.line ?? "coleccion";
@@ -39,7 +40,7 @@ export function ProductFields({ p, drops }: { p?: Product; drops: { id: string; 
         </select>
       </div>
       <div className="md:col-span-2"><label className="label">Descripción (se ve en la tienda)</label><textarea name="description" rows={2} defaultValue={p?.description ?? ""} className="input" /></div>
-      <div><label className="label">Foto</label><input name="image" type="file" accept="image/*" className="input" /></div>
+      <div><label className="label">Foto</label><PhotoInput name="image" /></div>
       <div className="flex flex-col justify-end gap-2 pb-2 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" name="is_public" defaultChecked={p?.is_public} className="h-4 w-4 accent-fucsia" />Mostrar en la tienda pública</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="active" value="on" defaultChecked={p ? p.active : true} className="h-4 w-4 accent-fucsia" />Activo</label>

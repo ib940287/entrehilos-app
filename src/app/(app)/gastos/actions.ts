@@ -11,7 +11,12 @@ export async function createExpense(fd: FormData) {
   const amount = num(fd.get("amount")) ?? 0;
   const quantity = num(fd.get("quantity"));
   const material_id = scope === "insumo" ? str(fd.get("material_id")) : null;
-  const receipt_url = await uploadFile(supabase, "receipts", fd.get("receipt"));
+  let receipt_url: string | null;
+  try {
+    receipt_url = await uploadFile(supabase, "receipts", fd.get("receipt"));
+  } catch (e) {
+    return fail(`No se pudo subir el recibo: ${(e as Error).message}`);
+  }
   const { error } = await supabase.from("expenses").insert({
     date: str(fd.get("date")) ?? undefined,
     concept: str(fd.get("concept"))!,

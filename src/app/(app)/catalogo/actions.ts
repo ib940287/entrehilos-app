@@ -25,7 +25,12 @@ function productFields(fd: FormData) {
 
 export async function createProduct(fd: FormData) {
   const supabase = await createClient();
-  const image_url = await uploadFile(supabase, "products", fd.get("image"));
+  let image_url: string | null;
+  try {
+    image_url = await uploadFile(supabase, "products", fd.get("image"));
+  } catch (e) {
+    return fail(`No se pudo subir la foto: ${(e as Error).message}`);
+  }
   const { data, error } = await supabase.from("products").insert({ ...productFields(fd), image_url }).select("id").single();
   if (error) return fail(error);
   revalidatePath("/catalogo");
@@ -34,7 +39,12 @@ export async function createProduct(fd: FormData) {
 
 export async function updateProduct(id: string, fd: FormData) {
   const supabase = await createClient();
-  const image_url = await uploadFile(supabase, "products", fd.get("image"));
+  let image_url: string | null;
+  try {
+    image_url = await uploadFile(supabase, "products", fd.get("image"));
+  } catch (e) {
+    return fail(`No se pudo subir la foto: ${(e as Error).message}`);
+  }
   const { error } = await supabase.from("products").update({ ...productFields(fd), ...(image_url && { image_url }) }).eq("id", id);
   if (error) return fail(error);
   revalidatePath("/catalogo", "layout");
