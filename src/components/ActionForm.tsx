@@ -72,7 +72,10 @@ export function ActionForm({
         toast(chosen.success);
         throw e;
       }
-      toast("No se pudo guardar. Revisa tu conexión e intenta de nuevo.", "error");
+      // No sabemos si el servidor alcanzó a guardar: a veces sí guardó y lo que falló fue la respuesta.
+      console.error("ActionForm:", e);
+      const detail = e instanceof Error && e.message ? ` (${e.message.slice(0, 120)})` : "";
+      toast(`No se pudo confirmar el guardado${detail}. Recarga la página para ver si quedó; si no, intenta de nuevo.`, "error");
     } finally {
       setPending(false);
     }
