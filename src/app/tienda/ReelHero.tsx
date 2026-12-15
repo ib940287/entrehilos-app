@@ -13,23 +13,29 @@ type Props = {
   items: ReelItem[];
   instagram: string;
   eyebrow: string;
+  /** Canción de fondo (mp3). Arranca apagada: los navegadores no dejan sonar audio sin que la persona toque. */
+  music?: string;
 };
 
 const HEART = "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z";
 
 /**
- * Portada tipo reel de Instagram con varios videos.
+ * Portada tipo reel de Instagram (fotos y/o videos), con música de fondo opcional.
  * En escritorio: título grande partido en dos con un teléfono en el centro.
  * En celular: el reel ocupa toda la pantalla y el título va encima, abajo.
  * Cada video pasa solo al terminar; tocar la derecha (o deslizar) pasa al siguiente y la izquierda vuelve.
  */
-export function ReelHero({ items, instagram, eyebrow }: Props) {
+export function ReelHero({ items, instagram, eyebrow, music }: Props) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [liked, setLiked] = useState(false);
   const [burst, setBurst] = useState(0);
+  const [sound, setSound] = useState(false);
+  const [visible, setVisible] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const count = Math.max(1, items.length);
   const cur = items[i] ?? items[0];
@@ -54,6 +60,23 @@ export function ReelHero({ items, instagram, eyebrow }: Props) {
     if (!paused) v.play().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
+
+  // Música: suena solo si la persona la prendió, el reel no está en pausa y la portada se ve en pantalla.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || !music) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [music]);
+
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    a.volume = 0.6;
+    if (sound && !paused && visible) a.play().catch(() => setSound(false));
+    else a.pause();
+  }, [sound, paused, visible]);
 
   function togglePause() {
     const v = videoRef.current;
@@ -83,7 +106,8 @@ export function ReelHero({ items, instagram, eyebrow }: Props) {
   const arrow = "flex h-10 w-10 items-center justify-center rounded-full border border-tinta/25 bg-white/70 text-tinta backdrop-blur transition hover:border-tinta";
 
   return (
-    <section className="relative overflow-hidden md:bg-crema" aria-label="Portada">
+    <section ref={sectionRef} className="relative overflow-hidden md:bg-crema" aria-label="Portada">
+      {music && <audio ref={audioRef} src={music} loop preload="none" />}
       {/* Fondo difuminado (solo escritorio) */}
       <div aria-hidden className="pointer-events-none absolute inset-0 hidden md:block">
         <div className="absolute -left-40 top-10 h-[34rem] w-[34rem] rounded-full bg-fucsia-100/70 blur-3xl" />
@@ -138,8 +162,8 @@ export function ReelHero({ items, instagram, eyebrow }: Props) {
             {/* Zonas para tocar: izquierda vuelve, derecha pasa al siguiente (como las historias). */}
             {count > 1 && (
               <div className="absolute inset-x-0 bottom-[30%] top-20 flex">
-                <button type="button" onClick={() => go(-1)} aria-label="Video anterior" className="h-full w-[35%] cursor-w-resize focus:outline-none" />
-                <button type="button" onClick={() => go(1)} aria-label="Siguiente video" className="h-full flex-1 cursor-e-resize focus:outline-none" />
+                <button type="button" onClick={() => go(-1)} aria-label="Anterior" className="h-full w-[35%] cursor-w-resize focus:outline-none" />
+                <button type="button" onClick={() => go(1)} aria-label="Siguiente" className="h-full flex-1 cursor-e-resize focus:outline-none" />
               </div>
             )}
 
@@ -160,7 +184,17 @@ export function ReelHero({ items, instagram, eyebrow }: Props) {
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white font-serif text-sm font-bold italic text-fucsia ring-2 ring-fucsia">eh</span>
                 <span className="text-sm font-semibold">{instagram}</span>
                 <span className="text-sm text-white/75">{eyebrow}</span>
-                <button type="button" onClick={togglePause} aria-label={paused ? "Reproducir" : "Pausar"} className="relative z-10 ml-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/20 backdrop-blur">
+                {music && (
+                  <button type="button" onClick={() => setSound((on) => !on)} aria-label={sound ? "Silenciar la música" : "Escuchar la música"} aria-pressed={sound} className="relative z-10 ml-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/20 backdrop-blur">
+                    {!sound && <span aria-hidden className="absolute inset-0 animate-pulse rounded-full ring-2 ring-white/70" />}
+                    {sound ? (
+                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M17 9l5 6M22 9l-5 6" /></svg>
+                    )}
+                  </button>
+                )}
+                <button type="button" onClick={togglePause} aria-label={paused ? "Reproducir" : "Pausar"} className={`relative z-10 ${music ? "" : "ml-auto "}flex h-9 w-9 items-center justify-center rounded-full bg-black/20 backdrop-blur`}>
                   {paused ? (
                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
                   ) : (
@@ -192,7 +226,7 @@ export function ReelHero({ items, instagram, eyebrow }: Props) {
 
             {/* Abajo: etiqueta, título (en celular), botones */}
             <div className="absolute inset-x-0 bottom-0 z-10 p-5 pb-7 text-white md:p-4 md:pb-5">
-              <Link href="/?ver=coleccion" className="inline-flex items-center gap-2 rounded-full bg-black/30 px-3 py-1 text-[11px] uppercase tracking-[0.2em] backdrop-blur">
+              <Link href="/clientas" className="inline-flex items-center gap-2 rounded-full bg-black/30 px-3 py-1 text-[11px] uppercase tracking-[0.2em] backdrop-blur">
                 <span className="h-1.5 w-1.5 rounded-full bg-lima" aria-hidden />{eyebrow}
               </Link>
               <h1 className="mt-3 font-serif text-[2.6rem] italic leading-[0.95] lowercase md:sr-only">
@@ -207,9 +241,9 @@ export function ReelHero({ items, instagram, eyebrow }: Props) {
           </div>
           {count > 1 && (
             <div className="mt-3 hidden items-center justify-center gap-3 md:flex">
-              <button type="button" onClick={() => go(-1)} aria-label="Video anterior" className={arrow}>←</button>
+              <button type="button" onClick={() => go(-1)} aria-label="Anterior" className={arrow}>←</button>
               <span className="text-[11px] uppercase tracking-[0.25em] text-gris">{i + 1} / {count}</span>
-              <button type="button" onClick={() => go(1)} aria-label="Siguiente video" className={arrow}>→</button>
+              <button type="button" onClick={() => go(1)} aria-label="Siguiente" className={arrow}>→</button>
             </div>
           )}
         </div>
