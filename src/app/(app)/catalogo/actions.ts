@@ -20,7 +20,17 @@ function productFields(fd: FormData) {
     description: str(fd.get("description")),
     is_public: fd.get("is_public") === "on",
     active: fd.get("active") !== "off",
+    // Pre-order: solo en la Colección. Si no está marcado, se borra la fecha.
+    preorder: fd.get("line") !== "custom" && fd.get("preorder") === "on",
+    preorder_date: fd.get("line") !== "custom" && fd.get("preorder") === "on" ? str(fd.get("preorder_date")) : null,
   };
+}
+
+// Mientras la base no tenga la migración 0027 (pre-orders), se guarda el producto sin esas columnas.
+const missingPreorder = (e: { message: string } | null) => !!e && /preorder/.test(e.message);
+function withoutPreorder<T extends { preorder: unknown; preorder_date: unknown }>(f: T) {
+  const { preorder: _p, preorder_date: _d, ...rest } = f; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return rest;
 }
 
 export async function createProduct(fd: FormData) {
@@ -31,8 +41,10 @@ export async function createProduct(fd: FormData) {
   } catch (e) {
     return fail(`No se pudo subir la foto: ${(e as Error).message}`);
   }
-  const { data, error } = await supabase.from("products").insert({ ...productFields(fd), image_url }).select("id").single();
-  if (error) return fail(error);
+  const fields = productFields(fd);
+  let { data, error } = await supabase.from("products").insert({ ...fields, image_url }).select("id").single();
+  if (missingPreorder(error)) ({ data, error } = await supabase.from("products").insert({ ...withoutPreorder(fields), image_url }).select("id").single());
+  if (error || !data) return fail(error ?? "No se pudo crear el producto");
   revalidatePath("/catalogo");
   redirect(`/catalogo/${data.id}`);
 }
@@ -45,7 +57,9 @@ export async function updateProduct(id: string, fd: FormData) {
   } catch (e) {
     return fail(`No se pudo subir la foto: ${(e as Error).message}`);
   }
-  const { error } = await supabase.from("products").update({ ...productFields(fd), ...(image_url && { image_url }) }).eq("id", id);
+  const fields = productFields(fd);
+  let { error } = await supabase.from("products").update({ ...fields, ...(image_url && { image_url }) }).eq("id", id);
+  if (missingPreorder(error)) ({ error } = await supabase.from("products").update({ ...withoutPreorder(fields), ...(image_url && { image_url }) }).eq("id", id));
   if (error) return fail(error);
   revalidatePath("/catalogo", "layout");
   revalidatePath("/tienda");

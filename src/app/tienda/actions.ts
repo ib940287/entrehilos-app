@@ -10,6 +10,8 @@ import { checkCode, subscribe, type SubscribeResult } from "@/lib/subscribers";
 export type CartProduct = {
   id: string; name: string; price: number; image_url: string | null; line: string;
   stock: Record<string, number>;
+  /** Pre-order: se puede pedir sin stock (fecha de entrega estimada, si hay). */
+  preorder: boolean; preorder_date: string | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,15 +21,20 @@ export async function cartProducts(ids: string[]): Promise<CartProduct[]> {
   const clean = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, 50);
   if (!clean.length) return [];
   const supabase = await createClient();
-  const { data } = await supabase
+  type Row = { id: string; name: string; price: number; image_url: string | null; line: string; preorder?: boolean; preorder_date?: string | null; product_stock: { size: string; qty: number }[] | null };
+  const query = (cols: string) => supabase
     .from("products")
-    .select("id,name,price,image_url,line,product_stock(size,qty)")
+    .select(`id,name,price,image_url,line,${cols}product_stock(size,qty)`)
     .in("id", clean)
     .eq("is_public", true)
-    .eq("active", true);
+    .eq("active", true)
+    .returns<Row[]>();
+  const first = await query("preorder,preorder_date,");
+  const data = first.error ? (await query("")).data : first.data; // base sin la migración 0027 de pre-orders
   return (data ?? []).map((p) => ({
     id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url, line: p.line,
-    stock: Object.fromEntries(((p.product_stock ?? []) as { size: string; qty: number }[]).map((s) => [s.size, s.qty])),
+    stock: Object.fromEntries((p.product_stock ?? []).map((s) => [s.size, s.qty])),
+    preorder: p.line === "coleccion" && !!p.preorder, preorder_date: p.preorder_date ?? null,
   }));
 }
 

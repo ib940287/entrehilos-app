@@ -9,7 +9,7 @@ import { variantLabel } from "@/lib/variants";
 export type SizeStock = { size: string; qty: number };
 
 /** Talla (o color), cantidad, "Agregar al carrito" y "Comprar ahora". */
-export function AddToCart({ product, sizes }: { product: { id: string; name: string; price: number; image_url: string | null }; sizes: SizeStock[] }) {
+export function AddToCart({ product, sizes, preorder = false }: { product: { id: string; name: string; price: number; image_url: string | null }; sizes: SizeStock[]; preorder?: boolean }) {
   const router = useRouter();
   const lines = useCart();
   const single = sizes.length === 1;
@@ -59,7 +59,7 @@ export function AddToCart({ product, sizes }: { product: { id: string; name: str
               );
             })}
           </div>
-          {size && stock > 0 && stock <= 3 && <p className="mt-2 text-xs text-fucsia">Quedan {stock} en {size}</p>}
+          {!preorder && size && stock > 0 && stock <= 3 && <p className="mt-2 text-xs text-fucsia">Quedan {stock} en {size}</p>}
         </div>
       )}
 
@@ -82,7 +82,7 @@ export function AddToCart({ product, sizes }: { product: { id: string; name: str
         <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/30 px-4 pt-20" onClick={() => setAdded(null)}>
           <div className="w-full max-w-sm bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between text-sm">
-              <span>✓ ¡Agregado!</span>
+              <span>✓ ¡Agregado!{preorder ? " · pre-order" : ""}</span>
               <button type="button" aria-label="Cerrar" onClick={() => setAdded(null)} className="text-lg">×</button>
             </div>
             <div className="mt-4 flex gap-3">

@@ -7,6 +7,7 @@ import { money } from "@/lib/format";
 import { embroideryOf } from "@/lib/constants";
 import { cartProducts, type CartProduct } from "../actions";
 import { productPath } from "@/lib/seo";
+import { PREORDER_MAX, preorderLabel } from "@/lib/preorder";
 
 export type PricedLine = CartLine & { product: CartProduct; available: number; price: number };
 
@@ -31,7 +32,7 @@ export function usePricedCart() {
         const e = embroideryOf(l.custom.embroidery);
         return product.line === "coleccion" || !e ? [] : [{ ...l, product, available: 20, price: e.price }];
       }
-      const available = product.line === "coleccion" ? product.stock[l.size ?? ""] ?? 0 : 0;
+      const available = product.line !== "coleccion" ? 0 : product.preorder ? PREORDER_MAX : product.stock[l.size ?? ""] ?? 0;
       return [{ ...l, product, available, price: product.price }];
     });
     const subtotal = priced.reduce((s, l) => s + l.price * Math.min(l.qty, l.available), 0);
@@ -72,6 +73,7 @@ export function CartView() {
                   <span className="whitespace-nowrap text-sm">{money(l.price * l.qty)}</span>
                 </div>
                 {l.size && l.size !== "única" && l.size !== "propio" && <span className="text-xs text-gris">{variantLabel(l.size)}: {l.size}</span>}
+                {l.product.preorder && !l.custom && <span className="text-xs text-lavanda">Pre-order · {preorderLabel(l.product.preorder_date)}</span>}
                 {l.custom && (
                   <span className="text-xs text-gris">
                     Bordado {embroideryOf(l.custom.embroidery)?.label.toLowerCase()}
