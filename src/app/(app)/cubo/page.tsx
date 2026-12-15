@@ -97,18 +97,20 @@ export default async function CuboPage({ searchParams }: PageProps<"/cubo">) {
             </table>
           </div>
         )}
-        <p className="mt-3 text-xs text-gris">Si una tarjeta era extranjera, toca &quot;Local&quot; para marcarla como internacional: suma {fees.intl_pct}% a su comisión.</p>
+        <p className="mt-3 text-xs text-gris">Si una tarjeta era extranjera, toca &quot;Local&quot; para marcarla como internacional: suma {fees.intl_pct}% a su comisión (más ITBMS).</p>
       </section>
 
       <details className="card mt-6 p-5">
         <summary className="cursor-pointer font-medium">Tarifas de Cubo</summary>
-        <ActionForm action={saveFees} success="Tarifas guardadas" className="mt-4 grid gap-3 sm:grid-cols-4">
-          <div><label className="label">% por transacción</label><input name="pct" inputMode="decimal" defaultValue={fees.pct} className="input" /></div>
-          <div><label className="label">Fee POS ($)</label><input name="pos_fee" inputMode="decimal" defaultValue={fees.pos_fee} className="input" /></div>
-          <div><label className="label">Fee link de pago ($)</label><input name="link_fee" inputMode="decimal" defaultValue={fees.link_fee} className="input" /></div>
+        <ActionForm action={saveFees} success="Tarifas guardadas" className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div><label className="label">% comisión</label><input name="pct" inputMode="decimal" defaultValue={fees.pct} className="input" /></div>
           <div><label className="label">% extra internacional</label><input name="intl_pct" inputMode="decimal" defaultValue={fees.intl_pct} className="input" /></div>
-          <p className="text-xs text-gris sm:col-span-3">Comisión = monto × % (+ % internacional si aplica) + fee fijo. Si Cubo te da una tarifa preferencial, cámbiala aquí.</p>
-          <button className="btn-primary sm:col-span-1">Guardar tarifas</button>
+          <div><label className="label">% ITBMS sobre la comisión</label><input name="itbms_pct" inputMode="decimal" defaultValue={fees.itbms_pct} className="input" /></div>
+          <div><label className="label">Fee transacción POS ($)</label><input name="pos_fee" inputMode="decimal" defaultValue={fees.pos_fee} className="input" /></div>
+          <div><label className="label">Fee transacción link ($)</label><input name="link_fee" inputMode="decimal" defaultValue={fees.link_fee} className="input" /></div>
+          <div><label className="label">3D Secure, solo link ($)</label><input name="threeds_fee" inputMode="decimal" defaultValue={fees.threeds_fee} className="input" /></div>
+          <p className="text-xs text-gris sm:col-span-2">Retención = monto × % comisión (+ % internacional si aplica) + ITBMS sobre esas comisiones + fee de transacción + 3D Secure si es link. Ej.: $93 local por link = 3.67 + 0.26 + 0.15 + 0.20 = $4.28, neto $88.72.</p>
+          <button className="btn-primary">Guardar tarifas</button>
         </ActionForm>
       </details>
     </div>

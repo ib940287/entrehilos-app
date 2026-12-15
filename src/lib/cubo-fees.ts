@@ -1,22 +1,35 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CARD_METHOD, CUBO_POS } from "./constants";
 
-export type CuboFees = { pct: number; pos_fee: number; link_fee: number; intl_pct: number };
-export const DEFAULT_FEES: CuboFees = { pct: 3.95, pos_fee: 0.15, link_fee: 0.35, intl_pct: 1.45 };
+export type CuboFees = { pct: number; pos_fee: number; link_fee: number; threeds_fee: number; intl_pct: number; itbms_pct: number };
+export const DEFAULT_FEES: CuboFees = { pct: 3.95, pos_fee: 0.15, link_fee: 0.15, threeds_fee: 0.2, intl_pct: 1.45, itbms_pct: 7 };
 export type CuboKind = "pos" | "link";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Comisión de Cubo para una transacción: % (+% internacional) + fee fijo según POS o link de pago. */
-export function cuboFee(amount: number, kind: CuboKind, international: boolean, f: CuboFees) {
-  const pct = f.pct + (international ? f.intl_pct : 0);
-  return r2((amount * pct) / 100 + (kind === "pos" ? f.pos_fee : f.link_fee));
+/**
+ * Lo que Cubo retiene de una transacción, igual que su simulador:
+ * comisión % + comisión internacional % (si aplica) + ITBMS sobre esas comisiones
+ * + fee de transacción + 3D Secure (solo link de pago / tienda).
+ * Ej.: $93 Visa local por link = 3.67 + 0.15 + 0.26 + 0.20 = 4.28 → neto 88.72.
+ */
+export function cuboFeeParts(amount: number, kind: CuboKind, international: boolean, f: CuboFees) {
+  const commission = r2((amount * f.pct) / 100);
+  const intl = international ? r2((amount * f.intl_pct) / 100) : 0;
+  const itbms = r2(((commission + intl) * f.itbms_pct) / 100);
+  const txFee = kind === "pos" ? f.pos_fee : f.link_fee;
+  const threeds = kind === "link" ? f.threeds_fee : 0;
+  return { commission, intl, itbms, txFee, threeds, total: r2(commission + intl + itbms + txFee + threeds) };
 }
 
+export const cuboFee = (amount: number, kind: CuboKind, international: boolean, f: CuboFees) =>
+  cuboFeeParts(amount, kind, international, f).total;
+
 export async function loadFees(supabase: SupabaseClient): Promise<CuboFees> {
-  const { data } = await supabase.from("cubo_fees").select("pct, pos_fee, link_fee, intl_pct").eq("id", 1).maybeSingle();
+  const { data } = await supabase.from("cubo_fees").select("*").eq("id", 1).maybeSingle();
   if (!data) return DEFAULT_FEES;
-  return { pct: Number(data.pct), pos_fee: Number(data.pos_fee), link_fee: Number(data.link_fee), intl_pct: Number(data.intl_pct) };
+  const v = (k: keyof CuboFees) => (data[k] == null ? DEFAULT_FEES[k] : Number(data[k]));
+  return { pct: v("pct"), pos_fee: v("pos_fee"), link_fee: v("link_fee"), threeds_fee: v("threeds_fee"), intl_pct: v("intl_pct"), itbms_pct: v("itbms_pct") };
 }
 
 export const cuboKindOf = (method: string | null | undefined): CuboKind | null =>
