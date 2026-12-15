@@ -10,6 +10,8 @@ export type Material = {
   stock: number; min_stock: number; supplier: string | null; notes: string | null;
 };
 export type Product = {
+  /** Pre-order: se vende sin stock, con entrega a futuro (preorder_date = fecha estimada). */
+  preorder?: boolean; preorder_date?: string | null;
   id: string; name: string; kind: string; design: string | null; drop_id: string | null;
   price: number; labor_cost: number; sizes: string[]; stock: number | null;
   image_url: string | null; gallery?: string[] | null; cuanto_url: string | null; description: string | null;

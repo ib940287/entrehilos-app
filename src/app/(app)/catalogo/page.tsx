@@ -9,6 +9,7 @@ import { createProduct, togglePublic } from "./actions";
 import { ActionForm } from "@/components/ActionForm";
 import { StockChips, StockCountForm, sortedStock } from "@/components/StockCounts";
 import { cash } from "@/lib/cash";
+import { shortDate } from "@/lib/format";
 
 type P = Product & { drops: { name: string } | null };
 
@@ -74,7 +75,7 @@ export default async function CatalogoPage() {
                     {p.image_url ? <img src={p.image_url} alt="" className="h-16 w-16 rounded-xl object-cover" /> : <div className="h-16 w-16 rounded-xl bg-fucsia-50" />}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <Link href={`/catalogo/${p.id}`} className="font-medium text-fucsia">{p.name}</Link>
+                        <Link href={`/catalogo/${p.id}`} className="font-medium text-fucsia">{p.name}{p.preorder && <span className="chip ml-2 bg-lavanda-50 align-middle text-lavanda ring-lavanda/30">pre-order{p.preorder_date ? ` · ${shortDate(p.preorder_date)}` : ""}</span>}</Link>
                         <span className="text-2xl font-semibold tabular-nums leading-none">{p.stock ?? 0}</span>
                       </div>
                       <div className="text-xs text-gris">
