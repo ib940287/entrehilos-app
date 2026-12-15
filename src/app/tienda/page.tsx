@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { KIND_PLURAL, publicProducts } from "./shop-data";
 import { ProductCard } from "./ProductCard";
 import { AtelierSection, CustomPick, PanamaBanner, XmasSection, reelSlides } from "./BrandSections";
-import { OG_IMAGE, isXmasSeason } from "./brand-photos";
+import { OG_IMAGE } from "./brand-photos";
 import { ReelHero } from "./ReelHero";
 import { LineTabs, type Line } from "./LineTabs";
 import { JoinSection } from "./JoinSection";
@@ -11,7 +11,6 @@ import { SEEN_ON_U } from "./seen-on-u";
 import { CUSTOM_DESIGNS } from "./custom-designs";
 import { CustomRequestForm } from "./CustomRequestForm";
 import { photoAlt } from "./ugc/alt";
-import { heroMedia } from "@/lib/shop-settings";
 import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
 import { TestimonialCarousel } from "./ugc/TestimonialCarousel";
 import { JsonLd, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absUrl, productPath, storeJsonLd } from "@/lib/seo";
@@ -129,7 +128,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
     { key: "custom", label: "Custom", href: "/?ver=custom", products: custom },
   ];
 
-  const [ugc, hero] = await Promise.all([publicUgc(), heroMedia()]);
+  const ugc = await publicUgc();
   const photos = galleryPhotos(ugc.photos);
   const reviews = reviewViews(ugc.reviews);
   // Las reseñas sin foto propia se acompañan con fotos de clientas (sin repetir la misma seguida).
@@ -139,16 +138,16 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   // "seen on u": solo fotos de clientas reales (nunca fotos de la marca ni de inventario). Sin fotos, la sección no sale.
   const spotted: SpottedItem[] = [...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/clientas" })), ...SEEN_ON_U.map((m) => ({ id: m.src, src: m.src, alt: m.alt, handle: m.handle ?? "", href: "/clientas", video: m.video, poster: m.poster }))];
 
-  // Portada: el video subido en el admin primero y después los videos de clientas; sin videos, fotos de la marca.
-  const clientVideos = SEEN_ON_U.filter((m) => m.video).map((m) => ({ src: m.src, alt: m.alt, video: true, poster: m.poster ?? null }));
-  const reelVideos = [...(hero.video ? [{ src: hero.video, alt: "Video de entrehilos: piezas bordadas a mano en Panamá", video: true, poster: hero.poster }] : []), ...clientVideos];
-  const reel = reelVideos.length ? reelVideos : reelSlides().map((p) => ({ src: p.src, alt: p.alt }));
+  // Portada: el reel pasa solo fotos de clientas (las mismas de "seen on u", sin videos); sin fotos, fotos de la marca.
+  // Las de seen-on-u.ts van primero (ahí se ordena cuál abre el reel) y después las subidas desde el admin.
+  const clientPhotos = [...SEEN_ON_U.filter((m) => !m.video), ...photos.slice(0, 16).map((p) => ({ src: p.image_url, alt: photoAlt(p) }))].map((m) => ({ src: m.src, alt: m.alt }));
+  const reel = clientPhotos.length ? clientPhotos : reelSlides().map((p) => ({ src: p.src, alt: p.alt }));
 
   return (
     <main>
       <JsonLd data={storeJsonLd()} />
       <JsonLd data={listJsonLd("Colección entrehilos", all)} />
-      <ReelHero items={reel} instagram={IG} eyebrow={isXmasSeason() ? "xmas drop" : "nuevo drop"} />
+      <ReelHero items={reel} instagram={IG} eyebrow="seen on u" music="/musica/reel.mp3" />
 
       <LineTabs lines={lines} />
 

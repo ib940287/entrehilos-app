@@ -9,6 +9,11 @@ const ph = (file: string, alt: string): SeenMedia => ({ src: `/clientas/${file}`
 const vid = (n: number, alt: string): SeenMedia => ({ src: `/clientas/video-${n}.mp4`, poster: `/clientas/video-${n}.jpg`, alt, video: true });
 
 export const SEEN_ON_U: SeenMedia[] = [
+  ph("clienta-colores-tank.jpg", "Clienta con tank top blanca bordada con letras de colores en mostacillas"),
+  ph("clienta-cumple-legal.jpg", "Clienta en su cumpleaños con tank top blanca bordada legal en rojo"),
+  ph("clienta-concierto-1.jpg", "Clienta en un concierto con tank top blanca bordada en colores"),
+  ph("clienta-concierto-2.jpg", "Dos clientas en un concierto con tank tops blancas bordadas en colores"),
+  ph("clienta-tank-celeste.jpg", "Clienta con tank top celeste bordada con un círculo de mostacillas blancas"),
   vid(2, "Clienta mostrando su tote de denim y t-shirt bordados con la frase la ocasión especial es hoy"),
   ph("clienta-wife-1.jpg", "Clienta con tank top bordada Wife of the party y jeans"),
   ph("clienta-frase-2.jpg", "Clienta en Foz do Iguaçu con t-shirt bordado lo malo siempre se sabe y lo bueno nunca se cuenta"),
