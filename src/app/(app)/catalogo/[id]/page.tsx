@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { money, pct } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { ProductFields } from "@/components/ProductFields";
+import { ProductPhotos } from "@/components/ProductPhotos";
 import { addRecipeLine, copyRecipe, deleteProduct, removeRecipeLine, updateProduct } from "../actions";
 import { ActionForm } from "@/components/ActionForm";
 import { cash } from "@/lib/cash";
@@ -41,6 +42,11 @@ export default async function ProductoPage({ params }: PageProps<"/catalogo/[id]
           <p className="text-sm text-gris">Costo {cash(unitCost)} · Precio {cash(product.price)} · Ganancia {cash(margin)} ({product.price ? pct(margin / Number(product.price)) : "—"})</p>
         </div>
       </div>
+
+      <section id="fotos" className="card scroll-mt-20 p-5">
+        <h2 className="h2 mb-3">Fotos</h2>
+        <ProductPhotos productId={id} main={product.image_url} gallery={product.gallery ?? []} />
+      </section>
 
       {product.line === "coleccion" && (
         <section className="card p-5">

@@ -12,7 +12,7 @@ export type Material = {
 export type Product = {
   id: string; name: string; kind: string; design: string | null; drop_id: string | null;
   price: number; labor_cost: number; sizes: string[]; stock: number | null;
-  image_url: string | null; cuanto_url: string | null; description: string | null;
+  image_url: string | null; gallery?: string[] | null; cuanto_url: string | null; description: string | null;
   is_public: boolean; active: boolean; line: ProductLine;
 };
 /** Colección = se hace para stock (stock por talla). Custom = base para pedidos únicos, sin stock. */

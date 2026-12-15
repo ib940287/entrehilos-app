@@ -40,7 +40,11 @@ export function ProductFields({ p, drops }: { p?: Product; drops: { id: string; 
         </select>
       </div>
       <div className="md:col-span-2"><label className="label">Descripción (se ve en la tienda)</label><textarea name="description" rows={2} defaultValue={p?.description ?? ""} className="input" /></div>
-      <div><label className="label">Foto</label><PhotoInput name="image" /></div>
+      {p ? (
+        <p className="self-end pb-2 text-sm text-gris">Las fotos se cambian arriba, en <a href="#fotos" className="underline">Fotos</a>.</p>
+      ) : (
+        <div><label className="label">Foto principal</label><PhotoInput name="image" /><p className="mt-1 text-xs text-gris">Al guardar puedes agregar más fotos.</p></div>
+      )}
       <div className="flex flex-col justify-end gap-2 pb-2 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" name="is_public" defaultChecked={p?.is_public} className="h-4 w-4 accent-fucsia" />Mostrar en la tienda pública</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="active" value="on" defaultChecked={p ? p.active : true} className="h-4 w-4 accent-fucsia" />Activo</label>

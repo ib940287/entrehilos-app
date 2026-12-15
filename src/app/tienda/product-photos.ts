@@ -14,9 +14,16 @@ export const PRODUCT_PHOTOS: Record<string, ProductPhoto[]> = {
   ],
 };
 
-/** Todas las fotos del producto para la galería: la principal primero y luego las extra, sin repetir. */
-export function productGallery(id: string, imageUrl: string | null, alt: string): ProductPhoto[] {
-  const extra = PRODUCT_PHOTOS[id] ?? [];
-  const main = imageUrl ? [{ src: imageUrl, alt }] : [];
-  return [...main, ...extra.filter((ph) => ph.src !== imageUrl)];
+/**
+ * Todas las fotos del producto para la galería: la principal primero, luego las que se subieron
+ * en el admin (columna gallery) y al final las fijas de este archivo, sin repetir.
+ */
+export function productGallery(id: string, imageUrl: string | null, alt: string, uploaded: string[] | null = []): ProductPhoto[] {
+  const all = [
+    ...(imageUrl ? [{ src: imageUrl, alt }] : []),
+    ...(uploaded ?? []).map((src, n) => ({ src, alt: `${alt} · foto ${n + 2}` })),
+    ...(PRODUCT_PHOTOS[id] ?? []),
+  ];
+  const seen = new Set<string>();
+  return all.filter((ph) => !seen.has(ph.src) && seen.add(ph.src));
 }
