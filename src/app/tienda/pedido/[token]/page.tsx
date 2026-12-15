@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { variantLabel } from "@/lib/variants";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -121,7 +122,7 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{i.products?.name ?? "Pieza"}{i.qty > 1 ? ` × ${i.qty}` : ""}</p>
-                    <p className="truncate text-sm text-gris">{[i.size && `Talla ${i.size}`, i.design].filter(Boolean).join(" · ")}</p>
+                    <p className="truncate text-sm text-gris">{[i.size && `${variantLabel(i.size)} ${i.size}`, i.design].filter(Boolean).join(" · ")}</p>
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${s === 4 ? "bg-lima-50 text-lima-700" : s >= 1 ? "bg-fucsia-50 text-fucsia-700" : "bg-black/5 text-gris"}`}>
                     {["Recibida", "En bordado", "Lista para empacar", "Empacada", "Entregada"][s]}

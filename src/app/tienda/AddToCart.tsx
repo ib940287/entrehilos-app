@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cart, useCart } from "@/lib/cart";
 import { money } from "@/lib/format";
+import { variantLabel } from "@/lib/variants";
 
 export type SizeStock = { size: string; qty: number };
 
-/** Talla, cantidad, "Agregar al carrito" y "Comprar ahora". */
+/** Talla (o color), cantidad, "Agregar al carrito" y "Comprar ahora". */
 export function AddToCart({ product, sizes }: { product: { id: string; name: string; price: number; image_url: string | null }; sizes: SizeStock[] }) {
   const router = useRouter();
   const lines = useCart();
@@ -20,6 +21,7 @@ export function AddToCart({ product, sizes }: { product: { id: string; name: str
   const inCart = lines.find((l) => !l.custom && l.productId === product.id && l.size === size)?.qty ?? 0;
   const max = Math.max(0, stock - inCart);
   const soldOut = sizes.every((s) => s.qty <= 0);
+  const label = variantLabel(sizes[0]?.size);
 
   function add(goCheckout: boolean) {
     if (!size || max <= 0) return false;
@@ -39,7 +41,7 @@ export function AddToCart({ product, sizes }: { product: { id: string; name: str
     <div className="space-y-5">
       {!single && (
         <div>
-          <div className="mb-2 text-sm">Talla</div>
+          <div className="mb-2 text-sm">{label}</div>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {sizes.map((s) => {
               const out = s.qty <= 0;
@@ -69,7 +71,7 @@ export function AddToCart({ product, sizes }: { product: { id: string; name: str
 
       <div className="space-y-3">
         <button type="button" className="shop-btn-outline" disabled={!size || max <= 0} onClick={() => add(false)}>
-          {!size ? "Elige una talla" : max <= 0 ? "Ya están todas en tu carrito" : "Agregar al carrito"}
+          {!size ? (label === "Color" ? "Elige un color" : "Elige una talla") : max <= 0 ? "Ya están todas en tu carrito" : "Agregar al carrito"}
         </button>
         <button type="button" className="shop-btn" disabled={!size || (max <= 0 && inCart === 0)} onClick={() => { if (!add(true) && inCart > 0) router.push("/tienda/checkout"); }}>
           Comprar ahora
@@ -88,7 +90,7 @@ export function AddToCart({ product, sizes }: { product: { id: string; name: str
               <div className="text-sm">
                 <div className="font-serif font-bold">{product.name}</div>
                 <div className="text-gris">{money(product.price)}{added.qty > 1 ? ` × ${added.qty}` : ""}</div>
-                {added.size && added.size !== "única" && <div className="text-xs text-gris">Talla: {added.size}</div>}
+                {added.size && added.size !== "única" && <div className="text-xs text-gris">{variantLabel(added.size)}: {added.size}</div>}
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">

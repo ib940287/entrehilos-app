@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { variantLabel } from "@/lib/variants";
 import Link from "next/link";
 import { cart, useCart, type CartLine } from "@/lib/cart";
 import { money } from "@/lib/format";
@@ -70,7 +71,7 @@ export function CartView() {
                   <Link href={productPath(l.product)} className="text-sm leading-snug">{l.product.name}</Link>
                   <span className="whitespace-nowrap text-sm">{money(l.price * l.qty)}</span>
                 </div>
-                {l.size && l.size !== "única" && l.size !== "propio" && <span className="text-xs text-gris">Talla: {l.size}</span>}
+                {l.size && l.size !== "única" && l.size !== "propio" && <span className="text-xs text-gris">{variantLabel(l.size)}: {l.size}</span>}
                 {l.custom && (
                   <span className="text-xs text-gris">
                     Bordado {embroideryOf(l.custom.embroidery)?.label.toLowerCase()}
