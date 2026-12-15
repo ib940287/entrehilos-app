@@ -63,7 +63,7 @@ export function XmasSection() {
           </p>
           <ul className="mt-4 flex flex-wrap gap-2 text-xs text-gris">
             {["Bordado a mano", "Mostacillas y perlas", "Pocas piezas"].map((t) => (
-              <li key={t} className="flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-lima-700" aria-hidden />{t}</li>
+              <li key={t} className="flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-lima" aria-hidden />{t}</li>
             ))}
           </ul>
           <div className="mt-5 grid grid-cols-3 gap-2 md:gap-3">

@@ -60,7 +60,7 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
             </nav>
           </div>
           <Link href="/" className="text-[1.9rem] leading-none" aria-label="entrehilos, inicio">
-            <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima-700">hilos</span>
+            <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima">hilos</span>
           </Link>
           <div className="flex items-center gap-1 justify-self-end">
             <Link href="/pedido" aria-label="Track your order" className="hidden h-10 items-center gap-1.5 px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta transition hover:text-fucsia sm:flex">
@@ -79,7 +79,7 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
             <Link href="/" className="text-[1.9rem] leading-none">
-              <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima-700">hilos</span>
+              <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima">hilos</span>
             </Link>
             <div className="justify-self-end"><CartButton /></div>
           </div>

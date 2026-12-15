@@ -46,8 +46,8 @@ export default async function SuscriptoresPage({ searchParams }: PageProps<"/sus
                     <span className="font-mono text-xs">{s.discount_code}</span>{" "}
                     {s.code_used_at
                       ? s.code_order_id
-                        ? <Link href={`/pedidos/${s.code_order_id}`} className="chip bg-lima-50 text-lima-700 ring-lima/40">usado · ver pedido</Link>
-                        : <span className="chip bg-lima-50 text-lima-700 ring-lima/40">usado</span>
+                        ? <Link href={`/pedidos/${s.code_order_id}`} className="chip bg-lima text-tinta ring-lima">usado · ver pedido</Link>
+                        : <span className="chip bg-lima text-tinta ring-lima">usado</span>
                       : <span className="chip bg-black/5 text-gris ring-black/10">sin usar</span>}
                   </td>
                   <td className="whitespace-nowrap">{shortDate(s.created_at)}</td>

@@ -60,8 +60,8 @@ function Thread({ g, segs, progress, current, done, play }: { g: Geo; segs: numb
           <stop offset="100%" stopColor="#efeae6" />
         </radialGradient>
         <radialGradient id={`seed-on-${id}`} cx="35%" cy="30%" r="80%">
-          <stop offset="0%" stopColor="#f3f7a0" />
-          <stop offset="100%" stopColor="#a9b01c" />
+          <stop offset="0%" stopColor="#cdd629" />
+          <stop offset="100%" stopColor="#cdd629" />
         </radialGradient>
         <filter id={`soft-${id}`} x="-50%" y="-50%" width="200%" height="200%">
           <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#2b2d42" floodOpacity="0.18" />
@@ -93,7 +93,7 @@ function Thread({ g, segs, progress, current, done, play }: { g: Geo; segs: numb
             cy={y}
             r={g.vertical ? 6 : 7}
             fill={on ? `url(#seed-on-${id})` : "#fff"}
-            stroke={on ? "#8f961a" : "#2b2d42"}
+            stroke={on ? "#cdd629" : "#2b2d42"}
             strokeOpacity={on ? 0.6 : 0.15}
             strokeWidth="1.5"
             className={on ? "eh-seed" : undefined}

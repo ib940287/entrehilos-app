@@ -105,7 +105,7 @@ export default async function ResenasPage({ searchParams }: PageProps<"/resenas"
                     <div className="truncate text-xs text-gris">{productName(p.product_id) ?? "Sin pieza"}</div>
                     <div className="flex flex-wrap gap-1">
                       <ActionForm action={togglePhoto.bind(null, p.id, "published", !p.published)} success={p.published ? "Oculta de la tienda" : "Publicada"}>
-                        <button className={`chip ${p.published ? "bg-lima-50 text-lima-700 ring-lima/40" : "bg-black/5 text-gris ring-black/10"}`}>{p.published ? "✓ Publicada" : "Oculta"}</button>
+                        <button className={`chip ${p.published ? "bg-lima text-tinta ring-lima" : "bg-black/5 text-gris ring-black/10"}`}>{p.published ? "✓ Publicada" : "Oculta"}</button>
                       </ActionForm>
                       <ActionForm action={togglePhoto.bind(null, p.id, "featured", !p.featured)} success={p.featured ? "Ya no es destacada" : "Destacada"}>
                         <button className={`chip ${p.featured ? "bg-fucsia-50 text-fucsia ring-fucsia/30" : "bg-black/5 text-gris ring-black/10"}`}>{p.featured ? "★ Destacada" : "☆ Destacar"}</button>

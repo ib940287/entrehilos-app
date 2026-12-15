@@ -27,7 +27,7 @@ export function ProductCard({ p, className = "" }: { p: ShopProduct; className?:
         {p.image_url ? (
           <ShopImage src={p.image_url} alt={productAlt(p)} sizes="(min-width: 768px) 25vw, 70vw" className={`transition duration-500 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
         ) : (
-          <div className="flex h-full items-center justify-center font-serif text-3xl"><span className="font-bold text-fucsia">entre</span><span className="font-bold italic text-lima-700">hilos</span></div>
+          <div className="flex h-full items-center justify-center font-serif text-3xl"><span className="font-bold text-fucsia">entre</span><span className="font-bold italic text-lima">hilos</span></div>
         )}
         {tag && <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${out ? "bg-white text-tinta" : pre ? "bg-lavanda text-white" : "bg-white text-lavanda"}`}>{tag}</span>}
       </div>

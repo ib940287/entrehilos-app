@@ -15,7 +15,7 @@ export function StockChips({ rows }: { rows: StockRow[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {rows.map((r) => (
-        <span key={r.size} className={`chip ${r.qty > 0 ? "bg-lima-50 text-lima-700 ring-lima/40" : "bg-red-50 text-red-600 ring-red-200"}`}>
+        <span key={r.size} className={`chip ${r.qty > 0 ? "bg-lima text-tinta ring-lima" : "bg-red-50 text-red-600 ring-red-200"}`}>
           {r.size} · <strong className="tabular-nums">{r.qty > 0 ? r.qty : "agotado"}</strong>
         </span>
       ))}
