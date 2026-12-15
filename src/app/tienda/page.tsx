@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { KIND_PLURAL, publicProducts } from "./shop-data";
+import { KIND_PLURAL, piecesOfKind, publicProducts, shopKinds, type ShopRow } from "./shop-data";
+import { COLLECTIONS } from "@/lib/constants";
+import Link from "next/link";
 import { ProductCard } from "./ProductCard";
 import { AtelierSection, CustomPick, PanamaBanner, XmasSection, reelSlides } from "./BrandSections";
 import { OG_IMAGE } from "./brand-photos";
@@ -26,15 +28,17 @@ const KIND_SEO: Record<string, string> = {
   camisa: "Camisas bordadas a mano en Panamá",
   tote: "Tote bags bordadas a mano en Panamá",
   cartera: "Carteras bordadas a mano en Panamá",
+  accesorio: "Accesorios bordados a mano en Panamá",
 };
 
 export async function generateMetadata({ searchParams }: PageProps<"/tienda">): Promise<Metadata> {
-  const { tipo, ver } = await searchParams;
+  const { tipo, ver, col } = await searchParams;
   const all = await publicProducts();
   const first = all.find((p) => p.image_url);
   const listImage = first?.image_url ? { url: absUrl(first.image_url), alt: "Ropa bordada a mano por entrehilos" } : { url: `${SITE_URL}/icon-512.png` };
   // Portada: foto de la marca; listados: la primera pieza con foto.
-  const images = typeof tipo === "string" || typeof ver === "string" ? [listImage] : [{ url: absUrl(OG_IMAGE.src), alt: OG_IMAGE.alt }];
+  const colLabel = typeof col === "string" ? COLLECTIONS.find((c) => c.key === col)?.label : undefined;
+  const images = typeof tipo === "string" || typeof ver === "string" || colLabel ? [listImage] : [{ url: absUrl(OG_IMAGE.src), alt: OG_IMAGE.alt }];
   let title = `${SITE_NAME} | Ropa bordada a mano en Panamá`;
   let description = SITE_DESCRIPTION;
   let canonical = "/";
@@ -42,6 +46,10 @@ export async function generateMetadata({ searchParams }: PageProps<"/tienda">): 
     title = `${KIND_SEO[tipo] ?? KIND_PLURAL[tipo] ?? "Tienda"} | ${SITE_NAME}`;
     description = `${KIND_SEO[tipo] ?? KIND_PLURAL[tipo] ?? "Piezas"} por entrehilos. Diseños únicos y cantidades limitadas. Compra en línea con retiro o delivery en Ciudad de Panamá.`;
     canonical = `/?tipo=${encodeURIComponent(tipo)}`;
+  } else if (colLabel) {
+    title = `${colLabel}: ropa bordada a mano en Panamá | ${SITE_NAME}`;
+    description = `La ${colLabel} de entrehilos: piezas bordadas a mano en Panamá, listas para llevar. Pocas de cada diseño. Compra en línea con tarjeta.`;
+    canonical = `/?col=${col}`;
   } else if (typeof ver === "string") {
     const l = LIST_SEO[ver] ?? LIST_SEO.coleccion;
     title = `${l.title} | ${SITE_NAME}`;
@@ -66,14 +74,23 @@ function listJsonLd(name: string, items: { name: string }[]) {
   };
 }
 
+/** Agrupa la Colección por colección, en el orden de COLLECTIONS; las piezas sin colección van al final. */
+function collectionGroups(items: ShopRow[]) {
+  const groups = COLLECTIONS.map((c) => ({ key: c.key as string, label: c.label as string, products: items.filter((p) => p.collection === c.key) }));
+  const rest = items.filter((p) => !COLLECTIONS.some((c) => c.key === p.collection));
+  return [...groups, { key: "mas", label: "más piezas", products: rest }].filter((g) => g.products.length > 0);
+}
+
 const WA = process.env.NEXT_PUBLIC_WHATSAPP;
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 
 export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
-  const { tipo, ver } = await searchParams;
+  const { tipo, ver, col } = await searchParams;
   const all = await publicProducts();
   const coleccion = all.filter((p) => p.line === "coleccion");
   const custom = all.filter((p) => p.line !== "coleccion");
+  // Carteras son carteras: su sección junta las de colección y las custom/a pedido.
+  const ofKind = (k: string) => piecesOfKind(all, k);
   const wa = (text: string) => (WA ? `https://wa.me/${WA}?text=${encodeURIComponent(text)}` : `https://instagram.com/${IG}`);
 
   // ---------- Custom: carrusel de customs que hemos hecho + formulario (sin precios) ----------
@@ -99,9 +116,44 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
     );
   }
 
+  // ---------- Colección: una sección por colección (vida, panamá, xmas) y al final las piezas sin colección ----------
+  const groups = collectionGroups(coleccion.filter((p) => p.kind !== "cartera" && p.kind !== "accesorio"));
+  const oneCol = typeof col === "string" ? groups.find((g) => g.key === col) : undefined;
+  if (typeof tipo !== "string" && (ver === "coleccion" || oneCol)) {
+    const shown = oneCol ? [oneCol] : groups;
+    const chip = "shrink-0 rounded-full px-4 py-2 text-sm ring-1 transition";
+    return (
+      <main className="mx-auto max-w-6xl px-4 pb-8 pt-8">
+        <JsonLd data={listJsonLd(oneCol?.label ?? "Colección entrehilos", shown.flatMap((g) => g.products))} />
+        <h1 className="text-center font-serif text-3xl font-bold lowercase">{oneCol?.label ?? "colección entrehilos"}</h1>
+        <p className="mx-auto mt-2 max-w-md text-center text-sm text-gris">Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.</p>
+        {groups.length > 1 && (
+          <nav aria-label="Colecciones" className="no-scrollbar mt-6 flex justify-start gap-2 overflow-x-auto md:justify-center">
+            <Link href="/?ver=coleccion" className={`${chip} ${!oneCol ? "bg-tinta text-white ring-tinta" : "bg-white ring-black/10 hover:ring-tinta"}`}>todas</Link>
+            {groups.map((g) => (
+              <Link key={g.key} href={`/?col=${g.key}`} className={`${chip} lowercase ${oneCol?.key === g.key ? "bg-tinta text-white ring-tinta" : "bg-white ring-black/10 hover:ring-tinta"}`}>{g.label}</Link>
+            ))}
+          </nav>
+        )}
+        {shown.length === 0 ? (
+          <p className="py-20 text-center text-gris">Pronto nuevas piezas ✿</p>
+        ) : (
+          shown.map((g) => (
+            <section key={g.key} id={g.key} className="mt-10 scroll-mt-24" aria-labelledby={`col-${g.key}`}>
+              {!oneCol && <h2 id={`col-${g.key}`} className="mb-5 font-serif text-2xl italic lowercase md:text-3xl">{g.label}</h2>}
+              <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4">
+                {g.products.map((p) => <ProductCard key={p.id} p={p} />)}
+              </div>
+            </section>
+          ))
+        )}
+      </main>
+    );
+  }
+
   // ---------- Listado (una categoría o todo) ----------
   if (typeof tipo === "string" || typeof ver === "string") {
-    const list = typeof tipo === "string" ? coleccion.filter((p) => p.kind === tipo) : ver === "custom" ? custom : ver === "todo" ? all : coleccion;
+    const list = typeof tipo === "string" ? ofKind(tipo) : ver === "custom" ? custom : ver === "todo" ? all : coleccion;
     const title = typeof tipo === "string" ? KIND_PLURAL[tipo] ?? tipo : ver === "custom" ? "Custom a pedido" : ver === "todo" ? "Todo" : "Colección entrehilos";
     const intro = "Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.";
     return (
@@ -121,10 +173,10 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   }
 
   // ---------- Inicio (estructura tipo reel: portada, líneas, taller, destacado, custom, spotted, únete) ----------
-  const kinds = [...new Set(coleccion.map((p) => p.kind))];
+  const kinds = shopKinds(all);
   const lines: Line[] = [
     ...(kinds.length > 1 ? [{ key: "todo", label: "Lo nuevo", href: "/?ver=coleccion", products: coleccion }] : []),
-    ...kinds.map((k) => ({ key: k, label: KIND_PLURAL[k] ?? k, href: `/?tipo=${k}`, products: coleccion.filter((p) => p.kind === k) })),
+    ...kinds.map((k) => ({ key: k, label: KIND_PLURAL[k] ?? k, href: `/?tipo=${k}`, products: ofKind(k) })),
     { key: "custom", label: "Custom", href: "/?ver=custom", products: custom },
   ];
 

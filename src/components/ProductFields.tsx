@@ -1,4 +1,4 @@
-import { PRODUCT_KINDS, PRODUCT_LINES } from "@/lib/constants";
+import { COLLECTIONS, PRODUCT_KINDS, PRODUCT_LINES } from "@/lib/constants";
 import type { Product } from "@/lib/types";
 import { PhotoInput } from "./PhotoInput";
 
@@ -31,6 +31,13 @@ export function ProductFields({ p, drops }: { p?: Product; drops: { id: string; 
         <label className="label">Tallas (separadas por coma)</label>
         <input name="sizes" defaultValue={p?.sizes?.join(", ") ?? ""} className="input" placeholder="regular fit, oversize fit  ·  S, M, L  ·  única" />
         <p className="mt-1 text-xs text-gris">En la Colección, cada talla lleva su propio conteo de stock.</p>
+      </div>
+      <div>
+        <label className="label">Colección en la tienda</label>
+        <select name="collection" defaultValue={p?.collection ?? ""} className="input">
+          <option value="">Ninguna (sale en “más piezas”)</option>
+          {COLLECTIONS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+        </select>
       </div>
       <div>
         <label className="label">Drop (opcional)</label>

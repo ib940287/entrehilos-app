@@ -40,12 +40,21 @@ export const PRODUCT_KINDS = [
   { key: "camisa", label: "Camisa" },
   { key: "tote", label: "Tote" },
   { key: "cartera", label: "Cartera" },
+  { key: "accesorio", label: "Accesorio" },
   { key: "otro", label: "Otro" },
 ];
 export const PRODUCT_LINES = [
   { key: "coleccion", label: "Colección entrehilos", hint: "Se hace en cantidad para tener en stock. Lleva inventario por talla." },
   { key: "custom", label: "Custom made", hint: "Base para pedidos únicos (tote, t-shirt, tank…). Se hace por pedido, sin stock." },
 ] as const;
+/** Colecciones de la tienda (solo productos de la Colección). El orden es el de la tienda. */
+export const COLLECTIONS = [
+  { key: "vida", label: "vida collection" },
+  { key: "panama", label: "panamá collection" },
+  { key: "xmas", label: "xmas collection" },
+] as const;
+export const collectionLabel = (c: string | null | undefined) => COLLECTIONS.find((x) => x.key === c)?.label ?? null;
+
 export const lineLabel = (l: string) => PRODUCT_LINES.find((x) => x.key === l)?.label ?? l;
 
 export const kindLabel = (k: string) => PRODUCT_KINDS.find((x) => x.key === k)?.label ?? k;

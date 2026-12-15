@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { kindLabel } from "@/lib/constants";
+import { COLLECTIONS, kindLabel } from "@/lib/constants";
 import { pct } from "@/lib/format";
 import type { Product, StockRow } from "@/lib/types";
 import { Empty, PageHeader } from "@/components/ui";
@@ -29,6 +29,10 @@ export default async function CatalogoPage() {
   const coleccion = active.filter((p) => p.line === "coleccion");
   const custom = active.filter((p) => p.line !== "coleccion");
   const inactive = all.filter((p) => !p.active);
+  const grupos = [
+    ...COLLECTIONS.map((c) => ({ key: c.key as string, label: c.label as string, items: coleccion.filter((p) => p.collection === c.key) })),
+    { key: "sin", label: "Sin colección", items: coleccion.filter((p) => !COLLECTIONS.some((c) => c.key === p.collection)) },
+  ].filter((g) => g.items.length > 0);
   const piezas = coleccion.reduce((s, p) => s + (p.stock ?? 0), 0);
   const agotadas = coleccion.reduce((s, p) => s + (stockMap.get(p.id) ?? []).filter((r) => r.qty <= 0).length, 0);
 
@@ -65,8 +69,12 @@ export default async function CatalogoPage() {
           <Link href="/pedidos/stock" className="btn-secondary btn-sm">+ Producir para stock</Link>
         </div>
         {coleccion.length === 0 ? <Empty>Todavía no hay productos de colección.</Empty> : (
+          <div className="space-y-6">
+          {grupos.map((g) => (
+          <div key={g.key}>
+            <h3 className="mb-2 font-serif text-lg italic lowercase text-tinta">{g.label} <span className="font-sans text-sm not-italic text-gris">· {g.items.reduce((s, p) => s + (p.stock ?? 0), 0)} piezas</span></h3>
           <div className="grid gap-3 md:grid-cols-2">
-            {coleccion.map((p) => {
+            {g.items.map((p) => {
               const rows = sortedStock(p.sizes ?? [], stockMap.get(p.id) ?? []);
               const { cost, m } = margin(p);
               return (
@@ -94,6 +102,9 @@ export default async function CatalogoPage() {
                 </div>
               );
             })}
+          </div>
+          </div>
+          ))}
           </div>
         )}
       </section>

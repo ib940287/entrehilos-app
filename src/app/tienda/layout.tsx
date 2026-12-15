@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ShopHeader, type ShopNavItem } from "./ShopHeader";
-import { KIND_PLURAL, publicProducts } from "./shop-data";
+import { KIND_PLURAL, publicProducts, shopKinds } from "./shop-data";
 import { WelcomePopup } from "./WelcomePopup";
 import { publicUgc } from "@/lib/ugc";
 import { POPUP } from "./brand-photos";
 import { SEEN_ON_U } from "./seen-on-u";
+import { COLLECTIONS } from "@/lib/constants";
 
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 const WA = process.env.NEXT_PUBLIC_WHATSAPP;
@@ -12,9 +13,12 @@ const WA = process.env.NEXT_PUBLIC_WHATSAPP;
 export default async function TiendaLayout({ children }: LayoutProps<"/tienda">) {
   const [products, ugc] = await Promise.all([publicProducts(), publicUgc()]);
   const hasClientas = ugc.photos.length > 0 || ugc.reviews.length > 0 || SEEN_ON_U.length > 0;
-  const kinds = [...new Set(products.filter((p) => p.line === "coleccion").map((p) => p.kind))];
+  const coleccion = products.filter((p) => p.line === "coleccion");
+  const kinds = shopKinds(products);
+  const cols = COLLECTIONS.filter((c) => coleccion.some((p) => p.collection === c.key));
   const nav: ShopNavItem[] = [
     { href: "/?ver=coleccion", label: "Colección" },
+    ...cols.map((c) => ({ href: `/?col=${c.key}`, label: c.label })),
     ...kinds.map((k) => ({ href: `/?tipo=${k}`, label: KIND_PLURAL[k] ?? k })),
     { href: "/?ver=custom", label: "Custom a pedido" },
     ...(hasClientas ? [{ href: "/clientas", label: "Clientas" }] : []),

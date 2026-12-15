@@ -68,7 +68,7 @@ export function XmasSection() {
           </ul>
           <div className="mt-5 grid grid-cols-3 gap-2 md:gap-3">
             {XMAS.designs.map((d) => (
-              <Link key={d.src} href="/?ver=coleccion" className="group block">
+              <Link key={d.src} href="/?col=xmas" className="group block">
                 <div className="relative aspect-square overflow-hidden rounded-xl bg-white">
                   <ShopImage src={d.src} alt={d.alt} sizes="(min-width: 768px) 16vw, 31vw" className="transition duration-500 group-hover:scale-[1.04]" />
                 </div>
@@ -77,7 +77,7 @@ export function XmasSection() {
             ))}
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/?ver=coleccion" className="rounded-full bg-tinta px-6 py-3 text-sm font-medium text-white transition hover:bg-black">Comprar xmas drop</Link>
+            <Link href="/?col=xmas" className="rounded-full bg-tinta px-6 py-3 text-sm font-medium text-white transition hover:bg-black">Comprar xmas drop</Link>
             <Link href="/?ver=custom" className="rounded-full border border-tinta px-6 py-3 text-sm transition hover:bg-tinta hover:text-white">Hazlo custom</Link>
           </div>
         </div>
