@@ -47,6 +47,19 @@ export function ProductFields({ p, drops }: { p?: Product; drops: { id: string; 
         </select>
       </div>
       <div className="md:col-span-2"><label className="label">Descripción (se ve en la tienda)</label><textarea name="description" rows={2} defaultValue={p?.description ?? ""} className="input" /></div>
+      <fieldset className="grid gap-3 rounded-2xl p-3 ring-1 ring-black/10 has-[:checked]:bg-lavanda-50 has-[:checked]:ring-lavanda md:col-span-2 md:grid-cols-2">
+        <label className="flex cursor-pointer gap-3 md:col-span-2">
+          <input type="checkbox" name="preorder" defaultChecked={!!p?.preorder} className="mt-1 h-4 w-4 accent-fucsia" />
+          <span>
+            <span className="block font-medium">Pre-order</span>
+            <span className="block text-xs text-gris">Sale en la tienda con el tag “pre-order” y se puede comprar aunque no haya stock. Se entrega a futuro. Solo para la Colección.</span>
+          </span>
+        </label>
+        <div>
+          <label className="label">Entrega estimada (opcional)</label>
+          <input type="date" name="preorder_date" defaultValue={p?.preorder_date ?? ""} className="input" />
+        </div>
+      </fieldset>
       {p ? (
         <p className="self-end pb-2 text-sm text-gris">Las fotos se cambian arriba, en <a href="#fotos" className="underline">Fotos</a>.</p>
       ) : (

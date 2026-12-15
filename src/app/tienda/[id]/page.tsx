@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { money } from "@/lib/format";
 import { deliveryFee } from "@/lib/shop";
+import { PREORDER_MAX, preorderLabel } from "@/lib/preorder";
 import { AddToCart, type SizeStock } from "../AddToCart";
 import { CustomRequestForm } from "../CustomRequestForm";
 
@@ -44,11 +45,13 @@ async function load(id: string | null) {
     .eq("id", id)
     .eq("is_public", true)
     .eq("active", true)
-    .maybeSingle<{ id: string; name: string; kind: string; line: string; price: number; sizes: string[] | null; image_url: string | null; gallery?: string[] | null; description: string | null; product_stock: { size: string; qty: number }[] }>();
-  const res = await query("gallery,");
-  // Si la base todavía no tiene la columna gallery (migración 0025), la página sigue funcionando sin galería.
-  if (res.error) return (await query("")).data;
-  return res.data;
+    .maybeSingle<{ id: string; name: string; kind: string; line: string; price: number; sizes: string[] | null; image_url: string | null; gallery?: string[] | null; preorder?: boolean; preorder_date?: string | null; description: string | null; product_stock: { size: string; qty: number }[] }>();
+  // Si la base todavía no tiene las columnas nuevas (pre-order 0027, gallery 0025), la página sigue funcionando sin ellas.
+  for (const cols of ["gallery,preorder,preorder_date,", "gallery,"]) {
+    const res = await query(cols);
+    if (!res.error) return res.data;
+  }
+  return (await query("")).data;
 }
 
 export async function generateMetadata({ params }: PageProps<"/tienda/[id]">): Promise<Metadata> {
@@ -80,6 +83,9 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
     qty: stockRows.find((s) => s.size === size)?.qty ?? 0,
   }));
   const coleccion = p.line === "coleccion";
+  // Pre-order: todas las tallas se pueden pedir, sin importar el stock.
+  const preorder = coleccion && !!p.preorder;
+  if (preorder) sizes.forEach((s) => { s.qty = PREORDER_MAX; });
 
   const ugc = await publicUgc();
   const photos = galleryPhotos(ugc.photos.filter((x) => x.product_id === p.id));
@@ -118,7 +124,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
         // Custom: sin precio publicado (se cotiza), así que no lleva oferta.
         ...(coleccion && { offers: {
               "@type": "Offer", url, priceCurrency: "USD", price: Number(p.price).toFixed(2),
-              availability: totalStock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+              availability: preorder ? "https://schema.org/PreOrder" : totalStock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
               itemCondition: "https://schema.org/NewCondition",
               seller: { "@id": `${SITE_URL}/#tienda` },
             } }),
@@ -158,11 +164,19 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
                 <Stars rating={avg} /> {avg.toFixed(1)} · {reviews.length} {reviews.length === 1 ? "reseña" : "reseñas"}
               </a>
             )}
+            {preorder && <span className="mt-2 inline-block rounded-full bg-lavanda px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">pre-order</span>}
             <div className="mt-2 text-lg">{coleccion ? money(p.price) : "Precio según tu diseño · contáctanos para saber más"}</div>
           </div>
 
           {coleccion ? (
-            <AddToCart product={{ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }} sizes={sizes} />
+            <>
+              {preorder && (
+                <p className="bg-lavanda-50 p-4 text-sm text-tinta">
+                  <strong className="font-semibold">Pre-order · {preorderLabel(p.preorder_date)}.</strong> Esta pieza la bordamos para ti después de tu compra. Te avisamos cuando esté lista para retirar o enviar.
+                </p>
+              )}
+              <AddToCart product={{ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }} sizes={sizes} preorder={preorder} />
+            </>
           ) : (
             <CustomRequestForm whatsapp={process.env.NEXT_PUBLIC_WHATSAPP ?? null} instagram={process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"} product={p.name} garment={KIND_LABEL_ES[p.kind]} />
           )}

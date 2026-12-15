@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
-import type { ShopProduct } from "./ProductCard";
+import { soldOut, type ShopProduct } from "./ProductCard";
 
 export const KIND_PLURAL: Record<string, string> = {
   tshirt: "T-shirts", tank: "Tank tops", camisa: "Camisas", tote: "Totes", cartera: "Carteras", otro: "Otros",
@@ -20,9 +20,12 @@ const fetchPublic = unstable_cache(
     const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data, error } = await supabase.from("products").select(SHOP_SELECT).eq("is_public", true).eq("active", true).order("created_at", { ascending: false });
+    const query = (cols: string) => supabase.from("products").select(cols).eq("is_public", true).eq("active", true).order("created_at", { ascending: false });
+    let { data, error } = await query(`${SHOP_SELECT},preorder,preorder_date`);
+    // Si la base todavía no tiene las columnas de pre-order (migración 0027), la tienda sigue igual que antes.
+    if (error) ({ data, error } = await query(SHOP_SELECT));
     if (error) throw new Error(error.message); // no guardar en caché una lista vacía por un error
-    return (data ?? []).map((p) => ({ ...p, price: Number(p.price) })) as ShopRow[];
+    return ((data ?? []) as unknown as ShopRow[]).map((p) => ({ ...p, price: Number(p.price) }));
   },
   ["shop-products"],
   { revalidate: 60, tags: [SHOP_TAG] },
@@ -31,6 +34,6 @@ const fetchPublic = unstable_cache(
 /** Todas las piezas públicas y activas: primero las que tienen foto, las agotadas al final. */
 export async function publicProducts(): Promise<ShopRow[]> {
   const rows = await fetchPublic().catch(() => [] as ShopRow[]);
-  const score = (p: ShopRow) => (p.line === "coleccion" && (p.stock ?? 0) <= 0 ? 2 : 0) + (p.image_url ? 0 : 1);
+  const score = (p: ShopRow) => (soldOut(p) ? 2 : 0) + (p.image_url ? 0 : 1);
   return [...rows].sort((a, b) => score(a) - score(b));
 }
