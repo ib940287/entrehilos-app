@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { soldOut, type ShopProduct } from "./ProductCard";
 
 export const KIND_PLURAL: Record<string, string> = {
-  tshirt: "T-shirts", tank: "Tank tops", camisa: "Camisas", tote: "Totes", cartera: "Carteras", accesorio: "Accesorios", otro: "Otros",
+  tshirt: "T-shirts", tank: "Tanks", camisa: "Camisas", tote: "Totes", cartera: "Bags", accesorio: "Accessories", otro: "Otros",
 };
 
 /** Secciones fijas de la tienda por tipo de pieza, en este orden (salen aunque estén vacías). */

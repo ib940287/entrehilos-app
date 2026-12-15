@@ -16,15 +16,16 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
   const coleccion = products.filter((p) => p.line === "coleccion");
   const kinds = shopKinds(products);
   const cols = COLLECTIONS.filter((c) => coleccion.some((p) => p.collection === c.key));
+  // Menú: Collections y Products son desplegables para que no se vea tan largo.
   const nav: ShopNavItem[] = [
-    { href: "/?ver=coleccion", label: "Colección" },
-    ...cols.map((c) => ({ href: `/?col=${c.key}`, label: c.label })),
-    ...kinds.map((k) => ({ href: `/?tipo=${k}`, label: KIND_PLURAL[k] ?? k })),
-    { href: "/?ver=custom", label: "Custom a pedido" },
-    ...(hasClientas ? [{ href: "/clientas", label: "Clientas" }] : []),
-    { href: "/pedido", label: "Sigue tu pedido" },
-    { href: "/tienda/carrito", label: "Carrito" },
+    { href: "/?ver=coleccion", label: "Collections", children: cols.map((c) => ({ href: `/?col=${c.key}`, label: c.label })) },
+    { href: "/?ver=todo", label: "Products", children: kinds.map((k) => ({ href: `/?tipo=${k}`, label: KIND_PLURAL[k] ?? k })) },
+    { href: "/?ver=custom", label: "Custom order" },
+    ...(hasClientas ? [{ href: "/clientas", label: "As seen on…" }] : []),
+    { href: "/pedido", label: "Track your order" },
+    { href: "/tienda/carrito", label: "Cart" },
   ];
+  const footerLinks = nav.flatMap((n) => n.children ?? [n]).filter((n) => n.href !== "/tienda/carrito" && n.href !== "/pedido");
 
   return (
     <div className="min-h-screen bg-crema text-tinta">
@@ -43,7 +44,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
           <div>
             <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-white">Tienda</h2>
             <ul className="mt-4 space-y-2 text-sm">
-              {nav.filter((n) => n.href !== "/tienda/carrito" && n.href !== "/pedido").map((n) => <li key={n.href}><Link href={n.href} className="hover:text-white">{n.label}</Link></li>)}
+              {footerLinks.map((n) => <li key={n.href}><Link href={n.href} className="hover:text-white">{n.label}</Link></li>)}
             </ul>
           </div>
           <div>
