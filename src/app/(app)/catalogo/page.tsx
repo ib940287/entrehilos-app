@@ -42,7 +42,7 @@ export default async function CatalogoPage() {
   };
   const tiendaChip = (p: P) => (
     <ActionForm action={togglePublic.bind(null, p.id, !p.is_public)} success="Tienda actualizada">
-      <button className={`chip ${p.is_public ? "bg-lima-50 text-lima-700 ring-lima/40" : "bg-white text-gris ring-black/10"}`}>
+      <button className={`chip ${p.is_public ? "bg-lima text-tinta ring-lima" : "bg-white text-gris ring-black/10"}`}>
         {p.is_public ? "En tienda" : "Oculto"}
       </button>
     </ActionForm>

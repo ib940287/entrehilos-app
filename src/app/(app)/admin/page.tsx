@@ -177,10 +177,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
             <div className="text-xs text-gris">materiales, empaque, pagos…</div>
           </div>
           <div className="text-center text-2xl text-gris">=</div>
-          <div className={`rounded-2xl p-4 text-center ${profit >= 0 ? "bg-lima-50" : "bg-red-50"}`}>
-            <div className="text-sm text-gris">{profit >= 0 ? "Ganaste" : "Perdiste"}</div>
-            <div className={`text-3xl font-bold tabular-nums ${profit >= 0 ? "text-lima-700" : "text-red-600"}`}>{cash(Math.abs(profit), 0)}</div>
-            <div className="text-xs text-gris">{keepOf10 !== null ? `de cada $10 vendidos te quedan $${keepOf10}` : "ventas menos gastos"}</div>
+          <div className={`rounded-2xl p-4 text-center ${profit >= 0 ? "bg-lima" : "bg-red-50"}`}>
+            <div className={`text-sm ${profit >= 0 ? "text-tinta/70" : "text-gris"}`}>{profit >= 0 ? "Ganaste" : "Perdiste"}</div>
+            <div className={`text-3xl font-bold tabular-nums ${profit >= 0 ? "text-tinta" : "text-red-600"}`}>{cash(Math.abs(profit), 0)}</div>
+            <div className={`text-xs ${profit >= 0 ? "text-tinta/70" : "text-gris"}`}>{keepOf10 !== null ? `de cada $10 vendidos te quedan $${keepOf10}` : "ventas menos gastos"}</div>
           </div>
         </div>
         {receivableAll > 0 && (

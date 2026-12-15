@@ -63,7 +63,7 @@ export function Nav({ email }: { email: string }) {
           ))}
         </nav>
         <PrivacyToggle className="mb-2 w-fit" />
-        <Link href="/" target="_blank" className="mb-2 rounded-xl bg-lima-50 px-3 py-2 text-xs text-lima-700">
+        <Link href="/" target="_blank" className="mb-2 rounded-xl bg-lima px-3 py-2 text-xs text-tinta">
           Ver tienda pública ↗
         </Link>
         <Link href="/ajustes" className={`rounded-xl px-3 py-2 text-xs ${path.startsWith("/ajustes") ? "bg-fucsia-50 text-fucsia" : "text-gris hover:bg-black/5"}`}>
@@ -78,7 +78,7 @@ export function Nav({ email }: { email: string }) {
         </Link>
         <div className="flex items-center gap-1">
           <PrivacyToggle />
-          <Link href="/" target="_blank" className="rounded-full px-3 py-1.5 text-xs text-lima-700">Tienda ↗</Link>
+          <Link href="/" target="_blank" className="rounded-full bg-lima px-3 py-1.5 text-xs text-tinta">Tienda ↗</Link>
           <Link
             href="/ajustes"
             aria-label="Equipo y cuenta"

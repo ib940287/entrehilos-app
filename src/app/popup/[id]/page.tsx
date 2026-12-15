@@ -75,7 +75,7 @@ export default async function PopupSummary({ params }: PageProps<"/popup/[id]">)
           <h1 className="h1 mt-1">{popup.name}</h1>
           <p className="text-sm text-gris">
             {dateRange(popup.date, popup.end_date)}{popup.end_date ? ` (${daysBetween(popup.date, popup.end_date)} días)` : ""}{popup.location ? ` · ${popup.location}` : ""} ·{" "}
-            <span className={isActive ? "text-lima-700" : ""}>{isActive ? "abierto" : "cerrado"}</span>
+            <span className={isActive ? "rounded-full bg-lima px-2 py-0.5 text-tinta" : ""}>{isActive ? "abierto" : "cerrado"}</span>
           </p>
         </div>
         <div className="flex gap-2">

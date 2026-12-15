@@ -44,7 +44,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/cliente
             <tbody>
               {rows.map((c) => (
                 <tr key={c.id}>
-                  <td><Link href={`/clientes/${c.id}`} className="font-medium text-fucsia">{c.name}</Link>{c.count > 1 && <span className="chip ml-2 bg-lima-50 text-lima-700 ring-lima/40">recurrente</span>}</td>
+                  <td><Link href={`/clientes/${c.id}`} className="font-medium text-fucsia">{c.name}</Link>{c.count > 1 && <span className="chip ml-2 bg-lima text-tinta ring-lima">recurrente</span>}</td>
                   <td className="text-gris">{[c.phone, c.instagram].filter(Boolean).join(" · ") || "—"}</td>
                   <td className="text-right tabular-nums">{c.count}</td>
                   <td className="text-right tabular-nums">{cash(c.total)}</td>

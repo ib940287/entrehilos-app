@@ -152,7 +152,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
         <div className="relative aspect-[3/4] overflow-hidden bg-fucsia-50 md:sticky md:top-24 md:h-fit">
           {gallery.length
             ? <ProductGallery photos={gallery} />
-            : <div className="flex h-full items-center justify-center font-serif text-5xl"><span className="font-bold text-fucsia">entre</span><span className="font-bold italic text-lima-700">hilos</span></div>}
+            : <div className="flex h-full items-center justify-center font-serif text-5xl"><span className="font-bold text-fucsia">entre</span><span className="font-bold italic text-lima">hilos</span></div>}
         </div>
 
         <div className="space-y-6 px-4 pt-6 md:px-0 md:pt-4">
