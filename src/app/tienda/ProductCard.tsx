@@ -10,7 +10,7 @@ export type ShopProduct = {
   preorder?: boolean; preorder_date?: string | null;
 };
 
-const KIND_LABEL: Record<string, string> = { tshirt: "T-shirt", tank: "Tank top", camisa: "Camisa", tote: "Tote", cartera: "Cartera" };
+const KIND_LABEL: Record<string, string> = { tshirt: "T-shirt", tank: "Tank top", camisa: "Camisa", tote: "Tote", cartera: "Cartera", accesorio: "Accesorio" };
 
 export function soldOut(p: ShopProduct) {
   return p.line === "coleccion" && !p.preorder && (p.stock ?? 0) <= 0;

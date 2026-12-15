@@ -40,6 +40,7 @@ export const PRODUCT_KINDS = [
   { key: "camisa", label: "Camisa" },
   { key: "tote", label: "Tote" },
   { key: "cartera", label: "Cartera" },
+  { key: "accesorio", label: "Accesorio" },
   { key: "otro", label: "Otro" },
 ];
 export const PRODUCT_LINES = [

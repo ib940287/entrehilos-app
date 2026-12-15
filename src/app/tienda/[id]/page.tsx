@@ -7,7 +7,7 @@ import { PREORDER_MAX, preorderLabel } from "@/lib/preorder";
 import { AddToCart, type SizeStock } from "../AddToCart";
 import { CustomRequestForm } from "../CustomRequestForm";
 
-const KIND_LABEL_ES: Record<string, string> = { tshirt: "T-shirt", tank: "Tank top", tote: "Tote bag", camisa: "Camisa", cartera: "Cartera" };
+const KIND_LABEL_ES: Record<string, string> = { tshirt: "T-shirt", tank: "Tank top", tote: "Tote bag", camisa: "Camisa", cartera: "Cartera", accesorio: "Accesorio" };
 import { ProductTabs } from "../ProductTabs";
 import { ProductRow } from "../ProductCard";
 import { KIND_PLURAL, publicProducts } from "../shop-data";

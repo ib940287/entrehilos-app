@@ -4,8 +4,24 @@ import { createClient } from "@supabase/supabase-js";
 import { soldOut, type ShopProduct } from "./ProductCard";
 
 export const KIND_PLURAL: Record<string, string> = {
-  tshirt: "T-shirts", tank: "Tank tops", camisa: "Camisas", tote: "Totes", cartera: "Carteras", otro: "Otros",
+  tshirt: "T-shirts", tank: "Tank tops", camisa: "Camisas", tote: "Totes", cartera: "Carteras", accesorio: "Accesorios", otro: "Otros",
 };
+
+/** Secciones fijas de la tienda por tipo de pieza, en este orden (salen aunque estén vacías). */
+export const SHOP_KINDS = ["tshirt", "tank", "cartera", "accesorio"];
+/** Tipos cuya sección junta colección y custom/a pedido ("carteras son carteras"). */
+const ANY_LINE_KINDS = ["cartera", "accesorio"];
+
+/** Piezas de un tipo para su sección de la tienda. */
+export function piecesOfKind(all: ShopRow[], kind: string) {
+  return all.filter((p) => p.kind === kind && (ANY_LINE_KINDS.includes(kind) || p.line === "coleccion"));
+}
+
+/** Secciones por tipo: las fijas y después cualquier otro tipo que tenga piezas (camisas, totes…). */
+export function shopKinds(all: ShopRow[]) {
+  const extra = [...new Set(all.map((p) => p.kind))].filter((k) => !SHOP_KINDS.includes(k) && k !== "otro" && piecesOfKind(all, k).length > 0);
+  return [...SHOP_KINDS, ...extra];
+}
 
 export const SHOP_SELECT = "id,name,kind,line,price,image_url,stock,description,sizes,created_at,collection";
 

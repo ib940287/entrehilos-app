@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { KIND_PLURAL, publicProducts, type ShopRow } from "./shop-data";
+import { KIND_PLURAL, piecesOfKind, publicProducts, shopKinds, type ShopRow } from "./shop-data";
 import { COLLECTIONS } from "@/lib/constants";
 import Link from "next/link";
 import { ProductCard } from "./ProductCard";
@@ -28,6 +28,7 @@ const KIND_SEO: Record<string, string> = {
   camisa: "Camisas bordadas a mano en Panamá",
   tote: "Tote bags bordadas a mano en Panamá",
   cartera: "Carteras bordadas a mano en Panamá",
+  accesorio: "Accesorios bordados a mano en Panamá",
 };
 
 export async function generateMetadata({ searchParams }: PageProps<"/tienda">): Promise<Metadata> {
@@ -89,7 +90,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const coleccion = all.filter((p) => p.line === "coleccion");
   const custom = all.filter((p) => p.line !== "coleccion");
   // Carteras son carteras: su sección junta las de colección y las custom/a pedido.
-  const ofKind = (k: string) => (k === "cartera" ? all : coleccion).filter((p) => p.kind === k);
+  const ofKind = (k: string) => piecesOfKind(all, k);
   const wa = (text: string) => (WA ? `https://wa.me/${WA}?text=${encodeURIComponent(text)}` : `https://instagram.com/${IG}`);
 
   // ---------- Custom: carrusel de customs que hemos hecho + formulario (sin precios) ----------
@@ -116,7 +117,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   }
 
   // ---------- Colección: una sección por colección (vida, panamá, xmas) y al final las piezas sin colección ----------
-  const groups = collectionGroups(coleccion.filter((p) => p.kind !== "cartera"));
+  const groups = collectionGroups(coleccion.filter((p) => p.kind !== "cartera" && p.kind !== "accesorio"));
   const oneCol = typeof col === "string" ? groups.find((g) => g.key === col) : undefined;
   if (typeof tipo !== "string" && (ver === "coleccion" || oneCol)) {
     const shown = oneCol ? [oneCol] : groups;
@@ -172,7 +173,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   }
 
   // ---------- Inicio (estructura tipo reel: portada, líneas, taller, destacado, custom, spotted, únete) ----------
-  const kinds = [...new Set([...coleccion.map((p) => p.kind), ...(all.some((p) => p.kind === "cartera") ? ["cartera"] : [])])];
+  const kinds = shopKinds(all);
   const lines: Line[] = [
     ...(kinds.length > 1 ? [{ key: "todo", label: "Lo nuevo", href: "/?ver=coleccion", products: coleccion }] : []),
     ...kinds.map((k) => ({ key: k, label: KIND_PLURAL[k] ?? k, href: `/?tipo=${k}`, products: ofKind(k) })),

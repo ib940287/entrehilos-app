@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ShopHeader, type ShopNavItem } from "./ShopHeader";
-import { KIND_PLURAL, publicProducts } from "./shop-data";
+import { KIND_PLURAL, publicProducts, shopKinds } from "./shop-data";
 import { WelcomePopup } from "./WelcomePopup";
 import { publicUgc } from "@/lib/ugc";
 import { POPUP } from "./brand-photos";
@@ -14,7 +14,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
   const [products, ugc] = await Promise.all([publicProducts(), publicUgc()]);
   const hasClientas = ugc.photos.length > 0 || ugc.reviews.length > 0 || SEEN_ON_U.length > 0;
   const coleccion = products.filter((p) => p.line === "coleccion");
-  const kinds = [...new Set([...coleccion.map((p) => p.kind), ...(products.some((p) => p.kind === "cartera") ? ["cartera"] : [])])];
+  const kinds = shopKinds(products);
   const cols = COLLECTIONS.filter((c) => coleccion.some((p) => p.collection === c.key));
   const nav: ShopNavItem[] = [
     { href: "/?ver=coleccion", label: "Colección" },
