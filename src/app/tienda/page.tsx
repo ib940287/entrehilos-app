@@ -88,6 +88,8 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   const all = await publicProducts();
   const coleccion = all.filter((p) => p.line === "coleccion");
   const custom = all.filter((p) => p.line !== "coleccion");
+  // Carteras son carteras: su sección junta las de colección y las custom/a pedido.
+  const ofKind = (k: string) => (k === "cartera" ? all : coleccion).filter((p) => p.kind === k);
   const wa = (text: string) => (WA ? `https://wa.me/${WA}?text=${encodeURIComponent(text)}` : `https://instagram.com/${IG}`);
 
   // ---------- Custom: carrusel de customs que hemos hecho + formulario (sin precios) ----------
@@ -114,7 +116,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   }
 
   // ---------- Colección: una sección por colección (vida, panamá, xmas) y al final las piezas sin colección ----------
-  const groups = collectionGroups(coleccion);
+  const groups = collectionGroups(coleccion.filter((p) => p.kind !== "cartera"));
   const oneCol = typeof col === "string" ? groups.find((g) => g.key === col) : undefined;
   if (typeof tipo !== "string" && (ver === "coleccion" || oneCol)) {
     const shown = oneCol ? [oneCol] : groups;
@@ -150,7 +152,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
 
   // ---------- Listado (una categoría o todo) ----------
   if (typeof tipo === "string" || typeof ver === "string") {
-    const list = typeof tipo === "string" ? coleccion.filter((p) => p.kind === tipo) : ver === "custom" ? custom : ver === "todo" ? all : coleccion;
+    const list = typeof tipo === "string" ? ofKind(tipo) : ver === "custom" ? custom : ver === "todo" ? all : coleccion;
     const title = typeof tipo === "string" ? KIND_PLURAL[tipo] ?? tipo : ver === "custom" ? "Custom a pedido" : ver === "todo" ? "Todo" : "Colección entrehilos";
     const intro = "Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.";
     return (
@@ -170,10 +172,10 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   }
 
   // ---------- Inicio (estructura tipo reel: portada, líneas, taller, destacado, custom, spotted, únete) ----------
-  const kinds = [...new Set(coleccion.map((p) => p.kind))];
+  const kinds = [...new Set([...coleccion.map((p) => p.kind), ...(all.some((p) => p.kind === "cartera") ? ["cartera"] : [])])];
   const lines: Line[] = [
     ...(kinds.length > 1 ? [{ key: "todo", label: "Lo nuevo", href: "/?ver=coleccion", products: coleccion }] : []),
-    ...kinds.map((k) => ({ key: k, label: KIND_PLURAL[k] ?? k, href: `/?tipo=${k}`, products: coleccion.filter((p) => p.kind === k) })),
+    ...kinds.map((k) => ({ key: k, label: KIND_PLURAL[k] ?? k, href: `/?tipo=${k}`, products: ofKind(k) })),
     { key: "custom", label: "Custom", href: "/?ver=custom", products: custom },
   ];
 
