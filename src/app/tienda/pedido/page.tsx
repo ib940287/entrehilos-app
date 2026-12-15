@@ -7,6 +7,19 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pedido" },
 };
 
+/** Hilo ondulado con beads: cada bead se calcula sobre la misma curva, así quedan ensartados en el hilo. */
+const THREAD_START = 12;
+const THREAD_END = 308;
+const threadY = (x: number) => 30 + 14 * Math.sin(((x - THREAD_START) / (THREAD_END - THREAD_START)) * 4 * Math.PI);
+const THREAD_PATH = Array.from({ length: 75 }, (_, i) => {
+  const x = THREAD_START + ((THREAD_END - THREAD_START) * i) / 74;
+  return `${i ? "L" : "M"}${x.toFixed(1)} ${threadY(x).toFixed(1)}`;
+}).join(" ");
+const BEADS = Array.from({ length: 9 }, (_, i) => {
+  const x = THREAD_START + ((THREAD_END - THREAD_START) * i) / 8;
+  return { x, y: threadY(x), big: i % 2 === 0 };
+});
+
 /** /pedido: la clienta entra desde la tienda y busca su pedido. */
 export default async function PedidoLookupPage({ searchParams }: PageProps<"/tienda/pedido">) {
   const { n } = await searchParams;
@@ -18,10 +31,10 @@ export default async function PedidoLookupPage({ searchParams }: PageProps<"/tie
         <p className="mt-4 max-w-md text-gris">
           Cada pieza se borda a mano, bead by bead. Aquí ves en qué paso va la tuya. El número de pedido está en el correo de tu factura.
         </p>
-        <svg viewBox="0 0 320 60" className="mt-8 h-12 w-64" aria-hidden>
-          <path d="M6 30 C 50 0, 80 60, 120 30 S 200 0, 240 30 S 300 50, 314 30" fill="none" stroke="#ec1763" strokeWidth="3" strokeLinecap="round" />
-          {[6, 63, 120, 180, 240, 314].map((x, i) => (
-            <circle key={x} cx={x} cy={30 + (i % 2 ? (i === 1 ? 2 : -2) : 0)} r={i % 2 ? 5 : 8} fill={i % 2 ? "#cdd629" : "#ec1763"} />
+        <svg viewBox="0 0 320 60" className="mt-8 h-12 w-64 overflow-visible" aria-hidden>
+          <path d={THREAD_PATH} fill="none" stroke="#ec1763" strokeWidth="3" strokeLinecap="round" />
+          {BEADS.map((b) => (
+            <circle key={b.x} cx={b.x} cy={b.y} r={b.big ? 8 : 5} fill={b.big ? "#ec1763" : "#cdd629"} />
           ))}
         </svg>
       </div>
