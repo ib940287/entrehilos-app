@@ -3,7 +3,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CartButton } from "./CartButton";
 
-export type ShopNavItem = { href: string; label: string };
+export type ShopNavItem = { href: string; label: string; children?: ShopNavItem[] };
+
+const Chevron = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={`transition ${className}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+);
 
 const AVISOS = ["Bordado a mano en Panamá", "Delivery $5 en la ciudad", "Piezas limitadas", "Retiro gratis en El Cangrejo y Tumba Muerto", "10% en tu primer pedido"];
 
@@ -33,20 +37,35 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M3 7h18M3 12h18M3 17h18" /></svg>
             </button>
             <nav className="hidden items-center gap-6 xl:flex" aria-label="Tienda">
-              {nav.filter((n) => n.href !== "/tienda/carrito" && n.href !== "/pedido").slice(0, 5).map((n) => (
-                <Link key={n.href} href={n.href} className="whitespace-nowrap text-[11px] font-semibold uppercase leading-none tracking-[0.12em] text-tinta transition hover:text-fucsia">
-                  {n.label === "Custom a pedido" ? "Custom" : n.label}
-                </Link>
-              ))}
+              {nav.filter((n) => n.href !== "/tienda/carrito" && n.href !== "/pedido").map((n) =>
+                n.children ? (
+                  <div key={n.label} className="group relative">
+                    <button type="button" aria-haspopup="true" className="flex items-center gap-1 whitespace-nowrap py-2 text-[11px] font-semibold uppercase leading-none tracking-[0.12em] text-tinta transition hover:text-fucsia group-focus-within:text-fucsia">
+                      {n.label}<Chevron className="h-3 w-3 group-hover:rotate-180 group-focus-within:rotate-180" />
+                    </button>
+                    <div className="invisible absolute left-0 top-full z-40 pt-2 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                      <ul className="min-w-48 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/5">
+                        {n.children.map((c) => (
+                          <li key={c.href}><Link href={c.href} className="block whitespace-nowrap rounded-xl px-3 py-2 text-sm lowercase text-tinta hover:bg-fucsia-50 hover:text-fucsia">{c.label}</Link></li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                ) : (
+                  <Link key={n.href} href={n.href} className="whitespace-nowrap text-[11px] font-semibold uppercase leading-none tracking-[0.12em] text-tinta transition hover:text-fucsia">
+                    {n.label}
+                  </Link>
+                ),
+              )}
             </nav>
           </div>
           <Link href="/" className="text-[1.9rem] leading-none" aria-label="entrehilos, inicio">
             <span className="font-serif font-bold text-fucsia">entre</span><span className="font-serif font-bold italic text-lima-700">hilos</span>
           </Link>
           <div className="flex items-center gap-1 justify-self-end">
-            <Link href="/pedido" aria-label="Sigue tu pedido" className="hidden h-10 items-center gap-1.5 px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta transition hover:text-fucsia sm:flex">
+            <Link href="/pedido" aria-label="Track your order" className="hidden h-10 items-center gap-1.5 px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta transition hover:text-fucsia sm:flex">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Z" /><path d="m3 7.5 9 4.5 9-4.5M12 12v9" /></svg>
-              <span className="hidden xl:inline">Mi pedido</span>
+              <span className="hidden xl:inline">Track order</span>
             </Link>
             <CartButton />
           </div>
@@ -68,7 +87,20 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
             <ul className="space-y-5">
               {nav.map((n) => (
                 <li key={n.href}>
-                  <Link href={n.href} onClick={() => setOpen(false)} className="font-serif text-3xl italic lowercase text-tinta">{n.label}</Link>
+                  {n.children ? (
+                    <details className="group">
+                      <summary className="flex cursor-pointer list-none items-center gap-2 font-serif text-3xl italic lowercase text-tinta [&::-webkit-details-marker]:hidden">
+                        {n.label}<Chevron className="h-5 w-5 group-open:rotate-180" />
+                      </summary>
+                      <ul className="mt-3 space-y-3 border-l border-fucsia/30 pl-4">
+                        {n.children.map((c) => (
+                          <li key={c.href}><Link href={c.href} onClick={() => setOpen(false)} className="text-lg lowercase text-tinta">{c.label}</Link></li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : (
+                    <Link href={n.href} onClick={() => setOpen(false)} className="font-serif text-3xl italic lowercase text-tinta">{n.label}</Link>
+                  )}
                 </li>
               ))}
             </ul>

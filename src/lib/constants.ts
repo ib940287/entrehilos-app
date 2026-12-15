@@ -49,8 +49,8 @@ export const PRODUCT_LINES = [
 ] as const;
 /** Colecciones de la tienda (solo productos de la Colección). El orden es el de la tienda. */
 export const COLLECTIONS = [
-  { key: "vida", label: "vida collection" },
   { key: "panama", label: "panamá collection" },
+  { key: "vida", label: "vida collection" },
   { key: "xmas", label: "xmas collection" },
 ] as const;
 export const collectionLabel = (c: string | null | undefined) => COLLECTIONS.find((x) => x.key === c)?.label ?? null;

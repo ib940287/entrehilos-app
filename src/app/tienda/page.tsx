@@ -74,11 +74,10 @@ function listJsonLd(name: string, items: { name: string }[]) {
   };
 }
 
-/** Agrupa la Colección por colección, en el orden de COLLECTIONS; las piezas sin colección van al final. */
+/** Agrupa la Colección por colección, en el orden de COLLECTIONS. Lo que no tiene colección no sale aquí, solo en su página de tipo de prenda. */
 function collectionGroups(items: ShopRow[]) {
   const groups = COLLECTIONS.map((c) => ({ key: c.key as string, label: c.label as string, products: items.filter((p) => p.collection === c.key) }));
-  const rest = items.filter((p) => !COLLECTIONS.some((c) => c.key === p.collection));
-  return [...groups, { key: "mas", label: "más piezas", products: rest }].filter((g) => g.products.length > 0);
+  return groups.filter((g) => g.products.length > 0);
 }
 
 const WA = process.env.NEXT_PUBLIC_WHATSAPP;
