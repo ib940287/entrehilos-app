@@ -38,14 +38,17 @@ async function resolveId(param: string) {
 async function load(id: string | null) {
   if (!id) return null;
   const supabase = await createClient();
-  const { data } = await supabase
+  const query = (cols: string) => supabase
     .from("products")
-    .select("id,name,kind,line,price,sizes,image_url,description,product_stock(size,qty)")
+    .select(`id,name,kind,line,price,sizes,image_url,${cols}description,product_stock(size,qty)`)
     .eq("id", id)
     .eq("is_public", true)
     .eq("active", true)
-    .maybeSingle();
-  return data;
+    .maybeSingle<{ id: string; name: string; kind: string; line: string; price: number; sizes: string[] | null; image_url: string | null; gallery?: string[] | null; description: string | null; product_stock: { size: string; qty: number }[] }>();
+  const res = await query("gallery,");
+  // Si la base todavía no tiene la columna gallery (migración 0025), la página sigue funcionando sin galería.
+  if (res.error) return (await query("")).data;
+  return res.data;
 }
 
 export async function generateMetadata({ params }: PageProps<"/tienda/[id]">): Promise<Metadata> {
@@ -83,7 +86,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
   const reviews = reviewViews(ugc.reviews.filter((x) => x.product_id === p.id));
   const avg = averageRating(reviews);
 
-  const gallery = productGallery(p.id, p.image_url, productAlt(p));
+  const gallery = productGallery(p.id, p.image_url, productAlt(p), p.gallery);
   const url = absUrl(productPath(p));
   const totalStock = stockRows.reduce((a, r) => a + (r.qty ?? 0), 0);
   const ld = {

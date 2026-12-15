@@ -122,3 +122,88 @@ export async function setStockCounts(productId: string, fd: FormData) {
   updateTag("shop");
   revalidatePath("/popup", "layout");
 }
+
+// ---------- Fotos del producto (principal + galería) ----------
+
+const PHOTO_PREFIX = "/storage/v1/object/public/products/";
+
+function refreshProduct(id: string) {
+  revalidatePath(`/catalogo/${id}`);
+  revalidatePath("/catalogo");
+  revalidatePath("/tienda", "layout");
+  updateTag("shop");
+}
+
+async function photoState(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+  const { data, error } = await supabase.from("products").select("image_url, gallery").eq("id", id).maybeSingle();
+  if (error || !data) return null;
+  return { main: data.image_url as string | null, gallery: (data.gallery as string[] | null) ?? [] };
+}
+
+/** Las fotos ya se subieron desde el navegador al bucket; aquí solo se guardan sus URLs. */
+export async function addProductPhotos(id: string, urls: string[]) {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const clean = urls.filter((u) => typeof u === "string" && !!base && u.startsWith(`${base}${PHOTO_PREFIX}`) && !u.includes(".."));
+  if (!clean.length) return fail("No llegó ninguna foto.");
+  const supabase = await createClient();
+  const cur = await photoState(supabase, id);
+  if (!cur) return fail("No se encontró el producto.");
+  // Si el producto no tenía foto principal, la primera nueva pasa a ser la principal.
+  const main = cur.main ?? clean[0];
+  const gallery = [...cur.gallery, ...clean].filter((u, i, a) => u !== main && a.indexOf(u) === i);
+  const { error } = await supabase.from("products").update({ image_url: main, gallery }).eq("id", id);
+  if (error) return fail(error);
+  refreshProduct(id);
+}
+
+/** Cambia una foto de la galería por la principal (la principal pasa a la galería en su lugar). */
+export async function setMainPhoto(id: string, url: string) {
+  const supabase = await createClient();
+  const cur = await photoState(supabase, id);
+  if (!cur) return fail("No se encontró el producto.");
+  if (!cur.gallery.includes(url)) return fail("Esa foto ya no está en el producto.");
+  const gallery = cur.gallery.flatMap((u) => (u === url ? (cur.main ? [cur.main] : []) : [u]));
+  const { error } = await supabase.from("products").update({ image_url: url, gallery }).eq("id", id);
+  if (error) return fail(error);
+  refreshProduct(id);
+}
+
+/** Mueve una foto de la galería un lugar antes (-1) o después (+1). */
+export async function movePhoto(id: string, url: string, dir: -1 | 1) {
+  const supabase = await createClient();
+  const cur = await photoState(supabase, id);
+  if (!cur) return fail("No se encontró el producto.");
+  const g = [...cur.gallery];
+  const i = g.indexOf(url);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= g.length) return;
+  [g[i], g[j]] = [g[j], g[i]];
+  const { error } = await supabase.from("products").update({ gallery: g }).eq("id", id);
+  if (error) return fail(error);
+  refreshProduct(id);
+}
+
+/** Quita una foto del producto. Si era la principal, la siguiente de la galería toma su lugar. */
+export async function removeProductPhoto(id: string, url: string) {
+  const supabase = await createClient();
+  const cur = await photoState(supabase, id);
+  if (!cur) return fail("No se encontró el producto.");
+  let { main } = cur;
+  let gallery = cur.gallery.filter((u) => u !== url);
+  if (main === url) {
+    main = gallery[0] ?? null;
+    gallery = gallery.slice(1);
+  }
+  const { error } = await supabase.from("products").update({ image_url: main, gallery }).eq("id", id);
+  if (error) return fail(error);
+  // Borra el archivo del bucket solo si lo subimos aquí (carpeta productos/) y nadie más lo usa.
+  const i = url.indexOf(`${PHOTO_PREFIX}productos/`);
+  if (i >= 0) {
+    const [a, b] = await Promise.all([
+      supabase.from("products").select("id", { count: "exact", head: true }).eq("image_url", url),
+      supabase.from("products").select("id", { count: "exact", head: true }).contains("gallery", [url]),
+    ]);
+    if (!a.count && !b.count) await supabase.storage.from("products").remove([decodeURIComponent(url.slice(i + PHOTO_PREFIX.length))]);
+  }
+  refreshProduct(id);
+}
