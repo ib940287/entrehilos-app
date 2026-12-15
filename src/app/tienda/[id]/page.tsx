@@ -10,7 +10,8 @@ const KIND_LABEL_ES: Record<string, string> = { tshirt: "T-shirt", tank: "Tank t
 import { ProductTabs } from "../ProductTabs";
 import { ProductRow } from "../ProductCard";
 import { KIND_PLURAL, publicProducts } from "../shop-data";
-import { ShopImage } from "../ShopImage";
+import { ProductGallery } from "../ProductGallery";
+import { productGallery } from "../product-photos";
 import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
 import { UgcMarquee } from "../ugc/UgcMarquee";
 import { ReviewCard } from "../ugc/Reviews";
@@ -19,11 +20,18 @@ import { JsonLd, SITE_NAME, SITE_URL, absUrl, productAlt, productDescription, pr
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** La URL es /tienda/<nombre-de-la-pieza>; los links viejos con el id redirigen a esa. */
+/** Piezas a las que se les cambió el nombre: el link viejo (slug anterior) redirige al nuevo. */
+const RENAMED: Record<string, string> = {
+  "cartera-floral-verde-y-amarillo": "de250f2f-6134-4fc3-9800-5a17378fd780", // ahora Floral fantasy
+};
+
+/** La URL es /tienda/<nombre-de-la-pieza>; los links viejos con el id o con un nombre anterior redirigen a esa. */
 async function resolveId(param: string) {
   const products = await publicProducts();
   if (UUID.test(param)) return { id: param, redirectTo: products.find((x) => x.id === param) };
   const slug = decodeURIComponent(param).toLowerCase();
+  const renamed = RENAMED[slug];
+  if (renamed && !products.some((x) => slugify(x.name) === slug)) return { id: renamed, redirectTo: products.find((x) => x.id === renamed) };
   return { id: products.find((x) => slugify(x.name) === slug)?.id ?? null, redirectTo: undefined };
 }
 
@@ -75,6 +83,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
   const reviews = reviewViews(ugc.reviews.filter((x) => x.product_id === p.id));
   const avg = averageRating(reviews);
 
+  const gallery = productGallery(p.id, p.image_url, productAlt(p));
   const url = absUrl(productPath(p));
   const totalStock = stockRows.reduce((a, r) => a + (r.qty ?? 0), 0);
   const ld = {
@@ -85,7 +94,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
         "@id": `${url}#producto`,
         name: p.name,
         description: productDescription(p),
-        image: p.image_url ? [absUrl(p.image_url)] : [`${SITE_URL}/icon-512.png`],
+        image: gallery.length ? gallery.map((g) => absUrl(g.src)) : [`${SITE_URL}/icon-512.png`],
         url,
         sku: p.id,
         brand: { "@type": "Brand", name: SITE_NAME },
@@ -132,8 +141,8 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
       <JsonLd data={ld} />
       <div className="mx-auto grid max-w-6xl md:grid-cols-2 md:gap-10 md:px-4 md:pt-8">
         <div className="relative aspect-[3/4] overflow-hidden bg-fucsia-50 md:sticky md:top-24 md:h-fit">
-          {p.image_url
-            ? <ShopImage src={p.image_url} alt={productAlt(p)} sizes="(min-width: 768px) 50vw, 100vw" priority />
+          {gallery.length
+            ? <ProductGallery photos={gallery} />
             : <div className="flex h-full items-center justify-center font-serif text-5xl"><span className="font-bold text-fucsia">entre</span><span className="font-bold italic text-lima-700">hilos</span></div>}
         </div>
 
