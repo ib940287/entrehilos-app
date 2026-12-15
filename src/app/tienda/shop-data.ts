@@ -7,9 +7,9 @@ export const KIND_PLURAL: Record<string, string> = {
   tshirt: "T-shirts", tank: "Tank tops", camisa: "Camisas", tote: "Totes", cartera: "Carteras", otro: "Otros",
 };
 
-export const SHOP_SELECT = "id,name,kind,line,price,image_url,stock,description,sizes,created_at";
+export const SHOP_SELECT = "id,name,kind,line,price,image_url,stock,description,sizes,created_at,collection";
 
-export type ShopRow = ShopProduct & { kind: string; description: string | null; sizes: string[]; created_at: string };
+export type ShopRow = ShopProduct & { kind: string; description: string | null; sizes: string[]; created_at: string; collection: string | null };
 
 /** Etiqueta de caché de la tienda: al editar productos se llama updateTag(SHOP_TAG). */
 export const SHOP_TAG = "shop";
