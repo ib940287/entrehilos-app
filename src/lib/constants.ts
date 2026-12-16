@@ -61,8 +61,8 @@ export const kindLabel = (k: string) => PRODUCT_KINDS.find((x) => x.key === k)?.
 
 export const SIZES = [
   "regular fit", "oversize fit", "kids", "propio",
-  "tank top (S)", "tank top (M)", "tank top (L)",
-  "S", "M", "L", "XL", "única",
+  "tank top (s)", "tank top (m)", "tank top (l)",
+  "s", "m", "l", "xl", "única",
 ];
 
 export const EXPENSE_CATEGORIES = [

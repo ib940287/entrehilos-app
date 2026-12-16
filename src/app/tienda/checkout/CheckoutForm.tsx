@@ -144,7 +144,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
         <ul className="space-y-2 text-sm">
           {lines.map((l) => (
             <li key={l.id} className="flex justify-between gap-2">
-              <span>{l.qty} × {l.product.name}{l.size && !["única", "propio"].includes(l.size) ? ` · ${l.size}` : ""}{l.custom ? ` · bordado ${embroideryOf(l.custom.embroidery)?.label.toLowerCase()}` : ""}
+              <span className="lowercase">{l.qty} × {l.product.name}{l.size && !["única", "propio"].includes(l.size) ? ` · ${l.size}` : ""}{l.custom ? ` · bordado ${embroideryOf(l.custom.embroidery)?.label.toLowerCase()}` : ""}
                 {l.product.preorder && !l.custom && <span className="block text-xs text-lavanda">Pre-order · {preorderLabel(l.product.preorder_date)}</span>}
               </span>
               <span className="whitespace-nowrap">{money(l.price * l.qty)}</span>

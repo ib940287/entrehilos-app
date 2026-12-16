@@ -69,10 +69,10 @@ export function CartView() {
               </Link>
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex justify-between gap-2">
-                  <Link href={productPath(l.product)} className="text-sm leading-snug">{l.product.name}</Link>
+                  <Link href={productPath(l.product)} className="text-sm lowercase leading-snug">{l.product.name}</Link>
                   <span className="whitespace-nowrap text-sm">{money(l.price * l.qty)}</span>
                 </div>
-                {l.size && l.size !== "única" && l.size !== "propio" && <span className="text-xs text-gris">{variantLabel(l.size)}: {l.size}</span>}
+                {l.size && l.size !== "única" && l.size !== "propio" && <span className="text-xs lowercase text-gris">{variantLabel(l.size)}: {l.size}</span>}
                 {l.product.preorder && !l.custom && <span className="text-xs text-lavanda">Pre-order · {preorderLabel(l.product.preorder_date)}</span>}
                 {l.custom && (
                   <span className="text-xs text-gris">

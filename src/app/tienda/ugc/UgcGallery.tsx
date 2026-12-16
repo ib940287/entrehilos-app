@@ -57,7 +57,7 @@ export function UgcGallery({ photos }: { photos: GalleryPhoto[] }) {
             {(p.customer_name || p.instagram) && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-3 pb-2.5 pt-8 text-white opacity-100 transition md:opacity-0 md:group-hover:opacity-100">
                 <div className="font-hand text-base leading-tight">{p.customer_name ?? `@${p.instagram}`}</div>
-                {p.product_name && <div className="text-[11px] uppercase tracking-[0.15em] text-white/85">{p.product_name}</div>}
+                {p.product_name && <div className="text-[11px] lowercase tracking-[0.15em] text-white/85">{p.product_name}</div>}
               </div>
             )}
           </button>

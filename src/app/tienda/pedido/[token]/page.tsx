@@ -121,8 +121,8 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
                     {i.products?.image_url ? <ShopImage src={i.products.image_url} alt={i.products.name} sizes="56px" /> : <span className="flex h-full items-center justify-center text-fucsia">✿</span>}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{i.products?.name ?? "Pieza"}{i.qty > 1 ? ` × ${i.qty}` : ""}</p>
-                    <p className="truncate text-sm text-gris">{[i.size && `${variantLabel(i.size)} ${i.size}`, i.design].filter(Boolean).join(" · ")}</p>
+                    <p className="font-medium lowercase">{i.products?.name ?? "Pieza"}{i.qty > 1 ? ` × ${i.qty}` : ""}</p>
+                    <p className="truncate text-sm lowercase text-gris">{[i.size && `${variantLabel(i.size)} ${i.size}`, i.design].filter(Boolean).join(" · ")}</p>
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${s === 4 ? "bg-lima text-tinta" : s >= 1 ? "bg-fucsia-50 text-fucsia-700" : "bg-black/5 text-gris"}`}>
                     {["Recibida", "En bordado", "Lista para empacar", "Empacada", "Entregada"][s]}

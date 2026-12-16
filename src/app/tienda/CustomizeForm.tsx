@@ -42,7 +42,7 @@ export function CustomizeForm({ product, sizes }: { product: { id: string; name:
     else { setAdded(true); setIdea(""); setPhoto(null); }
   }
 
-  const tab = (on: boolean) => `pb-0.5 text-sm uppercase tracking-wide ${on ? "border-b border-tinta text-tinta" : "text-gris"}`;
+  const tab = (on: boolean) => `pb-0.5 text-sm lowercase tracking-wide ${on ? "border-b border-tinta text-tinta" : "text-gris"}`;
 
   return (
     <div className="space-y-5">
