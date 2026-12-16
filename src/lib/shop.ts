@@ -8,6 +8,7 @@ import { consumeForItems } from "@/lib/inventory";
 import { todayISO } from "@/lib/format";
 import { checkCode, discounted, markCodeUsed } from "@/lib/subscribers";
 import { preorderLabel } from "@/lib/preorder";
+import { SALE, onSale, salePrice, salePricesOn } from "@/lib/sale";
 
 /** Fecha de entrega del pedido según sus pre-orders: la más lejana (null si no hay fecha). */
 function preorderDue(lines: CheckoutLine[]) {
@@ -38,6 +39,8 @@ export type CheckoutLine = {
   custom?: { embroidery: string; label: string; idea: string; photo: string | null } | null;
   /** Pre-order: no sale del stock; se borda después del pago. date = entrega estimada. */
   preorder?: { date: string | null } | null;
+  /** Con el 15% del end of year sale (price ya viene rebajado). */
+  sale?: boolean;
 };
 
 /** Solo aceptamos fotos subidas a nuestro bucket de referencias. */
@@ -113,17 +116,19 @@ export async function validateCheckout(admin: SupabaseClient, input: CheckoutInp
       // Pre-order: se puede pedir sin stock, pero la talla tiene que existir.
       const sizes = p.sizes?.length ? p.sizes : (p.product_stock ?? []).map((s) => s.size);
       if (sizes.length && !sizes.includes(l.size ?? "")) return { error: `Elige la talla de ${p.name}.` };
-      out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: Number(p.price), image_url: p.image_url, preorder: { date: p.preorder_date ?? null } });
+      out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: salePrice(Number(p.price), p.line), image_url: p.image_url, preorder: { date: p.preorder_date ?? null }, ...(onSale(p.line) ? { sale: true } : {}) });
       continue;
     }
     const stock = (p.product_stock ?? []).find((s) => s.size === l.size)?.qty ?? 0;
     if (stock < l.qty) return { error: stock > 0 ? `De ${p.name}${l.size ? ` (${l.size})` : ""} solo quedan ${stock}.` : `${p.name}${l.size ? ` (${l.size})` : ""} se agotó.` };
-    out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: Number(p.price), image_url: p.image_url });
+    out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: salePrice(Number(p.price), p.line), image_url: p.image_url, ...(onSale(p.line) ? { sale: true } : {}) });
   }
 
   // Código de bienvenida: descuento sobre las piezas (no sobre el delivery), línea por línea.
+  // Regla de Ibrahim: no se combinan ofertas. Mientras el sale está activo el 10% no aplica a nada
+  // (ni a custom); el código no se gasta y queda para después del sale.
   let discount: CheckoutData["discount"] = null;
-  if (input.discount_code?.trim()) {
+  if (input.discount_code?.trim() && !salePricesOn()) {
     const c = await checkCode(admin, input.discount_code, email);
     if ("error" in c) return c;
     const before = out.reduce((s, l) => s + l.price * l.qty, 0);
@@ -150,7 +155,7 @@ export async function startShopCheckout(admin: SupabaseClient, input: CheckoutIn
   if (error || !pay) return { error: "No pudimos iniciar el pago. Intenta de nuevo en un momento." };
 
   const items = data.lines.map((l) => ({
-    name: `${l.name}${l.size && !["única", "propio"].includes(l.size) ? ` · ${l.size}` : ""}${l.custom ? ` · bordado ${l.custom.label.toLowerCase()}` : ""}${l.preorder ? " · pre-order" : ""}${data.discount ? ` (-${data.discount.pct}%)` : ""}`.slice(0, 100),
+    name: `${l.name}${l.size && !["única", "propio"].includes(l.size) ? ` · ${l.size}` : ""}${l.custom ? ` · bordado ${l.custom.label.toLowerCase()}` : ""}${l.preorder ? " · pre-order" : ""}${l.sale ? ` (sale -${SALE.pct}%)` : data.discount ? ` (-${data.discount.pct}%)` : ""}`.slice(0, 100),
     price: l.price.toFixed(2),
     quantity: l.qty,
     ...(l.image_url?.startsWith("http") ? { url: l.image_url } : l.image_url ? { url: `${origin}${l.image_url}` } : {}),
@@ -214,6 +219,7 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
         data.notes,
         data.delivery === "delivery" && !data.fee ? "Delivery: coordinar costo con la clienta" : null,
         data.lines.some((l) => l.preorder) ? `Incluye pre-order (${preorderLabel(preorderDue(data.lines))})` : null,
+        data.lines.some((l) => l.sale) ? `End of year sale: ${SALE.pct}% en piezas de la colección` : null,
         data.discount ? `Descuento de bienvenida ${data.discount.pct}% (código ${data.discount.code}): -$${data.discount.amount.toFixed(2)}` : null,
       ].filter(Boolean).join(" · ") || null,
     })

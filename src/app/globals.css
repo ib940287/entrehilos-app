@@ -162,7 +162,24 @@ html.privado .money {
 /* Barra de avisos que se desliza (igual que la cinta de clientas). */
 .aviso-track { animation: ugc-scroll 28s linear infinite; }
 
+/* End of year sale: cintillo con puntadas lima arriba y abajo, pop-up con borde cosido y copos que caen. */
+.sale-bar {
+  background-image:
+    repeating-linear-gradient(90deg, var(--color-lima) 0 7px, transparent 7px 13px),
+    repeating-linear-gradient(90deg, var(--color-lima) 0 7px, transparent 7px 13px);
+  background-size: 100% 1.5px, 100% 1.5px;
+  background-position: 0 3px, 0 calc(100% - 3px);
+  background-repeat: no-repeat;
+}
+.sale-pop::after {
+  content: ""; position: absolute; inset: 9px; border: 2px dashed var(--color-lima); border-radius: 1.1rem;
+  pointer-events: none; z-index: 15; opacity: .9;
+}
+@keyframes sale-flake { from { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: 1; } to { transform: translateY(560px) rotate(200deg); opacity: 0; } }
+.sale-flake { animation: sale-flake linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .sale-flake { animation: none; display: none; }
   .reel-zoom, .reel-progress, .aviso-track { animation: none; }
   .reel-progress { width: 100%; }
 }
