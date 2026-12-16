@@ -1,9 +1,13 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShopImage } from "./ShopImage";
 import type { ProductPhoto } from "./product-photos";
+import { onVariantPhoto } from "./variant-photo";
 
-/** Galería de la página del producto: se desliza en celular, flechas en escritorio y puntitos abajo. */
+/**
+ * Galería de la página del producto: se desliza en celular, flechas en escritorio y puntitos abajo.
+ * Cuando la clienta elige un color que tiene foto amarrada, salta a esa foto.
+ */
 export function ProductGallery({ photos }: { photos: ProductPhoto[] }) {
   const [i, setI] = useState(0);
   const track = useRef<HTMLDivElement>(null);
@@ -15,6 +19,17 @@ export function ProductGallery({ photos }: { photos: ProductPhoto[] }) {
     const next = (n + photos.length) % photos.length;
     el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
   };
+
+  useEffect(() => onVariantPhoto((src) => {
+    const n = photos.findIndex((ph) => ph.src === src);
+    const el = track.current;
+    if (n < 0 || !el) return;
+    el.scrollTo({ left: n * el.clientWidth, behavior: "smooth" });
+    // En celular la foto queda arriba de los colores: si casi no se ve, sube un poco para que se vea.
+    const r = el.getBoundingClientRect();
+    const visible = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+    if (visible < r.height * 0.35) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }), [photos]);
 
   const arrow = "absolute top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-tinta shadow backdrop-blur transition hover:bg-white md:flex";
 

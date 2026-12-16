@@ -9,6 +9,7 @@ import { addRecipeLine, copyRecipe, deleteProduct, removeRecipeLine, updateProdu
 import { ActionForm } from "@/components/ActionForm";
 import { cash } from "@/lib/cash";
 import { lineLabel } from "@/lib/constants";
+import { isSizeVariant } from "@/lib/variants";
 import type { StockRow } from "@/lib/types";
 import { StockChips, StockCountForm, sortedStock } from "@/components/StockCounts";
 
@@ -45,7 +46,7 @@ export default async function ProductoPage({ params }: PageProps<"/catalogo/[id]
 
       <section id="fotos" className="card scroll-mt-20 p-5">
         <h2 className="h2 mb-3">Fotos</h2>
-        <ProductPhotos productId={id} main={product.image_url} gallery={product.gallery ?? []} />
+        <ProductPhotos productId={id} main={product.image_url} gallery={product.gallery ?? []} colors={(product.sizes ?? []).filter((s) => !isSizeVariant(s))} colorPhotos={product.variant_photos ?? {}} />
       </section>
 
       {product.line === "coleccion" && (

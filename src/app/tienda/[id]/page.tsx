@@ -13,6 +13,7 @@ import { ProductRow } from "../ProductCard";
 import { KIND_PLURAL, publicProducts } from "../shop-data";
 import { ProductGallery } from "../ProductGallery";
 import { productGallery } from "../product-photos";
+import { cleanVariantPhotos } from "../variant-photo";
 import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
 import { UgcMarquee } from "../ugc/UgcMarquee";
 import { ReviewCard } from "../ugc/Reviews";
@@ -45,9 +46,9 @@ async function load(id: string | null) {
     .eq("id", id)
     .eq("is_public", true)
     .eq("active", true)
-    .maybeSingle<{ id: string; name: string; kind: string; line: string; price: number; sizes: string[] | null; image_url: string | null; gallery?: string[] | null; preorder?: boolean; preorder_date?: string | null; description: string | null; product_stock: { size: string; qty: number }[] }>();
-  // Si la base todavía no tiene las columnas nuevas (pre-order 0027, gallery 0025), la página sigue funcionando sin ellas.
-  for (const cols of ["gallery,preorder,preorder_date,", "gallery,"]) {
+    .maybeSingle<{ id: string; name: string; kind: string; line: string; price: number; sizes: string[] | null; image_url: string | null; gallery?: string[] | null; variant_photos?: Record<string, string> | null; preorder?: boolean; preorder_date?: string | null; description: string | null; product_stock: { size: string; qty: number }[] }>();
+  // Si la base todavía no tiene las columnas nuevas (foto por color 0028, pre-order 0027, gallery 0025), la página sigue funcionando sin ellas.
+  for (const cols of ["gallery,preorder,preorder_date,variant_photos,", "gallery,preorder,preorder_date,", "gallery,"]) {
     const res = await query(cols);
     if (!res.error) return res.data;
   }
@@ -93,6 +94,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
   const avg = averageRating(reviews);
 
   const gallery = productGallery(p.id, p.image_url, productAlt(p), p.gallery);
+  const variantPhotos = cleanVariantPhotos(p.variant_photos, sizes.map((s) => s.size), gallery.map((g) => g.src));
   const url = absUrl(productPath(p));
   const totalStock = stockRows.reduce((a, r) => a + (r.qty ?? 0), 0);
   const ld = {
@@ -175,7 +177,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
                   <strong className="font-semibold">Pre-order · {preorderLabel(p.preorder_date)}.</strong> Esta pieza la bordamos para ti después de tu compra. Te avisamos cuando esté lista para retirar o enviar.
                 </p>
               )}
-              <AddToCart product={{ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }} sizes={sizes} preorder={preorder} />
+              <AddToCart product={{ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }} sizes={sizes} preorder={preorder} variantPhotos={variantPhotos} />
             </>
           ) : (
             <CustomRequestForm whatsapp={process.env.NEXT_PUBLIC_WHATSAPP ?? null} instagram={process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"} product={p.name} garment={KIND_LABEL_ES[p.kind]} />

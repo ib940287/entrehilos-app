@@ -14,7 +14,10 @@ export type Product = {
   preorder?: boolean; preorder_date?: string | null;
   id: string; name: string; kind: string; design: string | null; drop_id: string | null;
   price: number; labor_cost: number; sizes: string[]; stock: number | null;
-  image_url: string | null; gallery?: string[] | null; cuanto_url: string | null; description: string | null;
+  image_url: string | null; gallery?: string[] | null;
+  /** Foto de cada color/variante: { "red fringe": url }. Columna de la migración 0028. */
+  variant_photos?: Record<string, string> | null;
+  cuanto_url: string | null; description: string | null;
   is_public: boolean; active: boolean; line: ProductLine; collection: string | null;
 };
 /** Colección = se hace para stock (stock por talla). Custom = base para pedidos únicos, sin stock. */

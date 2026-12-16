@@ -65,7 +65,7 @@ export function CartView() {
           return (
             <li key={l.id} className="flex gap-4 border-b border-black/10 py-4">
               <Link href={productPath(l.product)} className="h-28 w-[84px] shrink-0 overflow-hidden bg-fucsia-50">
-                {l.product.image_url && <img src={l.product.image_url} alt={l.product.name} className={`h-full w-full object-cover ${out ? "grayscale" : ""}`} />}
+                {(l.product.variant_photos[l.size ?? ""] ?? l.product.image_url) && <img src={l.product.variant_photos[l.size ?? ""] ?? l.product.image_url!} alt={l.product.name} className={`h-full w-full object-cover ${out ? "grayscale" : ""}`} />}
               </Link>
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex justify-between gap-2">

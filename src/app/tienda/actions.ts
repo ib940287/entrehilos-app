@@ -12,6 +12,8 @@ export type CartProduct = {
   stock: Record<string, number>;
   /** Pre-order: se puede pedir sin stock (fecha de entrega estimada, si hay). */
   preorder: boolean; preorder_date: string | null;
+  /** Foto de cada color (migración 0028); en el carrito sale la del color elegido. */
+  variant_photos: Record<string, string>;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,7 +23,7 @@ export async function cartProducts(ids: string[]): Promise<CartProduct[]> {
   const clean = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, 50);
   if (!clean.length) return [];
   const supabase = await createClient();
-  type Row = { id: string; name: string; price: number; image_url: string | null; line: string; preorder?: boolean; preorder_date?: string | null; product_stock: { size: string; qty: number }[] | null };
+  type Row = { id: string; name: string; price: number; image_url: string | null; line: string; preorder?: boolean; preorder_date?: string | null; variant_photos?: Record<string, string> | null; product_stock: { size: string; qty: number }[] | null };
   const query = (cols: string) => supabase
     .from("products")
     .select(`id,name,price,image_url,line,${cols}product_stock(size,qty)`)
@@ -29,12 +31,17 @@ export async function cartProducts(ids: string[]): Promise<CartProduct[]> {
     .eq("is_public", true)
     .eq("active", true)
     .returns<Row[]>();
-  const first = await query("preorder,preorder_date,");
-  const data = first.error ? (await query("")).data : first.data; // base sin la migración 0027 de pre-orders
+  // Base sin la migración 0028 (foto por color) o sin la 0027 (pre-orders): se pide lo que haya.
+  let data: Row[] | null = null;
+  for (const cols of ["preorder,preorder_date,variant_photos,", "preorder,preorder_date,", ""]) {
+    const res = await query(cols);
+    if (!res.error) { data = res.data; break; }
+  }
   return (data ?? []).map((p) => ({
     id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url, line: p.line,
     stock: Object.fromEntries((p.product_stock ?? []).map((s) => [s.size, s.qty])),
     preorder: p.line === "coleccion" && !!p.preorder, preorder_date: p.preorder_date ?? null,
+    variant_photos: p.variant_photos ?? {},
   }));
 }
 

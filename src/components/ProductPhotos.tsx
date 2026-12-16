@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { shrinkImage } from "@/lib/image-resize";
 import { toast } from "./toast";
-import { addProductPhotos, movePhoto, removeProductPhoto, setMainPhoto } from "@/app/(app)/catalogo/actions";
+import { addProductPhotos, movePhoto, removeProductPhoto, setMainPhoto, setPhotoVariant } from "@/app/(app)/catalogo/actions";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -13,7 +13,11 @@ const MAX_BYTES = 4 * 1024 * 1024;
  * de la tienda. Se pueden elegir varias a la vez; cada una se achica en el navegador y se sube directo
  * al bucket (una por una), así nunca choca con el límite de 4.5 MB de Vercel.
  */
-export function ProductPhotos({ productId, main, gallery }: { productId: string; main: string | null; gallery: string[] }) {
+export function ProductPhotos({ productId, main, gallery, colors = [], colorPhotos = {} }: {
+  productId: string; main: string | null; gallery: string[];
+  /** Colores de la pieza (sus variantes que no son tallas). Si hay, cada foto se puede amarrar a uno. */
+  colors?: string[]; colorPhotos?: Record<string, string>;
+}) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -21,6 +25,7 @@ export function ProductPhotos({ productId, main, gallery }: { productId: string;
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   const photos = [...(main ? [main] : []), ...gallery];
+  const colorOf = (u: string) => colors.find((c) => colorPhotos[c] === u) ?? "";
 
   async function upload(files: File[]) {
     if (!files.length) return;
@@ -76,7 +81,8 @@ export function ProductPhotos({ productId, main, gallery }: { productId: string;
         {photos.map((u, n) => {
           const g = n - (main ? 1 : 0); // posición dentro de la galería (-1 = principal)
           return (
-            <figure key={u} className="relative h-36 w-28 shrink-0 overflow-hidden rounded-2xl ring-1 ring-black/10">
+            <div key={u} className="w-28 shrink-0">
+            <figure className="relative h-36 w-28 overflow-hidden rounded-2xl ring-1 ring-black/10">
               {/* eslint-disable-next-line @next/next/no-img-element -- miniatura del admin */}
               <img src={u} alt={`Foto ${n + 1}`} className="h-full w-full object-cover" />
               {g < 0 ? (
@@ -93,6 +99,18 @@ export function ProductPhotos({ productId, main, gallery }: { productId: string;
                   onClick={() => { if (confirm("¿Quitar esta foto del producto?")) run("Quitando…", () => removeProductPhoto(productId, u), "Foto quitada"); }}>quitar</button>
               </div>
             </figure>
+            {colors.length > 0 && (
+              <select
+                aria-label={`Color de la foto ${n + 1}`}
+                value={colorOf(u)}
+                onChange={(e) => run("Guardando…", () => setPhotoVariant(productId, u, e.target.value || null), e.target.value ? `Foto amarrada a ${e.target.value}` : "Foto sin color")}
+                className={`mt-1.5 w-full rounded-full border px-2 py-1 text-[11px] ${colorOf(u) ? "border-fucsia bg-fucsia-50 text-tinta" : "border-black/15 bg-white text-gris"}`}
+              >
+                <option value="">Sin color</option>
+                {colors.map((c) => <option key={c} value={c}>{c}{colorPhotos[c] && colorPhotos[c] !== u ? " (cambiar)" : ""}</option>)}
+              </select>
+            )}
+            </div>
           );
         })}
         {previews.map((u) => (
@@ -107,6 +125,12 @@ export function ProductPhotos({ productId, main, gallery }: { productId: string;
         </label>
       </div>
       <p className="mt-2 text-xs text-gris">La principal sale en la tienda, el carrito y los correos. Todas salen en la galería de la página del producto, en este orden.</p>
+      {colors.length > 0 && (
+        <p className="mt-1 text-xs text-gris">
+          Elige el color de cada foto: en la tienda, cuando la clienta toca ese color, la galería salta a su foto (y esa foto sale en su carrito).
+          {colors.some((c) => !colorPhotos[c] || !photos.includes(colorPhotos[c])) && <> Sin foto todavía: {colors.filter((c) => !colorPhotos[c] || !photos.includes(colorPhotos[c])).join(", ")}.</>}
+        </p>
+      )}
     </div>
   );
 }
