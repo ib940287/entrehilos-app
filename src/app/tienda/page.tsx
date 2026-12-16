@@ -191,7 +191,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
 
   // Portada: el reel pasa solo fotos de clientas (las mismas de "seen on u", sin videos); sin fotos, fotos de la marca.
   // Las de seen-on-u.ts van primero (ahí se ordena cuál abre el reel) y después las subidas desde el admin.
-  const clientPhotos = [...SEEN_ON_U.filter((m) => !m.video), ...photos.slice(0, 16).map((p) => ({ src: p.image_url, alt: photoAlt(p) }))].map((m) => ({ src: m.src, alt: m.alt }));
+  const clientPhotos = [...SEEN_ON_U.filter((m) => !m.video && m.reel !== false), ...photos.slice(0, 16).map((p) => ({ src: p.image_url, alt: photoAlt(p) }))].map((m) => ({ src: m.src, alt: m.alt }));
   const reel = clientPhotos.length ? clientPhotos : reelSlides().map((p) => ({ src: p.src, alt: p.alt }));
 
   return (
