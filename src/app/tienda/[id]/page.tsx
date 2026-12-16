@@ -160,7 +160,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
         <div className="space-y-6 px-4 pt-6 md:px-0 md:pt-4">
           <div>
             <div className="text-[11px] tracking-[0.3em] text-gris">entrehilos</div>
-            <h1 className="mt-1 font-serif text-3xl font-bold leading-tight">{p.name}</h1>
+            <h1 className="mt-1 font-serif text-3xl font-bold lowercase leading-tight">{p.name}</h1>
             {reviews.length > 0 && (
               <a href="#reviews" className="mt-1 inline-flex items-center gap-2 text-xs text-gris">
                 <Stars rating={avg} /> {avg.toFixed(1)} · {reviews.length} {reviews.length === 1 ? "reseña" : "reseñas"}

@@ -46,7 +46,7 @@ export function AddToCart({ product, sizes, preorder = false, variantPhotos = {}
     <div className="space-y-5">
       {!single && (
         <div>
-          <div className="mb-2 text-sm">{label}</div>
+          <div className="mb-2 text-sm lowercase">{label}</div>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {sizes.map((s) => {
               const out = s.qty <= 0;
@@ -57,7 +57,7 @@ export function AddToCart({ product, sizes, preorder = false, variantPhotos = {}
                   type="button"
                   disabled={out}
                   onClick={() => { setSize(s.size); setQty(1); if (variantPhotos[s.size]) showVariantPhoto(variantPhotos[s.size]); }}
-                  className={`pb-0.5 text-sm uppercase tracking-wide ${on ? "border-b border-tinta text-tinta" : "text-gris"} ${out ? "line-through opacity-40" : ""}`}
+                  className={`pb-0.5 text-sm lowercase tracking-wide ${on ? "border-b border-tinta text-tinta" : "text-gris"} ${out ? "line-through opacity-40" : ""}`}
                 >
                   {s.size}
                 </button>
@@ -93,9 +93,9 @@ export function AddToCart({ product, sizes, preorder = false, variantPhotos = {}
             <div className="mt-4 flex gap-3">
               <div className="h-24 w-[72px] shrink-0 bg-fucsia-50">{(variantPhotos[added.size ?? ""] ?? product.image_url) && <img src={variantPhotos[added.size ?? ""] ?? product.image_url!} alt="" className="h-full w-full object-cover" />}</div>
               <div className="text-sm">
-                <div className="font-serif font-bold">{product.name}</div>
+                <div className="font-serif font-bold lowercase">{product.name}</div>
                 <div className="text-gris">{money(product.price)}{added.qty > 1 ? ` × ${added.qty}` : ""}</div>
-                {added.size && added.size !== "única" && <div className="text-xs text-gris">{variantLabel(added.size)}: {added.size}</div>}
+                {added.size && added.size !== "única" && <div className="text-xs lowercase text-gris">{variantLabel(added.size)}: {added.size}</div>}
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">

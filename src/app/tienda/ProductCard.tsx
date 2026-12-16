@@ -31,9 +31,9 @@ export function ProductCard({ p, className = "" }: { p: ShopProduct; className?:
         )}
         {tag && <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${out ? "bg-white text-tinta" : pre ? "bg-lavanda text-white" : "bg-white text-lavanda"}`}>{tag}</span>}
       </div>
-      {p.kind && KIND_LABEL[p.kind] && <div className="mt-3 text-[10px] uppercase tracking-[0.2em] text-gris">{KIND_LABEL[p.kind]}</div>}
+      {p.kind && KIND_LABEL[p.kind] && <div className="mt-3 text-[10px] lowercase tracking-[0.2em] text-gris">{KIND_LABEL[p.kind]}</div>}
       <div className={`flex items-baseline justify-between gap-3 ${p.kind && KIND_LABEL[p.kind] ? "mt-1" : "mt-3"}`}>
-        <h3 className="text-sm font-semibold uppercase leading-snug tracking-wide text-tinta">{p.name}</h3>
+        <h3 className="text-sm font-semibold lowercase leading-snug tracking-wide text-tinta">{p.name}</h3>
         <span className="shrink-0 text-sm text-tinta">{p.line === "coleccion" ? money(p.price) : "Contáctanos"}</span>
       </div>
       {pre && <div className="mt-1 text-xs text-lavanda">{preorderLabel(p.preorder_date)}</div>}

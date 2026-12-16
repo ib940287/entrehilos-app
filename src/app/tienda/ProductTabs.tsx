@@ -6,7 +6,7 @@ export function ProductTabs({ description, fee }: { description: string | null; 
   const [tab, setTab] = useState<"desc" | "envio">("desc");
   const t = (on: boolean) => `pb-1 text-sm ${on ? "border-b border-tinta text-tinta" : "text-gris"}`;
   return (
-    <div className="border-t border-black/10 pt-5">
+    <div className="border-t border-black/10 pt-5 lowercase">
       <div className="flex gap-6">
         <button type="button" className={t(tab === "desc")} onClick={() => setTab("desc")}>Descripción</button>
         <button type="button" className={t(tab === "envio")} onClick={() => setTab("envio")}>Envío y cambios</button>
@@ -16,7 +16,7 @@ export function ProductTabs({ description, fee }: { description: string | null; 
           <>
             {description && <p className="whitespace-pre-line">{description}</p>}
             <p>Bordado a mano, pieza por pieza. Puede tener pequeñas variaciones: eso la hace única.</p>
-            <p className="font-semibold uppercase tracking-[0.15em] text-tinta">Hecho a mano en Panamá</p>
+            <p className="font-semibold tracking-[0.15em] text-tinta">Hecho a mano en Panamá</p>
           </>
         ) : (
           <>
