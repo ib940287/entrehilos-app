@@ -211,6 +211,7 @@ export async function removeProductPhoto(id: string, url: string) {
   }
   const { error } = await supabase.from("products").update({ image_url: main, gallery }).eq("id", id);
   if (error) return fail(error);
+  await dropVariantPhoto(supabase, id, url);
   // Borra el archivo del bucket solo si lo subimos aquí (carpeta productos/) y nadie más lo usa.
   const i = url.indexOf(`${PHOTO_PREFIX}productos/`);
   if (i >= 0) {
@@ -220,5 +221,40 @@ export async function removeProductPhoto(id: string, url: string) {
     ]);
     if (!a.count && !b.count) await supabase.storage.from("products").remove([decodeURIComponent(url.slice(i + PHOTO_PREFIX.length))]);
   }
+  refreshProduct(id);
+}
+
+// ---------- Foto de cada color ----------
+
+async function variantPhotoMap(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+  const { data, error } = await supabase.from("products").select("variant_photos").eq("id", id).maybeSingle();
+  if (error || !data) return null; // base sin la migración 0028
+  return { ...((data.variant_photos as Record<string, string> | null) ?? {}) };
+}
+
+/** Si una foto se quita del producto, deja de estar amarrada a su color. */
+async function dropVariantPhoto(supabase: Awaited<ReturnType<typeof createClient>>, id: string, url: string) {
+  const map = await variantPhotoMap(supabase, id);
+  if (!map || !Object.values(map).includes(url)) return;
+  for (const k of Object.keys(map)) if (map[k] === url) delete map[k];
+  await supabase.from("products").update({ variant_photos: map }).eq("id", id);
+}
+
+/** Amarra una foto del producto a un color (o la suelta con variant = null). Cada color tiene una sola foto. */
+export async function setPhotoVariant(id: string, url: string, variant: string | null) {
+  const supabase = await createClient();
+  const [cur, map, { data: p }] = await Promise.all([
+    photoState(supabase, id),
+    variantPhotoMap(supabase, id),
+    supabase.from("products").select("sizes").eq("id", id).maybeSingle(),
+  ]);
+  if (!cur) return fail("No se encontró el producto.");
+  if (!map) return fail("Falta actualizar la base (migración 0028) para amarrar fotos a colores.");
+  if (cur.main !== url && !cur.gallery.includes(url)) return fail("Esa foto ya no está en el producto.");
+  if (variant && !((p?.sizes as string[] | null) ?? []).includes(variant)) return fail("Ese color ya no existe en el producto.");
+  for (const k of Object.keys(map)) if (map[k] === url) delete map[k];
+  if (variant) map[variant] = url;
+  const { error } = await supabase.from("products").update({ variant_photos: map }).eq("id", id);
+  if (error) return fail(error);
   refreshProduct(id);
 }

@@ -5,11 +5,16 @@ import { useRouter } from "next/navigation";
 import { cart, useCart } from "@/lib/cart";
 import { money } from "@/lib/format";
 import { variantLabel } from "@/lib/variants";
+import { showVariantPhoto } from "./variant-photo";
 
 export type SizeStock = { size: string; qty: number };
 
 /** Talla (o color), cantidad, "Agregar al carrito" y "Comprar ahora". */
-export function AddToCart({ product, sizes, preorder = false }: { product: { id: string; name: string; price: number; image_url: string | null }; sizes: SizeStock[]; preorder?: boolean }) {
+export function AddToCart({ product, sizes, preorder = false, variantPhotos = {} }: {
+  product: { id: string; name: string; price: number; image_url: string | null }; sizes: SizeStock[]; preorder?: boolean;
+  /** Foto amarrada a cada color: al tocar el color, la galería salta a ella. */
+  variantPhotos?: Record<string, string>;
+}) {
   const router = useRouter();
   const lines = useCart();
   const single = sizes.length === 1;
@@ -51,7 +56,7 @@ export function AddToCart({ product, sizes, preorder = false }: { product: { id:
                   key={s.size}
                   type="button"
                   disabled={out}
-                  onClick={() => { setSize(s.size); setQty(1); }}
+                  onClick={() => { setSize(s.size); setQty(1); if (variantPhotos[s.size]) showVariantPhoto(variantPhotos[s.size]); }}
                   className={`pb-0.5 text-sm uppercase tracking-wide ${on ? "border-b border-tinta text-tinta" : "text-gris"} ${out ? "line-through opacity-40" : ""}`}
                 >
                   {s.size}
@@ -86,7 +91,7 @@ export function AddToCart({ product, sizes, preorder = false }: { product: { id:
               <button type="button" aria-label="Cerrar" onClick={() => setAdded(null)} className="text-lg">×</button>
             </div>
             <div className="mt-4 flex gap-3">
-              <div className="h-24 w-[72px] shrink-0 bg-fucsia-50">{product.image_url && <img src={product.image_url} alt="" className="h-full w-full object-cover" />}</div>
+              <div className="h-24 w-[72px] shrink-0 bg-fucsia-50">{(variantPhotos[added.size ?? ""] ?? product.image_url) && <img src={variantPhotos[added.size ?? ""] ?? product.image_url!} alt="" className="h-full w-full object-cover" />}</div>
               <div className="text-sm">
                 <div className="font-serif font-bold">{product.name}</div>
                 <div className="text-gris">{money(product.price)}{added.qty > 1 ? ` × ${added.qty}` : ""}</div>
