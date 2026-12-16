@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ShopImage } from "./ShopImage";
@@ -181,7 +182,7 @@ export function ReelHero({ items, instagram, eyebrow, music }: Props) {
                 ))}
               </div>
               <div className="mt-3 flex items-center gap-2">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white font-serif text-sm font-bold italic text-fucsia ring-2 ring-fucsia">eh</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white ring-2 ring-fucsia"><Image src="/marca/logo-entre-hilos.png" alt="entrehilos" width={240} height={189} className="h-auto w-[72%]" /></span>
                 <span className="text-sm font-semibold">{instagram}</span>
                 <span className="text-sm text-white/75">{eyebrow}</span>
                 {music && (
