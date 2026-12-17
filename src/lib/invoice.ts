@@ -108,7 +108,7 @@ function drawPolicy(page: PDFPage, layout: ReturnType<typeof policyLayout>, x: n
 }
 
 /** Método de pago como lo ve la clienta: Efectivo, Yappy, Tarjeta de crédito o ACH. */
-function invoiceMethod(m: string | null): string | null {
+export function invoiceMethod(m: string | null): string | null {
   if (!m) return null;
   if (/tarjeta/i.test(m)) return "Tarjeta de crédito";
   if (m === "Transferencia") return "ACH";
