@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { kindPath, viewPath } from "@/lib/landings";
 import { ShopHeader, type ShopNavItem } from "./ShopHeader";
 import { KIND_PLURAL, publicProducts, shopKinds } from "./shop-data";
 import { WelcomePopup } from "./WelcomePopup";
@@ -18,9 +19,10 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
   const cols = COLLECTIONS.filter((c) => coleccion.some((p) => p.collection === c.key));
   // Menú: Collections y Products son desplegables para que no se vea tan largo.
   const nav: ShopNavItem[] = [
-    { href: "/?ver=coleccion", label: "Collections", children: cols.map((c) => ({ href: `/?col=${c.key}`, label: c.label })) },
-    { href: "/?ver=todo", label: "Products", children: kinds.map((k) => ({ href: `/?tipo=${k}`, label: KIND_PLURAL[k] ?? k })) },
-    { href: "/?ver=custom", label: "Custom order" },
+    { href: viewPath("coleccion"), label: "Collections", children: cols.map((c) => ({ href: `/?col=${c.key}`, label: c.label })) },
+    { href: viewPath("todo"), label: "Products", children: kinds.map((k) => ({ href: kindPath(k), label: KIND_PLURAL[k] ?? k })) },
+    { href: viewPath("custom"), label: "Custom order" },
+    { href: viewPath("regalos"), label: "Gifts" },
     ...(hasClientas ? [{ href: "/clientas", label: "As seen on…" }] : []),
     { href: "/pedido", label: "Track your order" },
     { href: "/tienda/carrito", label: "Cart" },
