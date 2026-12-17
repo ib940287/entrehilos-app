@@ -18,7 +18,8 @@ import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc"
 import { UgcMarquee } from "../ugc/UgcMarquee";
 import { ReviewCard } from "../ugc/Reviews";
 import { Stars } from "../ugc/Stars";
-import { JsonLd, SITE_NAME, SITE_URL, absUrl, productAlt, productDescription, productPath, slugify } from "@/lib/seo";
+import { JsonLd, SITE_NAME, SITE_URL, absUrl, productAlt, productDescription, productPath, productTitle, slugify } from "@/lib/seo";
+import { kindPath, viewPath } from "@/lib/landings";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -59,7 +60,7 @@ export async function generateMetadata({ params }: PageProps<"/tienda/[id]">): P
   const { id } = await resolveId((await params).id);
   const p = await load(id);
   if (!p) return { title: "Pieza no encontrada · entrehilos", robots: { index: false } };
-  const title = `${p.name} bordado a mano en Panamá | ${SITE_NAME}`;
+  const title = `${productTitle(p)} | ${SITE_NAME}`;
   const description = productDescription(p);
   const url = productPath(p);
   const images = p.image_url ? [{ url: absUrl(p.image_url), alt: productAlt(p) }] : undefined;
@@ -110,7 +111,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
         sku: p.id,
         brand: { "@type": "Brand", name: SITE_NAME },
         category: KIND_PLURAL[p.kind] ?? "Ropa",
-        material: "Bordado a mano",
+        material: p.kind === "cartera" ? "Mostacillas (beads) tejidas a mano" : ["tshirt", "tank", "camisa"].includes(p.kind) ? "Algodón bordado a mano" : "Bordado a mano",
         countryOfOrigin: { "@type": "Country", name: "Panamá" },
         // Reseñas reales de clientas sobre esta pieza (las publica un socio desde el admin).
         ...(reviews.length > 0 && {
@@ -136,8 +137,8 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Tienda", item: `${SITE_URL}/` },
           coleccion
-            ? { "@type": "ListItem", position: 2, name: KIND_PLURAL[p.kind] ?? "Colección", item: `${SITE_URL}/?tipo=${p.kind}` }
-            : { "@type": "ListItem", position: 2, name: "Custom a pedido", item: `${SITE_URL}/?ver=custom` },
+            ? { "@type": "ListItem", position: 2, name: KIND_PLURAL[p.kind] ?? "Colección", item: absUrl(kindPath(p.kind)) }
+            : { "@type": "ListItem", position: 2, name: "Custom a pedido", item: absUrl(viewPath("custom")) },
           { "@type": "ListItem", position: 3, name: p.name, item: url },
         ],
       },
@@ -200,7 +201,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
 
       {related.length > 0 && (
         <div className="mt-14 bg-crema">
-          <ProductRow title="También te puede gustar" href="/?ver=todo" products={related} />
+          <ProductRow title="También te puede gustar" href={viewPath("todo")} products={related} />
         </div>
       )}
     </main>

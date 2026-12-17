@@ -89,7 +89,7 @@ export default async function ClientasPage() {
 
       <SpottedCarousel
         instagram={INSTAGRAM}
-        items={[...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/?ver=coleccion" })), ...SEEN_ON_U.map((m) => ({ id: m.src, src: m.src, alt: m.alt, handle: m.handle ?? "", href: "/?ver=coleccion", video: m.video, poster: m.poster }))]}
+        items={[...photos.slice(0, 16).map((p) => ({ id: p.id, src: p.image_url, alt: photoAlt(p), handle: p.instagram ? `@${p.instagram}` : p.customer_name ?? "", href: p.product_href ?? "/coleccion" })), ...SEEN_ON_U.map((m) => ({ id: m.src, src: m.src, alt: m.alt, handle: m.handle ?? "", href: "/coleccion", video: m.video, poster: m.poster }))]}
       />
 
       {photos.length === 0 && reviews.length === 0 && SEEN_ON_U.length === 0 && (
@@ -127,7 +127,7 @@ export default async function ClientasPage() {
           </div>
           <div className="space-y-3">
             <a href={sendHref} target="_blank" rel="noreferrer" className="shop-btn">Enviar mi foto</a>
-            <Link href="/?ver=coleccion" className="shop-btn-outline">Ver la colección</Link>
+            <Link href="/coleccion" className="shop-btn-outline">Ver la colección</Link>
           </div>
         </div>
       </section>

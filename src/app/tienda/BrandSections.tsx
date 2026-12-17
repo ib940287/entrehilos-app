@@ -78,7 +78,7 @@ export function XmasSection() {
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/?col=xmas" className="rounded-full bg-tinta px-6 py-3 text-sm font-medium text-white transition hover:bg-black">Comprar xmas drop</Link>
-            <Link href="/?ver=custom" className="rounded-full border border-tinta px-6 py-3 text-sm transition hover:bg-tinta hover:text-white">Hazlo custom</Link>
+            <Link href="/bordado-personalizado" className="rounded-full border border-tinta px-6 py-3 text-sm transition hover:bg-tinta hover:text-white">Hazlo custom</Link>
           </div>
         </div>
       </div>
@@ -99,7 +99,7 @@ export function CustomPick({ whatsappHref }: { whatsappHref: string }) {
       </div>
       <div className="mx-auto mt-6 max-w-6xl px-4"><CustomExamples /></div>
       <div className="mx-auto mt-6 flex max-w-6xl flex-wrap gap-3 px-4">
-        <Link href="/?ver=custom#solicitud" className="rounded-full bg-fucsia px-6 py-3 text-sm font-medium text-white transition hover:bg-fucsia-700">Diseñar mi custom</Link>
+        <Link href="/bordado-personalizado#solicitud" className="rounded-full bg-fucsia px-6 py-3 text-sm font-medium text-white transition hover:bg-fucsia-700">Diseñar mi custom</Link>
         <a href={whatsappHref} target="_blank" rel="noreferrer" className="rounded-full border border-tinta px-6 py-3 text-sm transition hover:bg-tinta hover:text-white">Contáctanos para saber más</a>
       </div>
     </section>

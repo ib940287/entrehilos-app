@@ -3,7 +3,7 @@ import { Inter, Playfair_Display, Architects_Daughter } from "next/font/google";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { PRIVACY_BOOT } from "@/components/PrivacyToggle";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const playfair = Playfair_Display({
@@ -16,10 +16,10 @@ const hand = Architects_Daughter({ variable: "--font-hand", subsets: ["latin"], 
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: `${SITE_NAME} | Ropa bordada a mano en Panamá`,
+  title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: ["ropa bordada", "bordado a mano", "Panamá", "t-shirts bordados", "camisetas bordadas", "carteras bordadas", "tote bags", "bordado personalizado", "regalos hechos en Panamá", "entrehilos"],
+  keywords: ["ropa bordada a mano", "bordado a mano Panamá", "mostacillas", "beads", "chaquiras", "t-shirts bordados", "camisas bordadas", "camisetas bordadas", "tank tops", "carteras de mostacilla", "bead bags", "bordado personalizado", "regalos hechos a mano", "hecho en Panamá", "marca panameña", "entrehilos"],
   openGraph: { type: "website", siteName: SITE_NAME, locale: "es_PA", url: "/" },
   twitter: { card: "summary_large_image" },
   ...(process.env.GOOGLE_SITE_VERIFICATION && { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }),
