@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { ORDER_SELECT, isDone, missingOf } from "@/lib/orders";
+import { ORDER_SELECT, isDone, missingOf, orderTotal } from "@/lib/orders";
 import { groupSum, salesSummary } from "@/lib/finance";
 import { STAGES } from "@/lib/constants";
-import { daysUntil, money, pct, todayISO } from "@/lib/format";
+import { daysUntil, money, orderNo, pct, todayISO } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { BarList } from "@/components/ui";
 import { MonthlyChart } from "@/components/MonthlyChart";
 import { cash } from "@/lib/cash";
+import { NewOrders } from "@/components/NewOrders";
 
 export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
@@ -24,6 +25,16 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const all = everything.filter((o) => !o.for_stock);
   const stockOpen = everything.filter((o) => o.for_stock).flatMap((o) => (o.order_items ?? []).filter((i) => i.stage !== "entregado"));
   const today = todayISO();
+
+  // Pedidos de las últimas 24 horas (siempre arriba, para ver de un vistazo lo que entró)
+  const now = await requestTime();
+  const fresh = all
+    .filter((o) => now - Date.parse(o.created_at) < 86400_000)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const ago = (iso: string) => {
+    const m = Math.max(1, Math.round((now - Date.parse(iso)) / 60000));
+    return m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`;
+  };
   const month = today.slice(0, 7);
   const year = today.slice(0, 4);
   const inPeriod = (d: string) => (period === "mes" ? d.startsWith(month) : period === "anio" ? d.startsWith(year) : true);
@@ -116,6 +127,17 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
         <h1 className="font-serif text-3xl font-bold">Hola ✿</h1>
         <p className="font-hand text-lg text-lavanda">esto es lo que está pasando en entrehilos</p>
       </div>
+
+      {/* 0. Pedidos nuevos (últimas 24 horas) */}
+      <NewOrders rows={fresh.map((o) => ({
+        id: o.id,
+        name: o.customers?.name ?? "Sin clienta",
+        number: orderNo(o.number),
+        channel: o.channel,
+        pieces: (o.order_items ?? []).filter((i) => i.product_id || (i.design ?? "").toLowerCase() !== "delivery").reduce((a, i) => a + i.qty, 0),
+        total: orderTotal(o),
+        ago: ago(o.created_at),
+      }))} />
 
       {/* 1. Qué hay que hacer */}
       <section className="card p-5">
@@ -225,4 +247,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
       </details>
     </div>
   );
+}
+
+/** Hora de la petición (fuera del render, así el componente sigue siendo puro). */
+async function requestTime() {
+  return Date.now();
 }
