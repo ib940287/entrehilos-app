@@ -13,8 +13,8 @@ export const SALE = {
   start: "2026-12-16T00:00:00-05:00",
   /** Termina al final del 24 de diciembre. */
   end: "2026-12-25T00:00:00-05:00",
-  /** Apagado hasta que Ibrahim diga que se active el 15%. */
-  PRICES_ON: false,
+  /** Prendido por Ibrahim el 18 dic 2026. */
+  PRICES_ON: true,
 } as const;
 
 const START = Date.parse(SALE.start);
