@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { joinList } from "./actions";
 import { ShopImage } from "./ShopImage";
-import { salePricesOn } from "@/lib/sale";
+import { saleRunning } from "@/lib/sale";
 
 /** Este navegador ya dejó su correo: no se vuelve a pedir. */
 export const SUBSCRIBED_KEY = "entrehilos-suscrita";
@@ -119,7 +119,7 @@ export function WelcomePopup({ image, alt = "Ropa bordada a mano por entrehilos"
               {done.code ? (
                 <>
                   <h2 id="welcome-title" className="font-serif text-3xl font-bold italic">¡ya eres parte!</h2>
-                  <p className="mt-2 text-sm text-gris">{salePricesOn() ? "Este es tu código de 10% para tu primer pedido. Las ofertas no se combinan, así que úsalo después del end of year sale (desde el 25 de diciembre). Ya quedó guardado." : "Este es tu código de 10% para tu primer pedido. Ya quedó guardado y se aplica solo al pagar."}</p>
+                  <p className="mt-2 text-sm text-gris">{saleRunning() ? "Este es tu código de 10% para tu primer pedido. Las ofertas no se combinan, así que úsalo después del end of year sale (desde el 25 de diciembre). Ya quedó guardado." : "Este es tu código de 10% para tu primer pedido. Ya quedó guardado y se aplica solo al pagar."}</p>
                   <button onClick={() => copy(done.code!)} className="mt-5 w-full rounded-2xl border-2 border-dashed border-fucsia bg-fucsia-50 px-4 py-4 font-mono text-2xl font-bold tracking-widest text-fucsia">
                     {done.code}
                   </button>
@@ -137,7 +137,7 @@ export function WelcomePopup({ image, alt = "Ropa bordada a mano por entrehilos"
             <form onSubmit={onSubmit}>
               <h2 id="welcome-title" className="font-serif text-[28px] font-bold italic leading-tight">10% off en tu primer pedido</h2>
               <p className="mt-2 text-[13px] leading-relaxed text-gris">
-                {salePricesOn()
+                {saleRunning()
                   ? "Únete a entrehilos y guarda 10% para tu primer pedido después del end of year sale (no se combina con el sale). Además, te enteras primero de los nuevos drops."
                   : "Únete a entrehilos y recibe 10% de descuento en tu primer pedido, además de enterarte primero de los nuevos drops y piezas únicas."}
               </p>

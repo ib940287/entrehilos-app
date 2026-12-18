@@ -7,7 +7,7 @@ import { usePricedCart } from "../carrito/CartView";
 import { preorderLabel } from "@/lib/preorder";
 import { previewDiscount, startCheckout } from "../actions";
 import { CODE_KEY } from "../WelcomePopup";
-import { SALE, salePricesOn } from "@/lib/sale";
+import { SALE, SALE_CODE_KEY, saleRunning } from "@/lib/sale";
 
 const SAVED = "entrehilos-datos";
 
@@ -24,17 +24,18 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [codeInput, setCodeInput] = useState("");
-  const [applied, setApplied] = useState<{ code: string; pct: number } | null>(null);
+  const [applied, setApplied] = useState<{ code: string; pct: number; sale?: true } | null>(null);
   const [codeMsg, setCodeMsg] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
 
-  // Código de bienvenida guardado por el pop-up: se aplica solo.
+  // Código guardado por un pop-up: se aplica solo. Durante el sale, solo el del sale (el de bienvenida espera).
   useEffect(() => {
     let saved: string | null = null;
-    try { saved = localStorage.getItem(CODE_KEY); } catch { /* modo privado */ }
+    const key = saleRunning() ? SALE_CODE_KEY : CODE_KEY;
+    try { saved = localStorage.getItem(key); } catch { /* modo privado */ }
     if (!saved) return;
     previewDiscount(saved, null).then((r) => {
-      if ("error" in r) { try { localStorage.removeItem(CODE_KEY); } catch { /* */ } }
+      if ("error" in r) { try { localStorage.removeItem(key); } catch { /* */ } }
       else { setCodeInput(r.code); setApplied(r); }
     }).catch(() => {});
   }, []);
@@ -66,8 +67,9 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
   const shipping = delivery === "delivery" ? fee ?? 0 : 0;
   // Igual que en el servidor: descuento línea por línea, redondeado a centavos.
   // No se combinan ofertas: mientras el sale está activo, el 10% de bienvenida no aplica (queda guardado).
-  const saleOn = salePricesOn();
-  const discountAmt = applied && !saleOn ? Math.round(lines.reduce((s, l) => s + (l.price - Math.round(l.price * (100 - applied.pct)) / 100) * l.qty, 0) * 100) / 100 : 0;
+  // Código del sale: solo piezas de la Colección (no custom) que no tengan ya el sale en el precio.
+  const codeLines = applied?.sale ? lines.filter((l) => !l.custom && !l.sale) : lines;
+  const discountAmt = applied ? Math.round(codeLines.reduce((s, l) => s + (l.price - Math.round(l.price * (100 - applied.pct)) / 100) * l.qty, 0) * 100) / 100 : 0;
   const saleSaved = Math.round(lines.reduce((s, l) => s + (l.listPrice - l.price) * l.qty, 0) * 100) / 100;
   const total = Math.round((subtotal - discountAmt + shipping) * 100) / 100;
 
@@ -87,11 +89,11 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
         address: delivery === "delivery" ? data.address : null,
         notes: get("notes") || null,
         lines: lines.map((l) => ({ productId: l.productId, size: l.size, qty: l.qty, custom: l.custom ?? null })),
-        discount_code: saleOn ? null : applied?.code ?? null,
+        discount_code: applied?.code ?? null,
       });
       if ("error" in r) {
         // Si el código falló (ya usado, no es primer pedido), se quita para que pueda pagar sin él.
-        if (applied && /código|primer pedido/i.test(r.error)) { setApplied(null); setCodeMsg(r.error); try { localStorage.removeItem(CODE_KEY); } catch { /* */ } }
+        if (applied && /código|primer pedido|terminó/i.test(r.error)) { setApplied(null); setCodeMsg(r.error); try { localStorage.removeItem(applied.sale ? SALE_CODE_KEY : CODE_KEY); } catch { /* */ } }
         setError(r.error); setPending(false); return;
       }
       window.location.href = r.url;
@@ -158,13 +160,13 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
             </li>
           ))}
           {saleSaved > 0 ? <li className="rounded-lg bg-lima px-3 py-2 text-xs font-semibold text-tinta">✿ Ahorras {money(saleSaved)} con el {SALE.name} (−{SALE.pct}%)</li> : null}
-          {applied && discountAmt > 0 ? <li className="flex justify-between text-fucsia"><span>Descuento {applied.pct}% · {applied.code}</span><span className="whitespace-nowrap">−{money(discountAmt)}</span></li> : null}
+          {applied && discountAmt > 0 ? <li className="flex justify-between text-fucsia"><span>{applied.sale ? `✿ ${SALE.name}` : "Descuento"} {applied.pct}% · {applied.code}</span><span className="whitespace-nowrap">−{money(discountAmt)}</span></li> : null}
           {delivery === "delivery" && fee ? <li className="flex justify-between"><span>Delivery</span><span>{money(fee)}</span></li> : null}
         </ul>
         <div className="border-t border-black/10 pt-3">
           {applied ? (
             <p className="flex items-center justify-between text-sm">
-              <span>Código <b>{applied.code}</b> {saleOn ? "guardado" : "aplicado ✓"}</span>
+              <span>Código <b>{applied.code}</b> aplicado ✓</span>
               <button type="button" onClick={() => { setApplied(null); setCodeInput(""); }} className="text-xs text-gris underline">Quitar</button>
             </p>
           ) : (
@@ -177,8 +179,11 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
             </div>
           )}
           {codeMsg && <p className="mt-2 text-xs text-red-700">{codeMsg}</p>}
-          {applied && saleOn && (
-            <p className="mt-2 text-xs text-gris">Las ofertas no se combinan: tu código de {applied.pct}% no aplica durante el {SALE.name}. Queda guardado para tu próximo pedido después del 24 de diciembre.</p>
+          {applied?.sale && discountAmt === 0 && (
+            <p className="mt-2 text-xs text-gris">El {SALE.pct}% aplica a piezas de la colección; los custom orders no entran en el sale.</p>
+          )}
+          {!applied && saleRunning() && (
+            <p className="mt-2 text-xs text-fucsia">✿ {SALE.name}: usa el código <b>{SALE.code}</b> para tu {SALE.pct}% off.</p>
           )}
         </div>
         <div className="flex justify-between border-t border-black/10 pt-3 text-lg font-bold"><span>Total</span><span>{money(total)}</span></div>

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CartButton } from "./CartButton";
-import { SALE, saleRunning, salePricesOn } from "@/lib/sale";
+import { SALE, saleRunning } from "@/lib/sale";
 
 export type ShopNavItem = { href: string; label: string; children?: ShopNavItem[] };
 
@@ -14,9 +14,7 @@ const AVISOS = ["Bordado a mano en Panamá", "Delivery $5 en la ciudad", "Piezas
 
 /** Cintillo del end of year sale: "END OF YEAR SALE!" repetido, fucsia con puntadas y copos lima. */
 function SaleBar() {
-  const items = salePricesOn()
-    ? ["END OF YEAR SALE!", `${SALE.pct}% OFF EN TODA LA TIENDA`, "END OF YEAR SALE!", "HASTA EL 24 DE DICIEMBRE"]
-    : ["END OF YEAR SALE!", "END OF YEAR SALE!", "HASTA EL 24 DE DICIEMBRE"];
+  const items = ["END OF YEAR SALE!", `${SALE.pct}% OFF CON EL CÓDIGO ${SALE.code}`, "END OF YEAR SALE!", "HASTA EL 24 DE DICIEMBRE"];
   const marks = ["✿", "❄", "✦"];
   return (
     <Link href="/?ver=todo" className="sale-bar block overflow-hidden bg-fucsia py-2.5 text-[11px] font-bold uppercase tracking-[0.22em] text-white" aria-label={`End of year sale, hasta el 24 de diciembre. Ver la tienda`}>

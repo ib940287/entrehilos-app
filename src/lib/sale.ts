@@ -2,9 +2,9 @@
  * End of year sale de la tienda en línea (no aplica al pop-up en persona).
  *
  * - El cintillo y el pop-up del sale salen mientras la fecha esté dentro de [start, end).
- * - El descuento en el precio solo corre si PRICES_ON es true (Ibrahim da el OK) y la fecha está dentro.
- *   Aplica a toda la Colección (incluye pre-orders), nunca a custom orders.
- * - No se combinan ofertas: con el 15% activo, el código de 10% no aplica a nada y queda guardado para después.
+ * - El 15% va con el código EOY15 (o en los precios si PRICES_ON es true). Aplica a toda la Colección
+ *   (incluye pre-orders), nunca a custom orders.
+ * - No se combinan ofertas: mientras dura el sale, el código de 10% no aplica y queda guardado para después.
  */
 export const SALE = {
   name: "end of year sale",
@@ -13,8 +13,10 @@ export const SALE = {
   start: "2026-12-16T00:00:00-05:00",
   /** Termina al final del 24 de diciembre. */
   end: "2026-12-25T00:00:00-05:00",
-  /** Prendido por Ibrahim el 18 dic 2026. */
-  PRICES_ON: true,
+  /** Código del sale que revela el pop-up (sin espacios; "EOY 15" también vale). */
+  code: "EOY15",
+  /** true = el 15% va solo en los precios; false = el 15% solo con el código (Ibrahim, 18 dic 2026: "que el descuento sea al poner el código"). */
+  PRICES_ON: false,
 } as const;
 
 const START = Date.parse(SALE.start);
@@ -44,3 +46,11 @@ export function salePrice(price: number, line: string, now = Date.now()) {
 export function saleDaysLeft(now = Date.now()) {
   return Math.max(0, Math.ceil((END - now) / 864e5));
 }
+
+/** Es el código del sale (no importan mayúsculas ni espacios). */
+export function isSaleCode(code: string | null | undefined) {
+  return String(code ?? "").toUpperCase().replace(/\s+/g, "") === SALE.code;
+}
+
+/** Código del sale que la clienta reclamó en el pop-up: el checkout lo pone solo. */
+export const SALE_CODE_KEY = "entrehilos-codigo-sale";
