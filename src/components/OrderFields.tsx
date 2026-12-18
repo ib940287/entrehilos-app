@@ -5,7 +5,7 @@ import { NewCustomerFields } from "./NewCustomerFields";
 
 type Opt = { id: string; name: string };
 
-export function OrderFields({ order, customers, drops }: { order?: Order; customers: Opt[]; drops: Opt[] }) {
+export function OrderFields({ order, customers, drops, fee }: { order?: Order; customers: Opt[]; drops: Opt[]; fee?: number | null }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {order ? (
@@ -59,10 +59,16 @@ export function OrderFields({ order, customers, drops }: { order?: Order; custom
         <input className="input" name="pickup_point" list="pickup-list" defaultValue={order?.pickup_point ?? ""} />
         <datalist id="pickup-list">{PICKUP_POINTS.map((p) => <option key={p} value={p} />)}</datalist>
       </div>
-      <div className="md:col-span-2">
+      <div className={order ? "md:col-span-2" : ""}>
         <label className="label">Dirección (delivery)</label>
         <input className="input" name="address" defaultValue={order?.address ?? ""} />
       </div>
+      {!order && (
+        <div>
+          <label className="label">Cobro del envío ($, solo delivery)</label>
+          <input className="input" name="delivery_fee" inputMode="decimal" defaultValue={fee ? String(fee) : ""} />
+        </div>
+      )}
       <div>
         <label className="label">Pago</label>
         <select className="input" name="payment_status" defaultValue={order?.payment_status ?? "pendiente"}>

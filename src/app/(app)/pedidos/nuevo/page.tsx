@@ -4,6 +4,7 @@ import { ItemsEditor } from "@/components/ItemsEditor";
 import { PageHeader } from "@/components/ui";
 import { createOrder } from "../actions";
 import { ActionForm } from "@/components/ActionForm";
+import { deliveryFee } from "@/lib/shop";
 
 export default async function NuevoPedido() {
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export default async function NuevoPedido() {
     <div>
       <PageHeader title="Nuevo pedido" subtitle="un pedido puede tener varias piezas" />
       <ActionForm action={createOrder} success="Pedido creado" className="space-y-6">
-        <section className="card p-5"><OrderFields customers={customers ?? []} drops={drops ?? []} /></section>
+        <section className="card p-5"><OrderFields customers={customers ?? []} drops={drops ?? []} fee={deliveryFee()} /></section>
         <section className="card p-5">
           <h2 className="h2 mb-3">Piezas</h2>
           <ItemsEditor products={(products ?? []).map((p) => ({ ...p, price: Number(p.price) }))} team={team ?? []} />

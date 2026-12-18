@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Nav, SectionTabs } from "@/components/Nav";
 import { QuickAdd } from "@/components/QuickAdd";
 import { Toaster } from "@/components/toast";
+import { deliveryFee } from "@/lib/shop";
 
 // El app interno nunca se indexa en Google.
 export const metadata: Metadata = { title: "entrehilos · Socios", robots: { index: false, follow: false } };
@@ -28,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         products={(products ?? []).map((p) => ({ ...p, price: Number(p.price), sizes: p.sizes ?? [] }))}
         payers={["entrehilos", ...(team ?? []).map((t) => t.name)]}
         drops={drops ?? []}
+        fee={deliveryFee()}
       />
       <Toaster />
     </div>

@@ -75,6 +75,7 @@ export async function createOrder(fd: FormData) {
   const customer_id = await ensureCustomer(supabase, fd);
   const items: ItemInput[] = JSON.parse(String(fd.get("items") || "[]"));
   const fields = orderFields(fd);
+  const shipping = fields.delivery_method === "delivery" ? Math.max(0, Math.round((num(fd.get("delivery_fee")) ?? 0) * 100) / 100) : 0;
   // Pedidos en $0 son PR (regalo de mercadeo)
   const orderTotal = items.reduce((t, i) => t + (Number(i.unit_price) || 0) * (Number(i.qty) || 1), 0);
   if (items.length && orderTotal === 0) fields.payment_status = "cortesia";
@@ -100,8 +101,12 @@ export async function createOrder(fd: FormData) {
       stage: (confirmed ? "bordado" : "nuevo") as Stage,
     })),
   );
+  // El envío va como línea "Delivery" (igual que en la tienda), así suma al total y sale en la factura
+  const shipRow = rows.length && shipping > 0
+    ? [{ order_id: order.id, product_id: null, design: "Delivery", size: null, qty: 1, unit_price: shipping, unit_cost: 0, assigned_to: null, notes: null, stage: "empacado" as Stage }]
+    : [];
   if (rows.length) {
-    const { error: e2 } = await supabase.from("order_items").insert(rows);
+    const { error: e2 } = await supabase.from("order_items").insert([...rows, ...shipRow]);
     if (e2) return fail(e2);
     if (confirmed) await consumeForItems(supabase, rows);
   }
@@ -250,6 +255,8 @@ export async function markPaid(orderId: string) {
 export type QuickSaleInput = {
   name: string; customer_id?: string | null; email: string | null; phone: string | null;
   delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null;
+  /** Lo que se cobra por el envío (solo si es envío); va como línea "Delivery" en el pedido y la factura. */
+  shipping?: number;
   items: { product_id: string | null; design: string | null; size: string | null; qty: number; price: number }[];
   paid: boolean; payment_method: string | null;
 };
@@ -299,7 +306,8 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
     customerId = data.id;
   }
 
-  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const shipping = input.delivery === "delivery" ? Math.max(0, Math.round((Number(input.shipping) || 0) * 100) / 100) : 0;
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0) + shipping;
   const { data: order, error } = await supabase
     .from("orders")
     .insert({
@@ -328,7 +336,11 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
       stage: (input.paid ? "bordado" : "nuevo") as Stage,
     })),
   );
-  const { error: e2 } = await supabase.from("order_items").insert(rows);
+  // Igual que en la tienda: el envío es una línea "Delivery" sin producto ni costo
+  const shipRow = shipping > 0
+    ? [{ order_id: order.id, product_id: null, design: "Delivery", size: null, qty: 1, unit_price: shipping, unit_cost: 0, stage: "empacado" as Stage }]
+    : [];
+  const { error: e2 } = await supabase.from("order_items").insert([...rows, ...shipRow]);
   if (e2) {
     await supabase.from("orders").delete().eq("id", order.id);
     return fail(e2);
