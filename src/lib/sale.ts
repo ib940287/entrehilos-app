@@ -33,8 +33,8 @@ export function salePricesOn(now = Date.now()) {
 }
 
 /** La pieza entra al sale: solo la Colección (custom orders no). */
-export function onSale(line: string, now = Date.now()) {
-  return line === "coleccion" && salePricesOn(now);
+export function onSale(line: string, now = Date.now(), name?: string | null) {
+  return line === "coleccion" && !saleExcluded(name) && salePricesOn(now);
 }
 
 /** Precio que paga la clienta: con el 15% si la pieza está en sale. Redondeado a centavos. */
@@ -54,3 +54,12 @@ export function isSaleCode(code: string | null | undefined) {
 
 /** Código del sale que la clienta reclamó en el pop-up: el checkout lo pone solo. */
 export const SALE_CODE_KEY = "entrehilos-codigo-sale";
+
+/**
+ * Piezas que no entran al sale (Ibrahim, 18 dic 2026): el t-shirt y el tank top panamá.
+ * Se reconocen por el nombre ("panamá · t-shirt", "panamá · tank top"), sin importar tildes ni mayúsculas.
+ */
+export function saleExcluded(name: string | null | undefined) {
+  const n = String(name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return n.startsWith("panama");
+}

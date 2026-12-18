@@ -96,7 +96,7 @@ export function SalePopup({ image, alt }: { image: string | null; alt: string })
           <h2 id="sale-title" className="mt-1 font-serif text-[40px] font-bold italic leading-[0.95]">end of year sale</h2>
 
           <div className="mt-3 font-serif text-6xl font-black leading-none text-lima">{SALE.pct}% off</div>
-          <p className="mt-1 text-[13px] text-white/90">en toda la tienda · menos custom orders</p>
+          <p className="mt-1 text-[13px] text-white/90">en toda la tienda · menos custom orders y piezas panamá</p>
 
           <div className="mt-4 inline-block whitespace-nowrap rounded-full bg-lima px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">hasta el 24 de diciembre</div>
           {days > 0 && days <= 9 && <p className="mt-1.5 font-hand text-sm text-white/90">{days === 1 ? "¡último día!" : `quedan ${days} días`}</p>}

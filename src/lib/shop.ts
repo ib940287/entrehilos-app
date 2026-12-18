@@ -9,7 +9,7 @@ import { consumeForItems } from "@/lib/inventory";
 import { todayISO } from "@/lib/format";
 import { checkCode, discounted, markCodeUsed } from "@/lib/subscribers";
 import { preorderLabel } from "@/lib/preorder";
-import { SALE, isSaleCode, onSale, salePrice, salePricesOn, saleRunning } from "@/lib/sale";
+import { SALE, isSaleCode, onSale, saleExcluded, salePrice, salePricesOn, saleRunning } from "@/lib/sale";
 
 /** Fecha de entrega del pedido según sus pre-orders: la más lejana (null si no hay fecha). */
 function preorderDue(lines: CheckoutLine[]) {
@@ -132,7 +132,7 @@ export async function validateCheckout(admin: SupabaseClient, input: CheckoutInp
   if (isSaleCode(input.discount_code)) {
     // Código del sale: 15% en la Colección (no custom). Si el 15% ya va en los precios, no se descuenta dos veces.
     if (!saleRunning()) return { error: `El ${SALE.name} ya terminó. Quita el código para seguir.` };
-    const eligible = out.filter((l) => !l.custom && !l.sale);
+    const eligible = out.filter((l) => !l.custom && !l.sale && !saleExcluded(l.name));
     if (!salePricesOn() && eligible.length) {
       const before = eligible.reduce((s, l) => s + l.price * l.qty, 0);
       for (const l of eligible) { l.price = discounted(l.price, SALE.pct); l.sale = true; }
