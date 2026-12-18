@@ -8,6 +8,7 @@ import { publicUgc } from "@/lib/ugc";
 import { POPUP, SALE_PHOTO } from "./brand-photos";
 import { SEEN_ON_U } from "./seen-on-u";
 import { COLLECTIONS } from "@/lib/constants";
+import { GoogleTag } from "@/components/GoogleTag";
 
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 const WA = process.env.NEXT_PUBLIC_WHATSAPP;
@@ -32,6 +33,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
 
   return (
     <div className="min-h-screen bg-crema text-tinta">
+      <GoogleTag />
       <WelcomePopup image={POPUP.src} alt={POPUP.alt} />
       <SalePopup image={SALE_PHOTO.src} alt={SALE_PHOTO.alt} />
       <ShopHeader nav={nav} instagram={IG} whatsapp={WA} />
