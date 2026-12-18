@@ -7,7 +7,7 @@ import { usePricedCart } from "../carrito/CartView";
 import { preorderLabel } from "@/lib/preorder";
 import { previewDiscount, startCheckout } from "../actions";
 import { CODE_KEY } from "../WelcomePopup";
-import { SALE, SALE_CODE_KEY, saleRunning } from "@/lib/sale";
+import { SALE, SALE_CODE_KEY, saleExcluded, saleRunning } from "@/lib/sale";
 
 const SAVED = "entrehilos-datos";
 
@@ -68,7 +68,8 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
   // Igual que en el servidor: descuento línea por línea, redondeado a centavos.
   // No se combinan ofertas: mientras el sale está activo, el 10% de bienvenida no aplica (queda guardado).
   // Código del sale: solo piezas de la Colección (no custom) que no tengan ya el sale en el precio.
-  const codeLines = applied?.sale ? lines.filter((l) => !l.custom && !l.sale) : lines;
+  const codeLines = applied?.sale ? lines.filter((l) => !l.custom && !l.sale && !saleExcluded(l.product.name)) : lines;
+  const excludedInCart = applied?.sale && lines.some((l) => !l.custom && saleExcluded(l.product.name));
   const discountAmt = applied ? Math.round(codeLines.reduce((s, l) => s + (l.price - Math.round(l.price * (100 - applied.pct)) / 100) * l.qty, 0) * 100) / 100 : 0;
   const saleSaved = Math.round(lines.reduce((s, l) => s + (l.listPrice - l.price) * l.qty, 0) * 100) / 100;
   const total = Math.round((subtotal - discountAmt + shipping) * 100) / 100;
@@ -179,8 +180,8 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
             </div>
           )}
           {codeMsg && <p className="mt-2 text-xs text-red-700">{codeMsg}</p>}
-          {applied?.sale && discountAmt === 0 && (
-            <p className="mt-2 text-xs text-gris">El {SALE.pct}% aplica a piezas de la colección; los custom orders no entran en el sale.</p>
+          {applied?.sale && (discountAmt === 0 || excludedInCart) && (
+            <p className="mt-2 text-xs text-gris">El {SALE.pct}% aplica a piezas de la colección. No entran en el sale los custom orders ni el t-shirt y tank top panamá, ni el denim belt bandana.</p>
           )}
           {!applied && saleRunning() && (
             <p className="mt-2 text-xs text-fucsia">✿ {SALE.name}: usa el código <b>{SALE.code}</b> para tu {SALE.pct}% off.</p>
