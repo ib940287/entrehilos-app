@@ -59,6 +59,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
               {hasClientas && <li><Link href="/clientas" className="hover:text-white">Clientas y reseñas</Link></li>}
               <li><Link href="/tienda/carrito" className="hover:text-white">Carrito</Link></li>
               <li><Link href="/pedido" className="hover:text-white">Sigue tu pedido</Link></li>
+              <li><Link href="/cambios-y-devoluciones" className="hover:text-white">Cambios y devoluciones</Link></li>
               <li>Retiro gratis en El Cangrejo o Tumba Muerto</li>
               <li>Delivery en Ciudad de Panamá</li>
             </ul>

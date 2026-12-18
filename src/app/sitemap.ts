@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absUrl(viewPath("custom")), lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: absUrl(viewPath("regalos")), lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: absUrl(viewPath("todo")), lastModified: now, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${SITE_URL}/cambios-y-devoluciones`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     ...(ugc.photos.length || ugc.reviews.length
       ? [{ url: `${SITE_URL}/clientas`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7, images: ugc.photos.slice(0, 50).map((p) => absUrl(p.image_url)) }]
       : []),
