@@ -6,6 +6,7 @@ import { cuboConfigured, rejectionMessage } from "@/lib/cubo";
 import { settlePayment, type PaymentRow } from "@/lib/payments";
 import { money, orderNo } from "@/lib/format";
 import { ClearCart } from "./ClearCart";
+import { PurchaseEvent } from "@/components/PurchaseEvent";
 
 export const metadata: Metadata = { title: "Gracias · entrehilos", robots: { index: false } };
 
@@ -39,6 +40,8 @@ export default async function GraciasPage({ searchParams }: PageProps<"/tienda/g
     return (
       <Box>
         <ClearCart />
+        {/* Pago sin pedido con link de seguimiento (raro): igual cuenta como compra. */}
+        <PurchaseEvent transactionId={order ? orderNo(order.number) : String(pay.id)} value={Number(pay.amount)} shipping={0} items={[]} />
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700">✓</div>
         <h1 className="mt-3 font-serif text-2xl font-bold">¡Gracias por tu compra!</h1>
         {order && <p className="mt-1 text-lg">Pedido <strong>#{orderNo(order.number)}</strong> · {money(pay.amount)}</p>}

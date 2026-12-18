@@ -11,6 +11,7 @@ import { ClearCart } from "../../gracias/ClearCart";
 import { ThreadTracker, type TrackStep } from "../ThreadTracker";
 import { AutoRefresh } from "../AutoRefresh";
 import { CopyLink } from "../CopyLink";
+import { PurchaseEvent } from "@/components/PurchaseEvent";
 
 export const metadata: Metadata = { title: "Tu pedido · entrehilos", robots: { index: false, follow: false } };
 
@@ -75,6 +76,15 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
     <main className="pb-16">
       <AutoRefresh every={60} />
       {justPaid && <ClearCart />}
+      {/* Compra pagada desde la tienda: conversión para Google Analytics / Ads (una vez por pedido). */}
+      {justPaid && o.payment_status === "pagado" && (
+        <PurchaseEvent
+          transactionId={orderNo(o.number)}
+          value={Math.round((total - delivery) * 100) / 100}
+          shipping={delivery}
+          items={pieces.map((i) => ({ id: i.product_id ?? i.products?.name ?? "pieza", name: i.products?.name ?? "pieza", price: Number(i.unit_price), qty: i.qty, variant: i.size }))}
+        />
+      )}
 
       {/* encabezado */}
       <section className="relative overflow-hidden bg-fucsia px-4 pb-14 pt-10 text-white md:px-8 md:pb-20 md:pt-14">
