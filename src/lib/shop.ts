@@ -9,7 +9,7 @@ import { consumeForItems } from "@/lib/inventory";
 import { todayISO } from "@/lib/format";
 import { checkCode, discounted, markCodeUsed } from "@/lib/subscribers";
 import { preorderLabel } from "@/lib/preorder";
-import { SALE, onSale, salePrice, salePricesOn } from "@/lib/sale";
+import { SALE, isSaleCode, onSale, salePrice, salePricesOn, saleRunning } from "@/lib/sale";
 
 /** Fecha de entrega del pedido según sus pre-orders: la más lejana (null si no hay fecha). */
 function preorderDue(lines: CheckoutLine[]) {
@@ -54,7 +54,7 @@ export type CheckoutData = {
   delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null; notes: string | null;
   fee: number; lines: CheckoutLine[];
   /** Código de bienvenida aplicado: los precios de las líneas ya vienen con el descuento. */
-  discount?: { code: string; pct: number; amount: number } | null;
+  discount?: { code: string; pct: number; amount: number; sale?: boolean } | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -129,7 +129,18 @@ export async function validateCheckout(admin: SupabaseClient, input: CheckoutInp
   // Regla de Ibrahim: no se combinan ofertas. Mientras el sale está activo el 10% no aplica a nada
   // (ni a custom); el código no se gasta y queda para después del sale.
   let discount: CheckoutData["discount"] = null;
-  if (input.discount_code?.trim() && !salePricesOn()) {
+  if (isSaleCode(input.discount_code)) {
+    // Código del sale: 15% en la Colección (no custom). Si el 15% ya va en los precios, no se descuenta dos veces.
+    if (!saleRunning()) return { error: `El ${SALE.name} ya terminó. Quita el código para seguir.` };
+    const eligible = out.filter((l) => !l.custom && !l.sale);
+    if (!salePricesOn() && eligible.length) {
+      const before = eligible.reduce((s, l) => s + l.price * l.qty, 0);
+      for (const l of eligible) { l.price = discounted(l.price, SALE.pct); l.sale = true; }
+      const after = eligible.reduce((s, l) => s + l.price * l.qty, 0);
+      discount = { code: SALE.code, pct: SALE.pct, amount: Math.round((before - after) * 100) / 100, sale: true };
+    }
+  } else if (input.discount_code?.trim()) {
+    if (saleRunning()) return { error: `Las ofertas no se combinan: tu código de bienvenida no aplica durante el ${SALE.name}. Usa ${SALE.code} o quítalo.` };
     const c = await checkCode(admin, input.discount_code, email);
     if ("error" in c) return c;
     const before = out.reduce((s, l) => s + l.price * l.qty, 0);
@@ -220,8 +231,8 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
         data.notes,
         data.delivery === "delivery" && !data.fee ? "Delivery: coordinar costo con la clienta" : null,
         data.lines.some((l) => l.preorder) ? `Incluye pre-order (${preorderLabel(preorderDue(data.lines))})` : null,
-        data.lines.some((l) => l.sale) ? `End of year sale: ${SALE.pct}% en piezas de la colección` : null,
-        data.discount ? `Descuento de bienvenida ${data.discount.pct}% (código ${data.discount.code}): -$${data.discount.amount.toFixed(2)}` : null,
+        data.lines.some((l) => l.sale) ? `End of year sale: ${SALE.pct}% en piezas de la colección${data.discount?.sale ? ` (código ${data.discount.code})` : ""}` : null,
+        data.discount && !data.discount.sale ? `Descuento de bienvenida ${data.discount.pct}% (código ${data.discount.code}): -$${data.discount.amount.toFixed(2)}` : null,
       ].filter(Boolean).join(" · ") || null,
     })
     .select("id")
@@ -232,7 +243,7 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
     return;
   }
   await admin.from("payments").update({ order_id: order.id }).eq("id", paymentId);
-  if (data.discount) await markCodeUsed(admin, data.discount.code, order.id);
+  if (data.discount && !data.discount.sale) await markCodeUsed(admin, data.discount.code, order.id);
 
   const ids = data.lines.map((l) => l.product_id);
   const { data: costs } = await admin.from("product_costs").select("product_id, unit_cost").in("product_id", ids);
