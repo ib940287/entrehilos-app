@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CartButton } from "./CartButton";
+import { SALE, saleRunning, salePricesOn } from "@/lib/sale";
 
 export type ShopNavItem = { href: string; label: string; children?: ShopNavItem[] };
 
@@ -10,6 +11,27 @@ const Chevron = ({ className = "" }: { className?: string }) => (
 );
 
 const AVISOS = ["Bordado a mano en Panamá", "Delivery $5 en la ciudad", "Piezas limitadas", "Retiro gratis en El Cangrejo y Tumba Muerto", "10% en tu primer pedido"];
+
+/** Cintillo del end of year sale: "END OF YEAR SALE!" repetido, fucsia con puntadas y copos lima. */
+function SaleBar() {
+  const items = salePricesOn()
+    ? ["END OF YEAR SALE!", `${SALE.pct}% OFF EN TODA LA TIENDA`, "END OF YEAR SALE!", "HASTA EL 24 DE DICIEMBRE"]
+    : ["END OF YEAR SALE!", "END OF YEAR SALE!", "HASTA EL 24 DE DICIEMBRE"];
+  const marks = ["✿", "❄", "✦"];
+  return (
+    <Link href="/?ver=todo" className="sale-bar block overflow-hidden bg-fucsia py-2.5 text-[11px] font-bold uppercase tracking-[0.22em] text-white" aria-label={`End of year sale, hasta el 24 de diciembre. Ver la tienda`}>
+      <div className="aviso-track flex w-max">
+        {[0, 1].map((copy) => (
+          <div key={copy} className="flex shrink-0" aria-hidden>
+            {[...items, ...items].map((t, i) => (
+              <span key={i} className="flex items-center gap-5 pr-5">{t}<span className="text-lima">{marks[i % marks.length]}</span></span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </Link>
+  );
+}
 
 /** Barra de aviso + barra superior (menú, logo al centro, carrito) + menú lateral. */
 export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; instagram: string; whatsapp?: string }) {
@@ -21,7 +43,7 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
 
   return (
     <>
-      <div className="overflow-hidden bg-fucsia-100 py-2 text-[11px] font-medium uppercase tracking-[0.2em] text-tinta" aria-label="Avisos">
+      {saleRunning() ? <SaleBar /> : <div className="overflow-hidden bg-fucsia-100 py-2 text-[11px] font-medium uppercase tracking-[0.2em] text-tinta" aria-label="Avisos">
         <div className="aviso-track flex w-max">
           {[0, 1].map((copy) => (
             <div key={copy} className="flex shrink-0" aria-hidden={copy === 1 || undefined}>
@@ -29,7 +51,7 @@ export function ShopHeader({ nav, instagram, whatsapp }: { nav: ShopNavItem[]; i
             </div>
           ))}
         </div>
-      </div>
+      </div>}
       <header className="sticky top-0 z-30 border-b border-black/5 bg-crema/95 backdrop-blur">
         <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-4 py-3 md:px-8">
           <div className="flex items-center justify-self-start">

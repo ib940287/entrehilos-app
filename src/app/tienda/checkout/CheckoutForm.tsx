@@ -7,6 +7,7 @@ import { usePricedCart } from "../carrito/CartView";
 import { preorderLabel } from "@/lib/preorder";
 import { previewDiscount, startCheckout } from "../actions";
 import { CODE_KEY } from "../WelcomePopup";
+import { SALE, salePricesOn } from "@/lib/sale";
 
 const SAVED = "entrehilos-datos";
 
@@ -64,7 +65,10 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
 
   const shipping = delivery === "delivery" ? fee ?? 0 : 0;
   // Igual que en el servidor: descuento línea por línea, redondeado a centavos.
-  const discountAmt = applied ? Math.round(lines.reduce((s, l) => s + (l.price - Math.round(l.price * (100 - applied.pct)) / 100) * l.qty, 0) * 100) / 100 : 0;
+  // No se combinan ofertas: mientras el sale está activo, el 10% de bienvenida no aplica (queda guardado).
+  const saleOn = salePricesOn();
+  const discountAmt = applied && !saleOn ? Math.round(lines.reduce((s, l) => s + (l.price - Math.round(l.price * (100 - applied.pct)) / 100) * l.qty, 0) * 100) / 100 : 0;
+  const saleSaved = Math.round(lines.reduce((s, l) => s + (l.listPrice - l.price) * l.qty, 0) * 100) / 100;
   const total = Math.round((subtotal - discountAmt + shipping) * 100) / 100;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -83,7 +87,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
         address: delivery === "delivery" ? data.address : null,
         notes: get("notes") || null,
         lines: lines.map((l) => ({ productId: l.productId, size: l.size, qty: l.qty, custom: l.custom ?? null })),
-        discount_code: applied?.code ?? null,
+        discount_code: saleOn ? null : applied?.code ?? null,
       });
       if ("error" in r) {
         // Si el código falló (ya usado, no es primer pedido), se quita para que pueda pagar sin él.
@@ -147,16 +151,20 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
               <span className="lowercase">{l.qty} × {l.product.name}{l.size && !["única", "propio"].includes(l.size) ? ` · ${l.size}` : ""}{l.custom ? ` · bordado ${embroideryOf(l.custom.embroidery)?.label.toLowerCase()}` : ""}
                 {l.product.preorder && !l.custom && <span className="block text-xs text-lavanda">Pre-order · {preorderLabel(l.product.preorder_date)}</span>}
               </span>
-              <span className="whitespace-nowrap">{money(l.price * l.qty)}</span>
+              <span className="whitespace-nowrap text-right">
+                {l.sale && <s className="mr-1.5 text-xs text-gris">{money(l.listPrice * l.qty)}</s>}
+                {money(l.price * l.qty)}
+              </span>
             </li>
           ))}
+          {saleSaved > 0 ? <li className="rounded-lg bg-lima px-3 py-2 text-xs font-semibold text-tinta">✿ Ahorras {money(saleSaved)} con el {SALE.name} (−{SALE.pct}%)</li> : null}
           {applied && discountAmt > 0 ? <li className="flex justify-between text-fucsia"><span>Descuento {applied.pct}% · {applied.code}</span><span className="whitespace-nowrap">−{money(discountAmt)}</span></li> : null}
           {delivery === "delivery" && fee ? <li className="flex justify-between"><span>Delivery</span><span>{money(fee)}</span></li> : null}
         </ul>
         <div className="border-t border-black/10 pt-3">
           {applied ? (
             <p className="flex items-center justify-between text-sm">
-              <span>Código <b>{applied.code}</b> aplicado ✓</span>
+              <span>Código <b>{applied.code}</b> {saleOn ? "guardado" : "aplicado ✓"}</span>
               <button type="button" onClick={() => { setApplied(null); setCodeInput(""); }} className="text-xs text-gris underline">Quitar</button>
             </p>
           ) : (
@@ -169,6 +177,9 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
             </div>
           )}
           {codeMsg && <p className="mt-2 text-xs text-red-700">{codeMsg}</p>}
+          {applied && saleOn && (
+            <p className="mt-2 text-xs text-gris">Las ofertas no se combinan: tu código de {applied.pct}% no aplica durante el {SALE.name}. Queda guardado para tu próximo pedido después del 24 de diciembre.</p>
+          )}
         </div>
         <div className="flex justify-between border-t border-black/10 pt-3 text-lg font-bold"><span>Total</span><span>{money(total)}</span></div>
         {error && <p className="bg-red-50 p-3 text-sm text-red-700">{error}</p>}

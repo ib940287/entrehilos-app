@@ -8,8 +8,10 @@ import { embroideryOf } from "@/lib/constants";
 import { cartProducts, type CartProduct } from "../actions";
 import { productPath } from "@/lib/seo";
 import { PREORDER_MAX, preorderLabel } from "@/lib/preorder";
+import { SALE, onSale, salePrice } from "@/lib/sale";
 
-export type PricedLine = CartLine & { product: CartProduct; available: number; price: number };
+/** price = lo que paga (con sale si aplica); listPrice = precio normal. */
+export type PricedLine = CartLine & { product: CartProduct; available: number; price: number; listPrice: number; sale: boolean };
 
 /** Junta el carrito con los datos actuales de cada pieza. */
 export function usePricedCart() {
@@ -25,15 +27,15 @@ export function usePricedCart() {
 
   return useMemo(() => {
     if (!products) return { loading: true as const, lines: [] as PricedLine[], subtotal: 0, problems: 0 };
-    const priced = lines.flatMap((l) => {
+    const priced = lines.flatMap((l): PricedLine[] => {
       const product = products.get(l.productId);
       if (!product) return [];
       if (l.custom) {
         const e = embroideryOf(l.custom.embroidery);
-        return product.line === "coleccion" || !e ? [] : [{ ...l, product, available: 20, price: e.price }];
+        return product.line === "coleccion" || !e ? [] : [{ ...l, product, available: 20, price: e.price, listPrice: e.price, sale: false }];
       }
       const available = product.line !== "coleccion" ? 0 : product.preorder ? PREORDER_MAX : product.stock[l.size ?? ""] ?? 0;
-      return [{ ...l, product, available, price: product.price }];
+      return [{ ...l, product, available, price: salePrice(product.price, product.line), listPrice: product.price, sale: onSale(product.line) }];
     });
     const subtotal = priced.reduce((s, l) => s + l.price * Math.min(l.qty, l.available), 0);
     const problems = priced.filter((l) => l.qty > l.available).length + (lines.length - priced.length);
@@ -70,8 +72,12 @@ export function CartView() {
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex justify-between gap-2">
                   <Link href={productPath(l.product)} className="text-sm lowercase leading-snug">{l.product.name}</Link>
-                  <span className="whitespace-nowrap text-sm">{money(l.price * l.qty)}</span>
+                  <span className="whitespace-nowrap text-right text-sm">
+                    {l.sale && <s className="mr-1.5 text-xs text-gris">{money(l.listPrice * l.qty)}</s>}
+                    <span className={l.sale ? "font-semibold text-fucsia" : ""}>{money(l.price * l.qty)}</span>
+                  </span>
                 </div>
+                {l.sale && <span className="mt-0.5 w-fit rounded-full bg-lima px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-tinta">sale −{SALE.pct}%</span>}
                 {l.size && l.size !== "única" && l.size !== "propio" && <span className="text-xs lowercase text-gris">{variantLabel(l.size)}: {l.size}</span>}
                 {l.product.preorder && !l.custom && <span className="text-xs text-lavanda">Pre-order · {preorderLabel(l.product.preorder_date)}</span>}
                 {l.custom && (

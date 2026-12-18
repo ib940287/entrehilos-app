@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { money } from "@/lib/format";
+import { SalePrice } from "../SalePrice";
+import { salePrice } from "@/lib/sale";
 import { deliveryFee } from "@/lib/shop";
 import { PREORDER_MAX, preorderLabel } from "@/lib/preorder";
 import { AddToCart, type SizeStock } from "../AddToCart";
@@ -126,7 +127,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
         }),
         // Custom: sin precio publicado (se cotiza), así que no lleva oferta.
         ...(coleccion && { offers: {
-              "@type": "Offer", url, priceCurrency: "USD", price: Number(p.price).toFixed(2),
+              "@type": "Offer", url, priceCurrency: "USD", price: salePrice(Number(p.price), p.line).toFixed(2),
               availability: preorder ? "https://schema.org/PreOrder" : totalStock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
               itemCondition: "https://schema.org/NewCondition",
               seller: { "@id": `${SITE_URL}/#tienda` },
@@ -168,7 +169,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
               </a>
             )}
             {preorder && <span className="mt-2 inline-block rounded-full bg-lavanda px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">pre-order</span>}
-            <div className="mt-2 text-lg">{coleccion ? money(p.price) : "Precio según tu diseño · contáctanos para saber más"}</div>
+            <div className="mt-2 text-lg">{coleccion ? <SalePrice price={Number(p.price)} line={p.line} /> : "Precio según tu diseño · contáctanos para saber más"}</div>
           </div>
 
           {coleccion ? (
@@ -178,7 +179,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
                   <strong className="font-semibold">Pre-order · {preorderLabel(p.preorder_date)}.</strong> Esta pieza la bordamos para ti después de tu compra. Te avisamos cuando esté lista para retirar o enviar.
                 </p>
               )}
-              <AddToCart product={{ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }} sizes={sizes} preorder={preorder} variantPhotos={variantPhotos} />
+              <AddToCart product={{ id: p.id, name: p.name, price: salePrice(Number(p.price), p.line), image_url: p.image_url }} sizes={sizes} preorder={preorder} variantPhotos={variantPhotos} />
             </>
           ) : (
             <CustomRequestForm whatsapp={process.env.NEXT_PUBLIC_WHATSAPP ?? null} instagram={process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"} product={p.name} garment={KIND_LABEL_ES[p.kind]} />

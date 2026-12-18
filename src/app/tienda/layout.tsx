@@ -3,8 +3,9 @@ import { kindPath, viewPath } from "@/lib/landings";
 import { ShopHeader, type ShopNavItem } from "./ShopHeader";
 import { KIND_PLURAL, publicProducts, shopKinds } from "./shop-data";
 import { WelcomePopup } from "./WelcomePopup";
+import { SalePopup } from "./SalePopup";
 import { publicUgc } from "@/lib/ugc";
-import { POPUP } from "./brand-photos";
+import { POPUP, SALE_PHOTO } from "./brand-photos";
 import { SEEN_ON_U } from "./seen-on-u";
 import { COLLECTIONS } from "@/lib/constants";
 
@@ -32,6 +33,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
   return (
     <div className="min-h-screen bg-crema text-tinta">
       <WelcomePopup image={POPUP.src} alt={POPUP.alt} />
+      <SalePopup image={SALE_PHOTO.src} alt={SALE_PHOTO.alt} />
       <ShopHeader nav={nav} instagram={IG} whatsapp={WA} />
       {children}
       <footer className="mt-0 bg-tinta px-4 pb-8 pt-14 text-white/80 md:px-8">
