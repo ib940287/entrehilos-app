@@ -56,10 +56,10 @@ export function isSaleCode(code: string | null | undefined) {
 export const SALE_CODE_KEY = "entrehilos-codigo-sale";
 
 /**
- * Piezas que no entran al sale (Ibrahim, 18 dic 2026): el t-shirt y el tank top panamá.
- * Se reconocen por el nombre ("panamá · t-shirt", "panamá · tank top"), sin importar tildes ni mayúsculas.
+ * Piezas que no entran al sale (Ibrahim, 18 dic 2026): el t-shirt y el tank top panamá, y el denim belt bandana (pre-order).
+ * Se reconocen por el nombre, sin importar tildes ni mayúsculas.
  */
 export function saleExcluded(name: string | null | undefined) {
   const n = String(name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  return n.startsWith("panama");
+  return n.startsWith("panama") || (n.includes("belt") && n.includes("bandana"));
 }

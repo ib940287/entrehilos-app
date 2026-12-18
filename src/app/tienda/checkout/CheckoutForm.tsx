@@ -181,7 +181,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
           )}
           {codeMsg && <p className="mt-2 text-xs text-red-700">{codeMsg}</p>}
           {applied?.sale && (discountAmt === 0 || excludedInCart) && (
-            <p className="mt-2 text-xs text-gris">El {SALE.pct}% aplica a piezas de la colección. No entran en el sale los custom orders ni el t-shirt y tank top panamá.</p>
+            <p className="mt-2 text-xs text-gris">El {SALE.pct}% aplica a piezas de la colección. No entran en el sale los custom orders ni el t-shirt y tank top panamá, ni el denim belt bandana.</p>
           )}
           {!applied && saleRunning() && (
             <p className="mt-2 text-xs text-fucsia">✿ {SALE.name}: usa el código <b>{SALE.code}</b> para tu {SALE.pct}% off.</p>
