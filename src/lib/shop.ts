@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createOneUseLink, cuboPhone } from "@/lib/cubo";
 import { adjustStock } from "@/lib/stock";
 import { autoInvoice } from "@/lib/invoice-mail";
+import { notifyNewWebOrder } from "@/lib/new-order-mail";
 import { CARD_METHOD, embroideryOf } from "@/lib/constants";
 import { consumeForItems } from "@/lib/inventory";
 import { todayISO } from "@/lib/format";
@@ -266,4 +267,5 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
   for (const l of data.lines) if (!l.custom && !l.preorder) await adjustStock(admin, l.product_id, l.size, -l.qty);
   await consumeForItems(admin, data.lines.filter((l) => l.custom || l.preorder));
   await autoInvoice(admin, order.id);
+  await notifyNewWebOrder(admin, order.id, data, amount);
 }
