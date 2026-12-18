@@ -217,7 +217,7 @@ export function ReelHero({ items, instagram, eyebrow, music }: Props) {
               <button type="button" onClick={like} aria-label="Me encanta" aria-pressed={liked} className={`${side} transition active:scale-90`}>
                 <svg viewBox="0 0 24 24" className={`${icon} ${liked ? "fill-fucsia stroke-fucsia" : "fill-none stroke-current"}`} strokeWidth="1.8" aria-hidden><path d={HEART} /></svg>
               </button>
-              <Link href="/?ver=coleccion" aria-label="Ver la colección" className={side}>
+              <Link href="/coleccion" aria-label="Ver la colección" className={side}>
                 <svg viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M6 8h12l-1 12H7L6 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
               </Link>
               <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" aria-label="Instagram de entrehilos" className={side}>
@@ -235,8 +235,8 @@ export function ReelHero({ items, instagram, eyebrow, music }: Props) {
               </h1>
               <p className="mt-2 max-w-xs text-sm text-white/90 md:text-[13px]">Bordado a mano en Panamá, bead by bead.</p>
               <div className="mt-4 flex gap-2">
-                <Link href="/?ver=coleccion" className="rounded-full bg-fucsia px-5 py-3 text-sm font-medium text-white transition hover:bg-fucsia-700 md:px-4 md:py-2.5">Ver la colección</Link>
-                <Link href="/?ver=custom" className="rounded-full border border-white/80 px-5 py-3 text-sm transition hover:bg-white hover:text-tinta md:px-4 md:py-2.5">Diseña la tuya</Link>
+                <Link href="/coleccion" className="rounded-full bg-fucsia px-5 py-3 text-sm font-medium text-white transition hover:bg-fucsia-700 md:px-4 md:py-2.5">Ver la colección</Link>
+                <Link href="/bordado-personalizado" className="rounded-full border border-white/80 px-5 py-3 text-sm transition hover:bg-white hover:text-tinta md:px-4 md:py-2.5">Diseña la tuya</Link>
               </div>
             </div>
           </div>

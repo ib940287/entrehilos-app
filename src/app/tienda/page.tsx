@@ -15,7 +15,9 @@ import { CustomRequestForm } from "./CustomRequestForm";
 import { photoAlt } from "./ugc/alt";
 import { averageRating, galleryPhotos, publicUgc, reviewViews } from "@/lib/ugc";
 import { TestimonialCarousel } from "./ugc/TestimonialCarousel";
-import { JsonLd, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absUrl, productPath, storeJsonLd } from "@/lib/seo";
+import { JsonLd, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, absUrl, productPath, storeJsonLd } from "@/lib/seo";
+import { kindPath, landingFor, viewPath } from "@/lib/landings";
+import { FAQ, FaqSection, faqJsonLd } from "./Faq";
 
 const LIST_SEO: Record<string, { title: string; description: string }> = {
   coleccion: { title: "Colección entrehilos: ropa bordada a mano en Panamá", description: "T-shirts, tank tops y carteras bordadas a mano en Panamá, listas para llevar. Pocas piezas de cada diseño. Compra en línea con tarjeta." },
@@ -39,10 +41,15 @@ export async function generateMetadata({ searchParams }: PageProps<"/tienda">): 
   // Portada: foto de la marca; listados: la primera pieza con foto.
   const colLabel = typeof col === "string" ? COLLECTIONS.find((c) => c.key === col)?.label : undefined;
   const images = typeof tipo === "string" || typeof ver === "string" || colLabel ? [listImage] : [{ url: absUrl(OG_IMAGE.src), alt: OG_IMAGE.alt }];
-  let title = `${SITE_NAME} | Ropa bordada a mano en Panamá`;
+  let title = SITE_TITLE;
   let description = SITE_DESCRIPTION;
   let canonical = "/";
-  if (typeof tipo === "string") {
+  const landing = landingFor({ tipo, ver });
+  if (landing) {
+    title = `${landing.title} | ${SITE_NAME}`;
+    description = landing.description;
+    canonical = `/${landing.slug}`;
+  } else if (typeof tipo === "string") {
     title = `${KIND_SEO[tipo] ?? KIND_PLURAL[tipo] ?? "Tienda"} | ${SITE_NAME}`;
     description = `${KIND_SEO[tipo] ?? KIND_PLURAL[tipo] ?? "Piezas"} por entrehilos. Diseños únicos y cantidades limitadas. Compra en línea con retiro o delivery en Ciudad de Panamá.`;
     canonical = `/?tipo=${encodeURIComponent(tipo)}`;
@@ -94,13 +101,13 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
 
   // ---------- Custom: carrusel de customs que hemos hecho + formulario (sin precios) ----------
   if (ver === "custom" && typeof tipo !== "string") {
-    const designs: SpottedItem[] = CUSTOM_DESIGNS.map((m) => ({ id: m.src, src: m.src, alt: m.alt, handle: m.handle ?? "", href: "/?ver=custom#solicitud", video: m.video, poster: m.poster }));
+    const designs: SpottedItem[] = CUSTOM_DESIGNS.map((m) => ({ id: m.src, src: m.src, alt: m.alt, handle: m.handle ?? "", href: `${viewPath("custom")}#solicitud`, video: m.video, poster: m.poster }));
     return (
       <main className="pb-12">
         <section className="mx-auto max-w-3xl px-4 pt-10 text-center md:pt-14">
           <p className="text-[11px] uppercase tracking-[0.3em] text-lavanda">custom a pedido</p>
           <h1 className="mt-3 font-serif text-[2.8rem] font-bold italic lowercase leading-[0.95] md:text-6xl">tu idea, <span className="text-fucsia">bordada</span> a mano</h1>
-          <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-gris md:text-base">Nombres, fechas, frases, logos o lo que imagines, en la prenda que quieras. Cada custom es único: cuéntanos tu idea y te contactamos para saber más.</p>
+          <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-gris md:text-base">Bordado personalizado a mano en Panamá: nombres, fechas, frases, logos o lo que imagines, con beads, mostacillas o hilo, en la prenda que quieras. Un regalo único. Cuéntanos tu idea y te contactamos para saber más.</p>
           <a href="#solicitud" className="mt-6 inline-block rounded-full bg-tinta px-7 py-3 text-sm font-medium text-white transition hover:bg-black">Pedir mi custom</a>
         </section>
 
@@ -128,7 +135,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
         <p className="mx-auto mt-2 max-w-md text-center text-sm text-gris">Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.</p>
         {groups.length > 1 && (
           <nav aria-label="Colecciones" className="no-scrollbar mt-6 flex justify-start gap-2 overflow-x-auto md:justify-center">
-            <Link href="/?ver=coleccion" className={`${chip} ${!oneCol ? "bg-tinta text-white ring-tinta" : "bg-white ring-black/10 hover:ring-tinta"}`}>todas</Link>
+            <Link href={viewPath("coleccion")} className={`${chip} ${!oneCol ? "bg-tinta text-white ring-tinta" : "bg-white ring-black/10 hover:ring-tinta"}`}>todas</Link>
             {groups.map((g) => (
               <Link key={g.key} href={`/?col=${g.key}`} className={`${chip} lowercase ${oneCol?.key === g.key ? "bg-tinta text-white ring-tinta" : "bg-white ring-black/10 hover:ring-tinta"}`}>{g.label}</Link>
             ))}
@@ -153,13 +160,20 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   // ---------- Listado (una categoría o todo) ----------
   if (typeof tipo === "string" || typeof ver === "string") {
     const list = typeof tipo === "string" ? ofKind(tipo) : ver === "custom" ? custom : ver === "todo" ? all : coleccion;
-    const title = typeof tipo === "string" ? KIND_PLURAL[tipo] ?? tipo : ver === "custom" ? "Custom a pedido" : ver === "todo" ? "Todo" : "Colección entrehilos";
-    const intro = "Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.";
+    const landing = landingFor({ tipo, ver });
+    const title = landing?.h1 ?? (typeof tipo === "string" ? KIND_PLURAL[tipo] ?? tipo : "Colección entrehilos");
+    const intro = landing?.intro ?? "Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.";
+    const regalos = ver === "regalos" && typeof tipo !== "string";
     return (
       <main className="mx-auto max-w-6xl px-4 pb-8 pt-8">
         <JsonLd data={listJsonLd(title, list)} />
-        <h1 className="text-center font-serif text-3xl font-bold">{title}</h1>
+        <h1 className="text-center font-serif text-3xl font-bold lowercase">{title}</h1>
         <p className="mx-auto mt-2 max-w-md text-center text-sm text-gris">{intro}</p>
+        {regalos && (
+          <p className="mt-4 text-center text-sm">
+            <Link href={`${viewPath("custom")}#solicitud`} className="border-b border-tinta pb-0.5 font-semibold">¿Algo con nombre o fecha? Pide un bordado personalizado →</Link>
+          </p>
+        )}
         {list.length === 0 ? (
           <p className="py-20 text-center text-gris">Pronto nuevas piezas ✿</p>
         ) : (
@@ -167,6 +181,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
             {list.map((p) => <ProductCard key={p.id} p={p} />)}
           </div>
         )}
+        {landing?.more && <p className="mx-auto mt-14 max-w-2xl text-center text-sm leading-relaxed text-gris">{landing.more}</p>}
       </main>
     );
   }
@@ -174,9 +189,9 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
   // ---------- Inicio (estructura tipo reel: portada, líneas, taller, destacado, custom, spotted, únete) ----------
   const kinds = shopKinds(all);
   const lines: Line[] = [
-    ...(kinds.length > 1 ? [{ key: "todo", label: "Lo nuevo", href: "/?ver=coleccion", products: coleccion }] : []),
-    ...kinds.map((k) => ({ key: k, label: KIND_PLURAL[k] ?? k, href: `/?tipo=${k}`, products: ofKind(k) })),
-    { key: "custom", label: "Custom", href: "/?ver=custom", products: custom },
+    ...(kinds.length > 1 ? [{ key: "todo", label: "Lo nuevo", href: viewPath("coleccion"), products: coleccion }] : []),
+    ...kinds.map((k) => ({ key: k, label: KIND_PLURAL[k] ?? k, href: kindPath(k), products: ofKind(k) })),
+    { key: "custom", label: "Custom", href: viewPath("custom"), products: custom },
   ];
 
   const ugc = await publicUgc();
@@ -198,6 +213,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
     <main>
       <JsonLd data={storeJsonLd()} />
       <JsonLd data={listJsonLd("Colección entrehilos", all)} />
+      <JsonLd data={faqJsonLd(FAQ)} />
       <ReelHero items={reel} instagram={IG} eyebrow="seen on u" music="/musica/reel.mp3" />
 
       <LineTabs lines={lines} />
@@ -217,12 +233,14 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
       <PanamaBanner>
         <h2 className="font-serif text-2xl font-bold">Ropa bordada a mano en Panamá</h2>
         <p className="mt-3 text-sm leading-relaxed text-gris">
-          En entrehilos bordamos a mano, una por una, t-shirts, tank tops, carteras y tote bags con diseños inspirados en Panamá.
-          Cada pieza tiene pequeñas variaciones que la hacen única, por eso hacemos pocas de cada diseño.
-          También bordamos tus ideas: nombres, fechas, logos o regalos personalizados.
-          Compra en línea con tarjeta y retira gratis en El Cangrejo o Tumba Muerto, o pide delivery en Ciudad de Panamá.
+          En entrehilos bordamos a mano, una por una, <Link href={kindPath("tshirt")} className="underline">t-shirts y camisetas</Link>, <Link href={kindPath("tank")} className="underline">tank tops</Link>, <Link href={kindPath("cartera")} className="underline">carteras de beads</Link> y tote bags con diseños inspirados en Panamá.
+          Usamos beads, mostacillas, perlas e hilo, y cada pieza tiene pequeñas variaciones que la hacen única, por eso hacemos pocas de cada diseño.
+          También bordamos tus ideas: nombres, fechas, logos o <Link href={viewPath("regalos")} className="underline">regalos hechos a mano</Link> con un <Link href={viewPath("custom")} className="underline">bordado personalizado</Link>.
+          Todo hecho en Panamá. Compra en línea con tarjeta y retira gratis en El Cangrejo o Tumba Muerto, o pide delivery en Ciudad de Panamá.
         </p>
       </PanamaBanner>
+
+      <FaqSection items={FAQ} />
     </main>
   );
 }

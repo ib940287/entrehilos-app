@@ -1,11 +1,32 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { LANDING_BY_SLUG, landingFor } from "@/lib/landings";
 
 // La raíz "/" es la tienda pública (se sirve desde /tienda). El app interno de socios vive en /admin y
 // demás rutas internas: refresca la sesión de Supabase y protege todo excepto la tienda, /login,
 // el link de pago (/pagar) y el aviso de CuboPago.
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Páginas con URL para Google (/t-shirts-bordados, /regalos-hechos-a-mano…): se sirven desde /tienda?tipo=… / ?ver=…
+  const landing = LANDING_BY_SLUG.get(pathname.slice(1).replace(/\/+$/, ""));
+  if (landing) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/tienda";
+    for (const [k, v] of Object.entries(landing.query)) url.searchParams.set(k, v);
+    return NextResponse.rewrite(url);
+  }
+  // Links viejos /?tipo=tshirt, /?ver=custom (o /tienda?…) van a su URL nueva, conservando el resto (#solicitud lo mantiene el navegador).
+  if (pathname === "/" || pathname === "/tienda") {
+    const sp = request.nextUrl.searchParams;
+    const target = landingFor({ tipo: sp.get("tipo") ?? undefined, ver: sp.get("tipo") ? undefined : sp.get("ver") ?? undefined });
+    if (target) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/${target.slug}`;
+      url.searchParams.delete("tipo");
+      url.searchParams.delete("ver");
+      return NextResponse.redirect(url, 308);
+    }
+  }
   if (pathname === "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/tienda";

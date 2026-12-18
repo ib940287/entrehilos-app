@@ -261,7 +261,6 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
   const items = input.items.filter((i) => (i.product_id || i.design) && i.qty > 0);
   if (!items.length) return fail("Agrega al menos una pieza.");
   if (input.delivery === "delivery" && !input.address?.trim()) return fail("Escribe la dirección de envío.");
-  if (!input.phone?.trim() || !input.email?.trim()) return fail("Faltan datos de la clienta: celular y email son obligatorios.");
   const supabase = await createClient();
 
   // Clienta elegida en el buscador: se le actualizan los datos que se escribieron
@@ -335,7 +334,12 @@ export async function quickSale(input: QuickSaleInput): Promise<{ error: string 
     return fail(e2);
   }
   if (input.paid) await consumeForItems(supabase, rows);
-  const sent = input.paid && total > 0 ? await autoInvoice(supabase, order.id) : {};
+  let sent: { notice?: string; warn?: string } = {};
+  if (input.paid && total > 0) {
+    // Sin email no hay a dónde mandar la factura: se avisa sin marcarlo como error
+    const { data: c } = await supabase.from("customers").select("email").eq("id", customerId).maybeSingle();
+    sent = c?.email ? await autoInvoice(supabase, order.id) : { notice: "Sin email: la factura no se envió." };
+  }
   revalidatePath("/", "layout");
   return { id: order.id, number: order.number, ...sent };
 }
