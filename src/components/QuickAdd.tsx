@@ -52,7 +52,7 @@ function Seg<T extends string>({ value, options, onChange }: { value: T; options
   );
 }
 
-function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => void }) {
+function SaleForm({ products, fee, onDone }: { products: QProduct[]; fee: number | null; onDone: () => void }) {
   const [name, setName] = useState("");
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [picked, setPicked] = useState(false);
@@ -61,6 +61,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
   const [delivery, setDelivery] = useState<"pickup" | "delivery">("pickup");
   const [pickup, setPickup] = useState(PICKUP_POINTS[0]);
   const [address, setAddress] = useState("");
+  const [shipping, setShipping] = useState(fee ? String(fee) : "");
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [paid, setPaid] = useState<"no" | "si">("no");
   const [method, setMethod] = useState("Yappy");
@@ -68,7 +69,8 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
   const [pending, start] = useTransition();
 
   const byId = new Map(products.map((p) => [p.id, p]));
-  const total = rows.reduce((s, r) => s + (Number(r.price) || 0) * r.qty, 0);
+  const shippingAmt = delivery === "delivery" ? Number(shipping) || 0 : 0;
+  const total = rows.reduce((s, r) => s + (Number(r.price) || 0) * r.qty, 0) + shippingAmt;
   const set = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   function pickProduct(i: number, id: string) {
@@ -82,7 +84,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
     start(async () => {
       const r = await quickSale({
         name, customer_id: customerId, email: email || null, phone: phone || null, delivery,
-        pickup_point: pickup, address: address || null,
+        pickup_point: pickup, address: address || null, shipping: shippingAmt,
         items: rows.map((r) => ({
           product_id: r.product_id && r.product_id !== "otro" ? r.product_id : null,
           design: r.product_id === "otro" ? r.design || null : null,
@@ -109,7 +111,7 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
           <Link href={`/pedidos/${created.id}`} onClick={onDone} className="btn-ghost">Abrir pedido</Link>
           <button
             onClick={() => {
-              setCreated(null); setName(""); setCustomerId(null); setPicked(false); setPhone(""); setEmail(""); setAddress(""); setRows([emptyRow()]); setPaid("no");
+              setCreated(null); setName(""); setCustomerId(null); setPicked(false); setPhone(""); setEmail(""); setAddress(""); setShipping(fee ? String(fee) : ""); setRows([emptyRow()]); setPaid("no");
             }}
             className="btn-primary"
           >
@@ -151,7 +153,10 @@ function SaleForm({ products, onDone }: { products: QProduct[]; onDone: () => vo
           ))}
         </div>
       ) : (
-        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Dirección de envío" className="input" />
+        <div className="grid grid-cols-[1fr_5.5rem] gap-2">
+          <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Dirección de envío" className="input" />
+          <input value={shipping} onChange={(e) => setShipping(e.target.value)} placeholder="Envío $" aria-label="Costo del envío" inputMode="decimal" className="input text-right" />
+        </div>
       )}
 
       <div className="mt-1 space-y-2">
@@ -243,7 +248,7 @@ function ExpenseQuick({ payers, drops, onDone }: { payers: string[]; drops: Opt[
   );
 }
 
-export function QuickAdd({ products, payers, drops }: { products: QProduct[]; payers: string[]; drops: Opt[] }) {
+export function QuickAdd({ products, payers, drops, fee }: { products: QProduct[]; payers: string[]; drops: Opt[]; fee: number | null }) {
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState<"venta" | "gasto" | null>(null);
   const close = () => setOpen(null);
@@ -270,7 +275,7 @@ export function QuickAdd({ products, payers, drops }: { products: QProduct[]; pa
         </button>
       </div>
       {menu && <div className="fixed inset-0 z-20" onClick={() => setMenu(false)} />}
-      {open === "venta" && <Sheet title="Venta rápida" onClose={close}><SaleForm products={products} onDone={close} /></Sheet>}
+      {open === "venta" && <Sheet title="Venta rápida" onClose={close}><SaleForm products={products} fee={fee} onDone={close} /></Sheet>}
       {open === "gasto" && <Sheet title="Gasto rápido" onClose={close}><ExpenseQuick payers={payers} drops={drops} onDone={close} /></Sheet>}
     </>
   );
