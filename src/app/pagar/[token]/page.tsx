@@ -5,6 +5,7 @@ import { money, orderNo } from "@/lib/format";
 import { PAY_SELECT, payBalance, payTotal, pieceName, settlePayment, settlePendingForOrder, type PayOrder, type PaymentRow } from "@/lib/payments";
 import { startPayment } from "../actions";
 import { PayButton } from "../PayButton";
+import { GoogleTag } from "@/components/GoogleTag";
 
 export const metadata: Metadata = {
   title: "entrehilos · Pagar pedido",
@@ -18,6 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-crema">
+      <GoogleTag />
       <header className="bg-fucsia px-4 pb-8 pt-7 text-center text-white">
         <div className="text-5xl">
           <span className="font-serif font-bold">entre</span><span className="font-serif italic font-bold text-lima">hilos</span>
