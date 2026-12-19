@@ -44,6 +44,17 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/tienda/clientas";
     return NextResponse.rewrite(url);
   }
+  // Política de cambios y devoluciones: URL corta (se sirve desde /tienda/devoluciones).
+  if (pathname === "/cambios-y-devoluciones") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/tienda/devoluciones";
+    return NextResponse.rewrite(url);
+  }
+  if (pathname === "/tienda/devoluciones") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/cambios-y-devoluciones";
+    return NextResponse.redirect(url, 308);
+  }
   if (pathname === "/tienda/clientas") {
     const url = request.nextUrl.clone();
     url.pathname = "/clientas";
