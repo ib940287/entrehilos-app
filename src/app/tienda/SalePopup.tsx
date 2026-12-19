@@ -117,9 +117,9 @@ function SaleArt() {
         <path id="sale-arc" d="M 100 86 Q 200 22 300 86" />
       </defs>
       <Star x={34} y={50} r={44} color="#f47b2a" />
-      <Star x={360} y={64} r={24} color="#cfe9ee" />
-      <Star x={4} y={440} r={42} color="#f7c6da" />
-      <Star x={368} y={474} r={42} color="#5568af" />
+      <Star x={356} y={86} r={24} color="#cfe9ee" />
+      <Star x={6} y={418} r={40} color="#f7c6da" />
+      <Star x={392} y={418} r={38} color="#5568af" />
 
       <text className="font-sans" fill="#5568af" fontSize="25" fontWeight="800" letterSpacing="0.5">
         <textPath href="#sale-arc" startOffset="50%" textAnchor="middle">end of year sale</textPath>
@@ -129,15 +129,15 @@ function SaleArt() {
         <circle cx={cx} cy={cy} r={118} />
         {Array.from({ length: PETALS }, (_, i) => {
           const a = (360 / PETALS) * i - 90;
-          const len = i % 2 === 0 ? 190 : 176;
-          return <ellipse key={i} cx={cx + len / 2} cy={cy} rx={len / 2} ry={21} transform={`rotate(${a} ${cx} ${cy})`} />;
+          const len = i % 2 === 0 ? 188 : 170;
+          return <ellipse key={i} cx={cx + len / 2} cy={cy} rx={len / 2} ry={27} transform={`rotate(${a} ${cx} ${cy})`} />;
         })}
       </g>
 
       <g textAnchor="start">
-        <text x={124} y={213} className="font-sans" fill="#fff" fontSize="27" fontWeight="800">UP TO</text>
-        <text x={121} y={287} className="font-serif" fill="#cdd629" fontSize="100" fontWeight="900" letterSpacing="-4">15</text>
-        <text x={219} y={262} className="font-serif" fill="#cdd629" fontSize="54" fontWeight="900">%</text>
+        <text x={124} y={204} className="font-sans" fill="#fff" fontSize="27" fontWeight="800">UP TO</text>
+        <text x={121} y={287} className="font-serif" fill="#cdd629" fontSize="92" fontWeight="900" letterSpacing="-4" style={{ fontVariantNumeric: "lining-nums" }}>15</text>
+        <text x={216} y={262} className="font-serif" fill="#cdd629" fontSize="60" fontWeight="900" style={{ fontVariantNumeric: "lining-nums" }}>%</text>
         <text x={218} y={289} className="font-sans" fill="#fff" fontSize="27" fontWeight="800">OFF</text>
       </g>
       <text x={200} y={307} textAnchor="middle" className="font-sans" fill="#fff" fontSize="10.5" fontWeight="800">en productos seleccionados</text>
