@@ -17,6 +17,11 @@ export const PRODUCT_PHOTOS: Record<string, ProductPhoto[]> = {
     { src: "/productos/canvas-tote-1.jpg", alt: "Canvas tote color crema con el nombre Yasira bordado a mano en mostacillas de colores" },
     { src: "/productos/canvas-tote-2.jpg", alt: "Canvas tote color crema lisa, la base para tu bordado personalizado" },
   ],
+  // Denim tote (custom): la principal (image_url) es denim-tote-1.jpg
+  "8153c9af-a07a-4263-82ef-71d14d679f86": [
+    { src: "/productos/denim-tote-1.jpg", alt: "Denim tote con la frase la ocasión especial es estar viva bordada a mano en mostacillas de colores" },
+    { src: "/productos/denim-tote-2.jpg", alt: "Denim tote azul lisa, la base para tu bordado personalizado" },
+  ],
   // Bordado personalizado (antes "bordado en prenda propia")
   "4053e877-0eab-4235-bf19-dc30d7a9aabb": [
     { src: "/productos/bordado-personalizado-1.jpg", alt: "T-shirt blanco bordado a mano en mostacillas rojas con la frase wife of the party y una copa" },
