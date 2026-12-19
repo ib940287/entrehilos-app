@@ -17,7 +17,7 @@ export function ProductTabs({ description, fee }: { description: string | null; 
           <>
             {description && <p className="whitespace-pre-line">{description}</p>}
             <p>Bordado a mano, pieza por pieza. Puede tener pequeñas variaciones: eso la hace única.</p>
-            <p className="font-semibold tracking-[0.15em] text-tinta">Hecho a mano en Panamá</p>
+            <p className="font-semibold tracking-[0.15em] text-tinta">{/\bindia\b/i.test(description ?? "") ? "Hecho a mano en India" : "Hecho a mano en Panamá"}</p>
           </>
         ) : (
           <>
