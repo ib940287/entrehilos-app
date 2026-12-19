@@ -27,6 +27,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Piezas a las que se les cambió el nombre: el link viejo (slug anterior) redirige al nuevo. */
 const RENAMED: Record<string, string> = {
   "cartera-floral-verde-y-amarillo": "de250f2f-6134-4fc3-9800-5a17378fd780", // ahora Floral fantasy
+  "bordado-en-prenda-propia": "4053e877-0eab-4235-bf19-dc30d7a9aabb", // ahora bordado personalizado
 };
 
 /** La URL es /tienda/<nombre-de-la-pieza>; los links viejos con el id o con un nombre anterior redirigen a esa. */

@@ -12,6 +12,17 @@ export const PRODUCT_PHOTOS: Record<string, ProductPhoto[]> = {
     { src: "/productos/cartera-floral-2.jpg", alt: "Cartera Floral fantasy con flecos de mostacillas amarillas, llevada al hombro" },
     { src: "/productos/cartera-floral-3.jpg", alt: "Clienta con la cartera Floral fantasy al hombro, t-shirt blanco y falda de denim" },
   ],
+  // Bordado personalizado (antes "bordado en prenda propia")
+  "4053e877-0eab-4235-bf19-dc30d7a9aabb": [
+    { src: "/productos/bordado-personalizado-1.jpg", alt: "T-shirt blanco bordado a mano en mostacillas rojas con la frase wife of the party y una copa" },
+    { src: "/productos/bordado-personalizado-2.jpg", alt: "T-shirt bordado a mano con una isla, palmera, sol y el número 21 en mostacillas de colores" },
+    { src: "/productos/bordado-personalizado-3.jpg", alt: "Tank tops con círculos bordados a mano en mostacillas blancas y azules" },
+    { src: "/productos/bordado-personalizado-4.jpg", alt: "T-shirts con frase bordada a mano en letras de mostacillas de colores" },
+    { src: "/productos/bordado-personalizado-5.jpg", alt: "T-shirt bordado a mano con la palabra legal en cursiva de mostacillas rojas" },
+    { src: "/productos/bordado-personalizado-6.jpg", alt: "T-shirt bordado a mano con la frase and our kinder era has come to an end en mostacillas rojas" },
+    { src: "/productos/bordado-personalizado-7.jpg", alt: "T-shirt bordado a mano con nombre de doctora y un estetoscopio en mostacillas de colores" },
+    { src: "/productos/bordado-personalizado-8.jpg", alt: "T-shirt bordado a mano con una figura de mujer con vestido verde en mostacillas" },
+  ],
 };
 
 /**
