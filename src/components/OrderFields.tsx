@@ -65,7 +65,7 @@ export function OrderFields({ order, customers, drops, fee }: { order?: Order; c
       </div>
       {!order && (
         <div>
-          <label className="label">Cobro del envío ($, solo delivery)</label>
+          <label className="label">Cobro del envío ($, solo delivery: ciudad $5 · interior $10)</label>
           <input className="input" name="delivery_fee" inputMode="decimal" defaultValue={fee ? String(fee) : ""} />
         </div>
       )}

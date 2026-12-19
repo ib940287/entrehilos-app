@@ -9,6 +9,7 @@ import { preorderLabel } from "@/lib/preorder";
 import { newOrderHtml, newOrderSubject, newOrderText, type NewOrderData } from "@/lib/new-order-email";
 import type { CheckoutData } from "@/lib/shop";
 import type { ManualPayMethod } from "@/lib/pay-methods";
+import { zoneLabel } from "@/lib/shipping";
 
 let logo: Promise<Buffer | null> | null = null;
 const logoPng = () => (logo ??= readFile(path.join(process.cwd(), "src/assets/email/logo.png")).catch(() => null));
@@ -44,6 +45,7 @@ export async function notifyNewWebOrder(admin: SupabaseClient, orderId: string, 
         photo: l.custom?.photo ?? null,
       })),
       fee: data.fee,
+      zone: data.delivery === "delivery" ? zoneLabel(data.zone) : null,
       total: amount,
       method: o.payment_method ?? null,
       notes: o.notes ?? null,

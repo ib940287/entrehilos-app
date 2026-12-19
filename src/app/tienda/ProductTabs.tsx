@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
-import { DELIVERY_NOTE } from "@/lib/shipping";
+import { type DeliveryFees, DELIVERY_NOTE } from "@/lib/shipping";
+
+const usd = (n: number | null) => (n ? n.toLocaleString("es-PA", { style: "currency", currency: "USD" }) : null);
 
 /** Pestañas de la ficha: Descripción / Envío y cambios. */
-export function ProductTabs({ description, fee }: { description: string | null; fee: number | null }) {
+export function ProductTabs({ description, fees }: { description: string | null; fees: DeliveryFees }) {
   const [tab, setTab] = useState<"desc" | "envio">("desc");
   const t = (on: boolean) => `pb-1 text-sm ${on ? "border-b border-tinta text-tinta" : "text-gris"}`;
   return (
@@ -22,7 +24,7 @@ export function ProductTabs({ description, fee }: { description: string | null; 
         ) : (
           <>
             <p>{DELIVERY_NOTE} Las pre-orders se entregan en la fecha que dice la pieza.</p>
-            <p>Retiro gratis en El Cangrejo o Tumba Muerto. Delivery {fee ? `por ${fee.toLocaleString("es-PA", { style: "currency", currency: "USD" })}` : "con costo a coordinar"}.</p>
+            <p>Retiro gratis en El Cangrejo o Tumba Muerto. Delivery en la ciudad de Panamá {usd(fees.ciudad) ?? "con costo a coordinar"}; envíos al interior {usd(fees.interior) ?? "con costo a coordinar"}.</p>
             <p>Cambios de piezas en stock dentro de 30 días, sin uso y con su empaque. Las piezas custom no tienen devolución.</p>
           </>
         )}

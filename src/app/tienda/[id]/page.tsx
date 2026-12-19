@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SalePrice } from "../SalePrice";
 import { salePrice } from "@/lib/sale";
-import { deliveryFee } from "@/lib/shop";
+import { deliveryFees } from "@/lib/shop";
 import { PREORDER_MAX, preorderLabel } from "@/lib/preorder";
 import { AddToCart, type SizeStock } from "../AddToCart";
 import { CustomRequestForm } from "../CustomRequestForm";
@@ -186,7 +186,7 @@ export default async function ProductoPage({ params }: PageProps<"/tienda/[id]">
             <CustomRequestForm whatsapp={process.env.NEXT_PUBLIC_WHATSAPP ?? null} instagram={process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"} product={p.name} garment={KIND_LABEL_ES[p.kind]} />
           )}
 
-          <ProductTabs description={p.description || productDescription(p)} fee={deliveryFee()} />
+          <ProductTabs description={p.description || productDescription(p)} fees={deliveryFees()} />
         </div>
       </div>
 

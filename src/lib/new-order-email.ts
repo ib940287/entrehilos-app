@@ -34,6 +34,8 @@ export type NewOrderData = {
   address: string | null;
   items: NewOrderItem[];
   fee: number;
+  /** Solo delivery: "ciudad de panamá" o "interior". */
+  zone?: string | null;
   total: number;
   method: string | null;
   notes: string | null;
@@ -87,7 +89,7 @@ export function newOrderHtml(d: NewOrderData, logo: string) {
   const email = c.email ? `<a href="mailto:${esc(c.email)}" style="color:${LA};text-decoration:none;">${esc(c.email)}</a>` : "";
   const entrega =
     d.delivery === "delivery"
-      ? `<b>delivery</b>${d.address ? `<br>${esc(d.address)}` : ""}${d.fee ? "" : `<br><span style="color:${FU};font-weight:700;">coordinar costo del delivery</span>`}`
+      ? `<b>delivery${d.zone ? ` · ${esc(d.zone)}` : ""}</b>${d.address ? `<br>${esc(d.address)}` : ""}${d.fee ? "" : `<br><span style="color:${FU};font-weight:700;">coordinar costo del delivery</span>`}`
       : `<b>retiro</b>${d.pickup_point ? ` en ${esc(d.pickup_point)}` : ""}`;
 
   return `<!DOCTYPE html>
@@ -126,7 +128,7 @@ export function newOrderHtml(d: NewOrderData, logo: string) {
     <div style="font-family:${SERIF};font-style:italic;font-weight:800;font-size:22px;color:${FU};">las piezas</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:2px;">${items}</table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
-      ${d.fee > 0 ? `<tr><td style="padding:4px 0;font-family:${SANS};font-size:14px;color:${SOFT};">delivery</td><td align="right" style="padding:4px 0;font-family:${SANS};font-size:14px;color:${SOFT};">${usd(d.fee)}</td></tr>` : ""}
+      ${d.fee > 0 ? `<tr><td style="padding:4px 0;font-family:${SANS};font-size:14px;color:${SOFT};">delivery${d.zone ? ` · ${esc(d.zone)}` : ""}</td><td align="right" style="padding:4px 0;font-family:${SANS};font-size:14px;color:${SOFT};">${usd(d.fee)}</td></tr>` : ""}
       <tr><td style="padding:6px 0;font-family:${SANS};font-size:15px;font-weight:700;color:${LA};">${d.pendingPayment ? "total por cobrar" : "total pagado"}</td>
         <td align="right" style="padding:6px 0;font-family:${SERIF};font-style:italic;font-weight:800;font-size:28px;color:${FU};white-space:nowrap;">${usd(d.total)}</td></tr>
     </table>
@@ -153,7 +155,7 @@ export function newOrderText(d: NewOrderData) {
     `${c.name} · ${usd(d.total)}${d.method ? ` (${d.method})` : ""}`,
     c.phone ? `celular: ${c.phone}` : null,
     c.email ? `correo: ${c.email}` : null,
-    d.delivery === "delivery" ? `delivery: ${d.address ?? ""}${d.fee ? "" : " (coordinar costo)"}` : `retiro${d.pickup_point ? ` en ${d.pickup_point}` : ""}`,
+    d.delivery === "delivery" ? `delivery${d.zone ? ` (${d.zone})` : ""}: ${d.address ?? ""}${d.fee ? "" : " (coordinar costo)"}` : `retiro${d.pickup_point ? ` en ${d.pickup_point}` : ""}`,
     "",
     ...d.items.map(
       (i) =>

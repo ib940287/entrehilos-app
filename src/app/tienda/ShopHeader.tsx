@@ -10,7 +10,7 @@ const Chevron = ({ className = "" }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={`transition ${className}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
 );
 
-const AVISOS = ["Bordado a mano en Panamá", "Delivery $5 en la ciudad", "Piezas limitadas", "Retiro gratis en El Cangrejo y Tumba Muerto", "10% en tu primer pedido"];
+const AVISOS = ["Bordado a mano en Panamá", "Delivery $5 en la ciudad · $10 al interior", "Piezas limitadas", "Retiro gratis en El Cangrejo y Tumba Muerto", "10% en tu primer pedido"];
 
 /** Cintillo del end of year sale: "END OF YEAR SALE!" repetido, fucsia con puntadas y copos lima. */
 function SaleBar() {
