@@ -10,6 +10,7 @@ import { SEEN_ON_U } from "./seen-on-u";
 import { COLLECTIONS } from "@/lib/constants";
 import { GoogleTag } from "@/components/GoogleTag";
 import { SiteTracker } from "@/components/SiteTracker";
+import { OutboundConversion } from "@/components/OutboundConversion";
 
 const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 const WA = process.env.NEXT_PUBLIC_WHATSAPP;
@@ -36,6 +37,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
     <div className="min-h-screen bg-crema text-tinta">
       <GoogleTag />
       <SiteTracker />
+      <OutboundConversion />
       <WelcomePopup image={POPUP.src} alt={POPUP.alt} />
       <SalePopup />
       <ShopHeader nav={nav} instagram={IG} whatsapp={WA} />
