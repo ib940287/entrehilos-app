@@ -7,6 +7,7 @@ import { usePricedCart } from "../carrito/CartView";
 import { preorderLabel } from "@/lib/preorder";
 import { previewDiscount, startCheckout } from "../actions";
 import { CODE_KEY } from "../WelcomePopup";
+import { SaleCountdown } from "../SaleCountdown";
 import { SALE, SALE_CODE_KEY, saleExcluded, saleRunning } from "@/lib/sale";
 import { SHOP_PAY_METHODS, type ShopPayMethod } from "@/lib/pay-methods";
 
@@ -284,6 +285,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
           {!applied && saleRunning() && (
             <p className="mt-2 text-xs text-fucsia">✿ {SALE.name}: usa el código <b>{SALE.code}</b> para tu {SALE.pct}% off.</p>
           )}
+          {saleRunning() && <SaleCountdown tone="crema" className="mt-3" />}
         </div>
         <div className="flex items-end justify-between border-t border-dashed border-black/15 pt-3">
           <span className="font-semibold">Total</span>
