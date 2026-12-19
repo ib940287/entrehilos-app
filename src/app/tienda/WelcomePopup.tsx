@@ -57,7 +57,8 @@ export function WelcomePopup({ image, alt = "Ropa bordada a mano por entrehilos"
   const blocked = path.startsWith("/tienda/checkout") || path.startsWith("/tienda/gracias") || path.startsWith("/pedido") || path.startsWith("/tienda/pedido") || path.startsWith("/pagar");
 
   useEffect(() => {
-    if (blocked || read(SUBSCRIBED_KEY)) return;
+    // Pausado mientras dure el end of year sale (Ibrahim, 19 dic): en su lugar sale de una vez el pop-up del sale.
+    if (blocked || saleRunning() || read(SUBSCRIBED_KEY)) return;
     const closed = Number(read(CLOSED_KEY) ?? 0);
     if (closed && Date.now() - closed < REASK_DAYS * 864e5) return;
     const t = setTimeout(() => setOpen(true), DELAY_MS);

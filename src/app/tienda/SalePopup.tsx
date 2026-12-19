@@ -7,7 +7,7 @@ import { SALE, saleRunning } from "@/lib/sale";
 
 const SEEN_KEY = "entrehilos-sale-visto";
 /** Primera vez a los pocos segundos de entrar; después vuelve a salir, hasta 3 veces al día con 20 min entre una y otra. */
-const FIRST_MS = 9000;
+const FIRST_MS = 1500; // sale de una vez al entrar (el del 10% está pausado durante el sale)
 const GAP_MS = 20 * 60 * 1000;
 const PER_DAY = 3;
 
@@ -40,7 +40,7 @@ export function SalePopup() {
       if (s.length >= PER_DAY || (s.length && Date.now() - Math.max(...s) < GAP_MS)) return;
       markSeen();
       setOpen(true);
-    }, 3000);
+    }, 500);
     return () => clearInterval(t);
   }, [blocked]);
 
