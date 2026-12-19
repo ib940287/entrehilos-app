@@ -62,7 +62,7 @@ export const LOOKBOOK = [
 
 /** Encuadre 7:4 igual al del pop-up, así el bordado sale completo. */
 /** Pop-up del end of year sale (distinta a la del pop-up del 10%). */
-export const SALE_PHOTO = p("lookbook-merry.jpg", "Chica con t-shirt blanco bordado a mano con galleta de jengibre, bola, copo de nieve y bastón en mostacillas, entrehilos Panamá");
+export const SALE_PHOTO = p("sale-eoy-beads.jpg", "T-shirt blanco bordado a mano con galleta de jengibre, bastón de caramelo, copo de nieve y bola navideña en mostacillas y perlas, entrehilos Panamá");
 
 export const POPUP = p("popup-bordado-xmas.jpg", "Galleta de jengibre, bastón, copo de nieve y bola navideña bordados a mano en mostacillas y perlas sobre un t-shirt blanco");
 
