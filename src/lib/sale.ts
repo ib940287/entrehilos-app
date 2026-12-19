@@ -53,10 +53,11 @@ export function isSaleCode(code: string | null | undefined) {
 }
 
 /**
- * Piezas que no entran al sale (Ibrahim, 18 dic 2026): el t-shirt y el tank top panamá, y el denim belt bandana (pre-order).
+ * Piezas que no entran al sale (Ibrahim, 18-19 dic 2026): el t-shirt y el tank top panamá (no "panameña") y cualquier belt
+ * (denim fringe belt / denim belt bandana). Custom orders tampoco, pero esos ya quedan fuera por la línea.
  * Se reconocen por el nombre, sin importar tildes ni mayúsculas.
  */
 export function saleExcluded(name: string | null | undefined) {
   const n = String(name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  return n.startsWith("panama") || (n.includes("belt") && n.includes("bandana"));
+  return /^panama\b/.test(n) || n.includes("belt");
 }
