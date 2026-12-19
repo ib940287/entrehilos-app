@@ -83,7 +83,7 @@ function listJsonLd(name: string, items: { name: string }[]) {
 
 /** Agrupa la Colección por colección, en el orden de COLLECTIONS. Lo que no tiene colección no sale aquí, solo en su página de tipo de prenda. */
 function collectionGroups(items: ShopRow[]) {
-  const groups = COLLECTIONS.map((c) => ({ key: c.key as string, label: c.label as string, products: items.filter((p) => p.collection === c.key) }));
+  const groups = COLLECTIONS.map((c) => ({ key: c.key as string, label: c.label as string, intro: c.intro as string, products: items.filter((p) => p.collection === c.key) }));
   return groups.filter((g) => g.products.length > 0);
 }
 
@@ -132,6 +132,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
       <main className="mx-auto max-w-6xl px-4 pb-8 pt-8">
         <JsonLd data={listJsonLd(oneCol?.label ?? "Colección entrehilos", shown.flatMap((g) => g.products))} />
         <h1 className="text-center font-serif text-3xl font-bold lowercase">{oneCol?.label ?? "colección entrehilos"}</h1>
+        {oneCol && <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed text-tinta/75">{oneCol.intro}</p>}
         <p className="mx-auto mt-2 max-w-md text-center text-sm text-gris">Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.</p>
         {groups.length > 1 && (
           <nav aria-label="Colecciones" className="no-scrollbar mt-6 flex justify-start gap-2 overflow-x-auto md:justify-center">
@@ -146,7 +147,8 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
         ) : (
           shown.map((g) => (
             <section key={g.key} id={g.key} className="mt-10 scroll-mt-24" aria-labelledby={`col-${g.key}`}>
-              {!oneCol && <h2 id={`col-${g.key}`} className="mb-5 font-serif text-2xl italic lowercase md:text-3xl">{g.label}</h2>}
+              {!oneCol && <h2 id={`col-${g.key}`} className="font-serif text-2xl italic lowercase md:text-3xl">{g.label}</h2>}
+              {!oneCol && <p className="mb-5 mt-2 max-w-2xl text-sm leading-relaxed text-tinta/75">{g.intro}</p>}
               <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4">
                 {g.products.map((p) => <ProductCard key={p.id} p={p} />)}
               </div>
