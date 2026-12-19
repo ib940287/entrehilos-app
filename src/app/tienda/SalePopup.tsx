@@ -66,34 +66,83 @@ export function SalePopup() {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-6 backdrop-blur-[2px]" onClick={close} role="dialog" aria-modal="true" aria-labelledby="sale-title">
-      <div className="sale-pop relative w-full max-w-[300px] rounded-3xl bg-white px-6 pb-6 pt-8 text-center font-serif text-tinta shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <button onClick={close} aria-label="Cerrar" className="absolute right-5 top-5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-fucsia-50 text-lg leading-none text-fucsia">×</button>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-5 backdrop-blur-[2px]" onClick={close} role="dialog" aria-modal="true" aria-labelledby="sale-title">
+      <div className="relative max-h-full w-full max-w-[330px] overflow-y-auto rounded-3xl bg-white pb-5 text-center text-tinta shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <button onClick={close} aria-label="Cerrar" className="absolute right-3 top-3 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-lg leading-none text-lavanda shadow-sm">×</button>
+        <h2 id="sale-title" className="sr-only">end of year sale: hasta {SALE.pct}% off en productos seleccionados, code {SALE.code}</h2>
+        <SaleArt />
 
-        <div className="relative z-10">
-          <div className="text-lg leading-none"><span className="font-bold text-fucsia">entre</span><span className="font-bold italic text-lima">hilos</span></div>
-          <h2 id="sale-title" className="mt-3 text-[30px] font-bold italic leading-none text-fucsia">end of year sale!</h2>
-          <p className="mt-3 text-[15px] leading-snug">hasta <span className="text-[26px] font-black text-fucsia">{SALE.pct}% OFF</span><br />en piezas seleccionadas</p>
-          <p className="mt-2 text-sm">code: <span className="font-bold tracking-[0.12em] text-fucsia">{SALE.code}</span></p>
-
-          <SaleCountdown tone="blanco" className="mt-4" />
+        <div className="px-6">
+          <SaleCountdown tone="blanco" className="-mt-1" />
 
           {claimed ? (
             <div className="sale-reveal mt-4">
-              <p className="text-sm font-semibold text-fucsia">✿ {copied ? "¡código copiado y guardado!" : "¡código guardado!"}</p>
+              <p className="text-sm font-bold text-fucsia">✿ {copied ? "¡código copiado y guardado!" : "¡código guardado!"}</p>
               <p className="mt-0.5 text-xs text-gris">{SALE.code} se aplica solo al pagar</p>
               <Link href="/?ver=todo" onClick={close} className="mt-3 block rounded-full bg-fucsia py-2.5 text-sm font-bold text-white transition hover:bg-fucsia-700">
                 ir a comprar
               </Link>
             </div>
           ) : (
-            <button type="button" onClick={() => { claim(); copy(); }} className="mt-4 block w-full rounded-full bg-fucsia py-2.5 text-sm font-bold text-white ring-4 ring-lima/60 transition hover:bg-fucsia-700">
-              ✿ reclamar mi {SALE.pct}%
+            <button type="button" onClick={() => { claim(); copy(); }} className="mt-4 block w-full rounded-full bg-fucsia py-2.5 text-sm font-bold text-white transition hover:bg-fucsia-700">
+              reclamar mi {SALE.pct}%
             </button>
           )}
-          <button type="button" onClick={close} className="mt-3 text-xs text-gris underline underline-offset-4">ahora no</button>
+          <button type="button" onClick={close} className="mt-2.5 text-xs text-gris underline underline-offset-4">ahora no</button>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Estrella de 8 puntas (4 largas + 4 diagonales más cortas), como en el arte del sale. */
+function Star({ x, y, r, color }: { x: number; y: number; r: number; color: string }) {
+  return (
+    <g transform={`translate(${x} ${y})`} fill={color}>
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+        const len = a % 90 === 0 ? r : r * 0.82;
+        return <ellipse key={a} cx={len / 2} cy={0} rx={len / 2} ry={r * 0.11} transform={`rotate(${a})`} />;
+      })}
+    </g>
+  );
+}
+
+const PETALS = 16;
+/** Arte del pop-up, igual al diseño de Ibrahim: flor fucsia, texto en arco y estrellitas en las esquinas. */
+function SaleArt() {
+  const cx = 200, cy = 272;
+  return (
+    <svg viewBox="0 0 400 470" className="block w-full" aria-hidden="true">
+      <defs>
+        <path id="sale-arc" d="M 100 86 Q 200 22 300 86" />
+      </defs>
+      <Star x={34} y={50} r={44} color="#f47b2a" />
+      <Star x={360} y={64} r={24} color="#cfe9ee" />
+      <Star x={4} y={440} r={42} color="#f7c6da" />
+      <Star x={368} y={474} r={42} color="#5568af" />
+
+      <text className="font-sans" fill="#5568af" fontSize="25" fontWeight="800" letterSpacing="0.5">
+        <textPath href="#sale-arc" startOffset="50%" textAnchor="middle">end of year sale</textPath>
+      </text>
+
+      <g fill="#ec1763">
+        <circle cx={cx} cy={cy} r={118} />
+        {Array.from({ length: PETALS }, (_, i) => {
+          const a = (360 / PETALS) * i - 90;
+          const len = i % 2 === 0 ? 190 : 176;
+          return <ellipse key={i} cx={cx + len / 2} cy={cy} rx={len / 2} ry={21} transform={`rotate(${a} ${cx} ${cy})`} />;
+        })}
+      </g>
+
+      <g textAnchor="start">
+        <text x={124} y={213} className="font-sans" fill="#fff" fontSize="27" fontWeight="800">UP TO</text>
+        <text x={121} y={287} className="font-serif" fill="#cdd629" fontSize="100" fontWeight="900" letterSpacing="-4">15</text>
+        <text x={219} y={262} className="font-serif" fill="#cdd629" fontSize="54" fontWeight="900">%</text>
+        <text x={218} y={289} className="font-sans" fill="#fff" fontSize="27" fontWeight="800">OFF</text>
+      </g>
+      <text x={200} y={307} textAnchor="middle" className="font-sans" fill="#fff" fontSize="10.5" fontWeight="800">en productos seleccionados</text>
+      <rect x={134} y={317} width={132} height={26} rx={13} fill="#cdd629" stroke="#fff" strokeWidth="0.8" />
+      <text x={200} y={335.5} textAnchor="middle" className="font-sans" fill="#fff" fontSize="15" fontWeight="800">code: {SALE.code}</text>
+    </svg>
   );
 }

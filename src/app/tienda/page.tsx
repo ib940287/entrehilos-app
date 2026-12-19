@@ -6,7 +6,6 @@ import { ProductCard } from "./ProductCard";
 import { AtelierSection, CustomPick, PanamaBanner, XmasSection, reelSlides } from "./BrandSections";
 import { OG_IMAGE } from "./brand-photos";
 import { ReelHero } from "./ReelHero";
-import { SaleHero } from "./SaleHero";
 import { LineTabs, type Line } from "./LineTabs";
 import { JoinSection } from "./JoinSection";
 import { SpottedCarousel, type SpottedItem } from "./ugc/SpottedCarousel";
@@ -215,7 +214,6 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
       <JsonLd data={storeJsonLd()} />
       <JsonLd data={listJsonLd("Colección entrehilos", all)} />
       <JsonLd data={faqJsonLd(FAQ)} />
-      <SaleHero />
       <ReelHero items={reel} instagram={IG} eyebrow="seen on u" music="/musica/reel.mp3" />
 
       <LineTabs lines={lines} />
