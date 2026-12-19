@@ -49,9 +49,9 @@ export const PRODUCT_LINES = [
 ] as const;
 /** Colecciones de la tienda (solo productos de la Colección). El orden es el de la tienda. */
 export const COLLECTIONS = [
-  { key: "panama", label: "panamá collection" },
-  { key: "vida", label: "vida collection" },
-  { key: "xmas", label: "xmas collection" },
+  { key: "panama", label: "panamá collection", intro: "inspirada en panamá, su cultura, sus sabores y su eterno verano. una colección que transforma esos pequeños detalles tan característicos de nuestro país en piezas bordadas a mano, llenas de color y personalidad. una manera diferente de llevar un pedacito de panamá contigo, estés donde estés." },
+  { key: "vida", label: "vida collection", intro: "una colección inspirada en disfrutar el presente, celebrar las pequeñas cosas y dejar de guardar nuestras piezas favoritas para algún día. entre flores, colores y little reminders bordados a mano, vida nos invita a hacer de lo cotidiano algo especial." },
+  { key: "xmas", label: "xmas collection", intro: "it’s the most wonderful time of the year! una colección inspirada en nuestros detalles favoritos de la navidad, con piezas bordadas a mano y llenas de color. perfectas para regalar, regalarte y acompañarte en todos tus christmas plans." },
 ] as const;
 export const collectionLabel = (c: string | null | undefined) => COLLECTIONS.find((x) => x.key === c)?.label ?? null;
 

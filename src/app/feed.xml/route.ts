@@ -65,7 +65,7 @@ function items(p: Row): string[] {
     tag("g:condition", "new"),
     tag("g:identifier_exists", "no"),
     tag("g:google_product_category", GOOGLE_CATEGORY[p.kind] ?? "166"),
-    tag("g:product_type", `Hecho a mano en Panamá > ${KIND_TYPE[p.kind] ?? "Piezas"}`),
+    tag("g:product_type", `Hecho a mano en ${/\bindia\b/i.test(p.description ?? "") ? "India" : "Panamá"} > ${KIND_TYPE[p.kind] ?? "Piezas"}`),
     tag("g:gender", p.kind === "tshirt" ? "unisex" : "female"),
     tag("g:custom_label_0", p.kind),
     // Pre-order: Google pide la fecha en que se entrega.

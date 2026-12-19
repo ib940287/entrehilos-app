@@ -3,7 +3,7 @@ import { useState } from "react";
 import { shrinkImage } from "@/lib/image-resize";
 import { sendCustomRequest, uploadReferencePhoto } from "./actions";
 
-const GARMENTS = ["T-shirt", "Tank top", "Tote bag", "Camisa", "Cartera", "Mi propia prenda", "Otra cosa"];
+const GARMENTS = ["T-shirt", "Tank top", "Tote bag", "Mi propia prenda", "Otra cosa"];
 const MAX_PHOTOS = 5;
 
 /**

@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { money, shortDate } from "./format";
 import { orderNo } from "@/lib/format";
+import { DELIVERY_DAYS } from "@/lib/shipping";
 
 const FUCSIA = rgb(0.925, 0.09, 0.388);
 const LIMA = rgb(0.804, 0.839, 0.161);
@@ -62,6 +63,7 @@ const IG = process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa";
 
 /** Política de cambios y devoluciones que va en cada factura. */
 const POLICY: { title: string; body: string }[] = [
+  { title: "Entregas:", body: `de ${DELIVERY_DAYS} (las pre-orders se entregan en la fecha indicada).` },
   { title: "Piezas de stock:", body: "tienes 30 días desde la entrega para solicitar un cambio o devolución. La pieza debe estar sin usar, sin lavar, con sus etiquetas y empaque original, y con esta factura." },
   { title: "Pedidos personalizados (custom):", body: "se bordan a mano especialmente para ti, por eso no aceptan cambios ni devoluciones." },
   { title: "Revisa tu pieza al recibirla:", body: "no se aceptan reclamos por defectos o daños visibles reportados después de la entrega, ni por daños causados por uso, lavado o cuidado inadecuado." },

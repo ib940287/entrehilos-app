@@ -160,7 +160,8 @@ html.privado .money {
 .reel-heart { animation: reel-heart 0.9s ease-out both; }
 
 /* Barra de avisos que se desliza (igual que la cinta de clientas). */
-.aviso-track { animation: ugc-scroll 28s linear infinite; }
+.aviso-track { animation: ugc-scroll 70s linear infinite; }
+.aviso-track:hover { animation-play-state: paused; }
 
 /* End of year sale: cintillo con puntadas lima arriba y abajo, pop-up con borde cosido y copos que caen. */
 .sale-bar {

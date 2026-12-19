@@ -29,7 +29,7 @@ export const LANDINGS: Landing[] = [
     title: "T-shirts y camisas bordadas a mano con mostacillas en Panamá",
     description: "T-shirts, camisas y camisetas bordadas a mano en Panamá con mostacillas, perlas e hilo. Diseños únicos de una marca panameña. Compra en línea con delivery.",
     h1: "t-shirts bordados a mano",
-    intro: "Camisas y t-shirts de algodón bordados a mano en Panamá con mostacillas, perlas e hilo. Hay pocos de cada diseño.",
+    intro: "llenas de color y esos pequeños detalles que hacen toda la diferencia.",
     more: "Cada t-shirt de entrehilos se borda a mano, mostacilla por mostacilla, en Ciudad de Panamá. No es bordado a máquina ni estampado: usamos mostacillas (beads), chaquiras, perlas e hilo sobre camisetas de algodón regular y oversize, con diseños inspirados en Panamá, la playa y las fiestas. Por ser hechas a mano, ninguna sale igual a otra: son ideales para regalar o para tener una camisa que nadie más tiene.",
   },
   {
@@ -38,7 +38,7 @@ export const LANDINGS: Landing[] = [
     title: "Tank tops bordados a mano en Panamá",
     description: "Tank tops de mujer bordados a mano en Panamá con mostacillas y perlas. Frescos, únicos y perfectos para la playa. Compra en línea con retiro o delivery.",
     h1: "tank tops bordados a mano",
-    intro: "Tank tops bordados a mano con mostacillas, hechos en Panamá para el calor de aquí.",
+    intro: "fresquitos, versátiles y con ese pop of color que hace que tus básicos no sean tan básicos.",
     more: "Nuestros tank tops se bordan a mano en Panamá con mostacillas, perlas e hilo. Son frescos, ligeros y cada uno tiene pequeñas variaciones que lo hacen único. Perfectos para la playa, un plan de día o para regalar.",
   },
   {
@@ -47,7 +47,7 @@ export const LANDINGS: Landing[] = [
     title: "Carteras de mostacilla (bead bags) hechas a mano en Panamá",
     description: "Carteras y bolsos de mostacilla hechos a mano en Panamá, bead por bead. Colores únicos de una marca panameña, para ti o para regalar. Compra en línea.",
     h1: "carteras de mostacilla",
-    intro: "Bead bags: bolsos y carteras de mostacilla hechos a mano en Panamá, bead por bead.",
+    intro: "carteras llenas de color, textura y personalidad. el statement piece perfecto para elevar hasta el outfit más básico.",
     more: "Las bead bags de entrehilos se hacen a mano en Panamá con miles de mostacillas, una por una. Cada cartera toma horas de trabajo y viene en colores y diseños que no se repiten. Son un regalo especial para cumpleaños, Navidad o el Día de la Madre.",
   },
   {
@@ -56,7 +56,7 @@ export const LANDINGS: Landing[] = [
     title: "Accesorios bordados y de mostacilla hechos en Panamá",
     description: "Accesorios hechos a mano en Panamá con mostacillas, perlas e hilo. Detalles únicos para ti o para regalar. Compra en línea en entrehilos.",
     h1: "accesorios hechos a mano",
-    intro: "Detalles hechos a mano en Panamá con mostacillas, perlas e hilo.",
+    intro: "esos pequeños detalles que hacen toda la diferencia. accesorios llenos de color, textura y personalidad, diseñados para darle un pop of color a tus everyday outfits.\nhandmade with love in panamá.",
     more: "Accesorios de entrehilos hechos a mano en Panamá: pequeños, únicos y pensados para regalar o para completar tu look.",
   },
   {
@@ -92,7 +92,7 @@ export const LANDINGS: Landing[] = [
     title: "Colección: ropa bordada a mano en Panamá",
     description: "T-shirts, tank tops y carteras de mostacilla bordados a mano en Panamá, listos para llevar. Pocas piezas de cada diseño. Compra en línea con tarjeta.",
     h1: "colección entrehilos",
-    intro: "Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.",
+    intro: "todas nuestras t-shirts y tank tops bordados a mano, diseñados para darle un pop of color a tus everyday basics. para las que no nacieron para vestirse básicas.\nhandmade with love in panamá.",
     more: "",
   },
   {
