@@ -6,7 +6,7 @@ import { PrivacyToggle } from "./PrivacyToggle";
 
 /** 5 secciones; las que agrupan varias páginas muestran pestañas arriba (SectionTabs). */
 export const SECTIONS = [
-  { href: "/admin", label: "Inicio", icon: "◎", pages: [] as { href: string; label: string }[] },
+  { href: "/admin", label: "Inicio", icon: "◎", pages: [{ href: "/admin", label: "Resumen" }, { href: "/trafico", label: "Tráfico" }] },
   { href: "/pedidos", label: "Pedidos", icon: "✂︎", pages: [{ href: "/pedidos", label: "Pedidos" }, { href: "/clientes", label: "Clientes" }, { href: "/suscriptores", label: "Correos" }] },
   { href: "/popup", label: "Pop-Up", icon: "✿", pages: [] },
   { href: "/catalogo", label: "Productos", icon: "❀", pages: [{ href: "/catalogo", label: "Inventario" }, { href: "/insumos", label: "Insumos" }, { href: "/resenas", label: "Clientas" }] },
@@ -14,7 +14,7 @@ export const SECTIONS = [
 ];
 
 function sectionOf(path: string) {
-  return SECTIONS.find((s) => (s.href === "/admin" ? path === "/admin" : path.startsWith(s.href) || s.pages.some((p) => path.startsWith(p.href))));
+  return SECTIONS.find((s) => (s.href === "/admin" ? path === "/admin" || path.startsWith("/trafico") : path.startsWith(s.href) || s.pages.some((p) => path.startsWith(p.href))));
 }
 
 export function SectionTabs() {

@@ -62,6 +62,8 @@ export async function proxy(request: NextRequest) {
   }
   // Fichas, carrito y checkout de la tienda: públicas, sin tocar la sesión (más rápido).
   if (pathname.startsWith("/tienda/")) return NextResponse.next();
+  // Contador de visitas de la tienda: público, sin tocar la sesión.
+  if (pathname === "/api/t") return NextResponse.next();
 
   let response = NextResponse.next({ request });
 
