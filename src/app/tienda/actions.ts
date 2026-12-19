@@ -88,7 +88,7 @@ export async function joinList(email: string, phone: string | null): Promise<Sub
 /** Checkout: revisa el código antes de pagar para mostrar el total con descuento. */
 export async function previewDiscount(code: string, email: string | null): Promise<{ code: string; pct: number; sale?: true } | { error: string }> {
   if (isSaleCode(code)) return saleRunning() ? { code: SALE.code, pct: SALE.pct, sale: true } : { error: `El ${SALE.name} ya terminó.` };
-  if (saleRunning()) return { error: `Las ofertas no se combinan: tu código de bienvenida queda guardado para después del 24 de diciembre. Durante el ${SALE.name} usa ${SALE.code}.` };
+  if (saleRunning()) return { error: `Las ofertas no se combinan: tu código de bienvenida queda guardado para después del 24 de diciembre. Durante el ${SALE.name} el ${SALE.pct}% ya va en los precios.` };
   const admin = createAdminClient();
   if (!admin) return { error: "No pudimos revisar el código ahora." };
   return checkCode(admin, code, email);

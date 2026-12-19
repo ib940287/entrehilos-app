@@ -8,7 +8,8 @@ import { embroideryOf } from "@/lib/constants";
 import { cartProducts, type CartProduct } from "../actions";
 import { productPath } from "@/lib/seo";
 import { PREORDER_MAX, preorderLabel } from "@/lib/preorder";
-import { SALE, onSale, salePrice } from "@/lib/sale";
+import { onSale, salePrice } from "@/lib/sale";
+import { SaleTag } from "../SalePrice";
 
 /** price = lo que paga (con sale si aplica); listPrice = precio normal. */
 export type PricedLine = CartLine & { product: CartProduct; available: number; price: number; listPrice: number; sale: boolean };
@@ -35,7 +36,7 @@ export function usePricedCart() {
         return product.line === "coleccion" || !e ? [] : [{ ...l, product, available: 20, price: e.price, listPrice: e.price, sale: false }];
       }
       const available = product.line !== "coleccion" ? 0 : product.preorder ? PREORDER_MAX : product.stock[l.size ?? ""] ?? 0;
-      return [{ ...l, product, available, price: salePrice(product.price, product.line), listPrice: product.price, sale: onSale(product.line) }];
+      return [{ ...l, product, available, price: salePrice(product.price, product.line, product.name), listPrice: product.price, sale: onSale(product.line, product.name) }];
     });
     const subtotal = priced.reduce((s, l) => s + l.price * Math.min(l.qty, l.available), 0);
     const problems = priced.filter((l) => l.qty > l.available).length + (lines.length - priced.length);
@@ -77,7 +78,7 @@ export function CartView() {
                     <span className={l.sale ? "font-semibold text-fucsia" : ""}>{money(l.price * l.qty)}</span>
                   </span>
                 </div>
-                {l.sale && <span className="mt-0.5 w-fit rounded-full bg-lima px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-tinta">sale −{SALE.pct}%</span>}
+                {l.sale && <SaleTag size="sm" className="mt-1 w-fit" />}
                 {l.size && l.size !== "única" && l.size !== "propio" && <span className="text-xs lowercase text-gris">{variantLabel(l.size)}: {l.size}</span>}
                 {l.product.preorder && !l.custom && <span className="text-xs text-lavanda">Pre-order · {preorderLabel(l.product.preorder_date)}</span>}
                 {l.custom && (

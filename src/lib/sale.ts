@@ -2,8 +2,8 @@
  * End of year sale de la tienda en línea (no aplica al pop-up en persona).
  *
  * - El cintillo y el pop-up del sale salen mientras la fecha esté dentro de [start, end).
- * - El 15% va con el código EOY15 (o en los precios si PRICES_ON es true). Aplica a toda la Colección
- *   (incluye pre-orders), nunca a custom orders.
+ * - El 15% va directo en los precios (tachado + precio rebajado), sin código. Aplica a la Colección
+ *   (incluye pre-orders), nunca a custom orders ni a las piezas excluidas (saleExcluded).
  * - No se combinan ofertas: mientras dura el sale, el código de 10% no aplica y queda guardado para después.
  */
 export const SALE = {
@@ -13,10 +13,10 @@ export const SALE = {
   start: "2026-12-16T00:00:00-05:00",
   /** Termina al final del 24 de diciembre. */
   end: "2026-12-25T00:00:00-05:00",
-  /** Código del sale que revela el pop-up (sin espacios; "EOY 15" también vale). */
+  /** Código viejo del sale (ya no se muestra; si alguien lo escribe no descuenta dos veces). */
   code: "EOY15",
-  /** true = el 15% va solo en los precios; false = el 15% solo con el código (Ibrahim, 18 dic 2026: "que el descuento sea al poner el código"). */
-  PRICES_ON: false,
+  /** true = el 15% va directo en los precios (Ibrahim, 19 dic 2026: "quita todo lo del código"). */
+  PRICES_ON: true,
 } as const;
 
 const START = Date.parse(SALE.start);
@@ -32,14 +32,14 @@ export function salePricesOn(now = Date.now()) {
   return SALE.PRICES_ON && saleRunning(now);
 }
 
-/** La pieza entra al sale: solo la Colección (custom orders no). */
-export function onSale(line: string, now = Date.now(), name?: string | null) {
+/** La pieza entra al sale: solo la Colección (custom orders no) y que no esté excluida por nombre. */
+export function onSale(line: string, name: string | null | undefined, now = Date.now()) {
   return line === "coleccion" && !saleExcluded(name) && salePricesOn(now);
 }
 
 /** Precio que paga la clienta: con el 15% si la pieza está en sale. Redondeado a centavos. */
-export function salePrice(price: number, line: string, now = Date.now()) {
-  return onSale(line, now) ? Math.round(price * (100 - SALE.pct)) / 100 : price;
+export function salePrice(price: number, line: string, name: string | null | undefined, now = Date.now()) {
+  return onSale(line, name, now) ? Math.round(price * (100 - SALE.pct)) / 100 : price;
 }
 
 /** Días que quedan (incluye hoy) para el texto "quedan X días". */
@@ -51,9 +51,6 @@ export function saleDaysLeft(now = Date.now()) {
 export function isSaleCode(code: string | null | undefined) {
   return String(code ?? "").toUpperCase().replace(/\s+/g, "") === SALE.code;
 }
-
-/** Código del sale que la clienta reclamó en el pop-up: el checkout lo pone solo. */
-export const SALE_CODE_KEY = "entrehilos-codigo-sale";
 
 /**
  * Piezas que no entran al sale (Ibrahim, 18 dic 2026): el t-shirt y el tank top panamá, y el denim belt bandana (pre-order).
