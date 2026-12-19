@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { cuboConfigured } from "@/lib/cubo";
 import { settlePendingForOrder } from "@/lib/payments";
 import { adjustStock } from "@/lib/stock";
+import { confirmManualPayment } from "@/lib/manual-pay";
 import { num, str } from "@/lib/format";
 import type { Stage } from "@/lib/constants";
 
@@ -120,6 +121,17 @@ export async function updateOrder(id: string, fd: FormData) {
   const customer_id = await ensureCustomer(supabase, fd);
   const { data: before } = await supabase.from("orders").select("payment_status").eq("id", id).maybeSingle();
   const fields = orderFields(fd);
+  // Yappy/ACH de la tienda marcado "Pagado" desde el formulario: se confirma como con el botón.
+  if (fields.payment_status === "pagado" && before?.payment_status !== "pagado") {
+    const { data: manual } = await supabase.from("payments").select("id").eq("order_id", id).in("provider", ["yappy", "ach"]).eq("status", "pendiente").limit(1);
+    if (manual?.length) {
+      const { payment_status: _ps, amount_paid: _ap, ...rest } = fields as typeof fields & { amount_paid?: unknown };
+      void _ps; void _ap;
+      const { error } = await supabase.from("orders").update({ ...rest, customer_id }).eq("id", id);
+      if (error) return fail(error);
+      return confirmShopPayment(id);
+    }
+  }
   const { error } = await supabase.from("orders").update({ ...fields, customer_id }).eq("id", id);
   if (error) return fail(error);
   // Pasó a pagado: se envía la factura sola
@@ -227,8 +239,25 @@ export async function deleteItem(itemId: string, orderId: string) {
   revalidatePath(`/pedidos/${orderId}`);
 }
 
+/** Yappy/ACH de la tienda: una socia confirma que llegó el pago. Entra al taller, baja el stock y sale la factura. */
+export async function confirmShopPayment(orderId: string) {
+  const supabase = await createClient();
+  const r = await confirmManualPayment(supabase, orderId);
+  if ("error" in r) return fail(r.error);
+  revalidatePath("/pedidos", "layout");
+  revalidatePath("/catalogo", "layout");
+  revalidatePath("/admin");
+  const extra = r.soldOut ? `${r.soldOut} ${r.soldOut === 1 ? "pieza ya no tenía" : "piezas ya no tenían"} stock y ${r.soldOut === 1 ? "pasó" : "pasaron"} a En bordado.` : null;
+  return { notice: [r.notice ?? "Pago confirmado", extra].filter(Boolean).join(" · "), warn: r.warn };
+}
+
 export async function markPaid(orderId: string) {
   const supabase = await createClient();
+  // Pedido de la tienda por Yappy/ACH: misma confirmación que el botón (stock y etapas según la pieza).
+  {
+    const { data: manual } = await supabase.from("payments").select("id").eq("order_id", orderId).in("provider", ["yappy", "ach"]).eq("status", "pendiente").limit(1);
+    if (manual?.length) return confirmShopPayment(orderId);
+  }
   const { data } = await supabase.from("order_items").select("qty, unit_price").eq("order_id", orderId);
   const total = (data ?? []).reduce((s, i) => s + Number(i.unit_price) * i.qty, 0);
   {

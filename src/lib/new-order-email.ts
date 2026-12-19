@@ -38,6 +38,8 @@ export type NewOrderData = {
   method: string | null;
   notes: string | null;
   adminUrl: string;
+  /** Yappy o ACH sin confirmar: hay que revisar que llegó y confirmarlo en el app. */
+  pendingPayment?: string | null;
 };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -49,7 +51,7 @@ const digits = (p: string) => {
 };
 
 export function newOrderSubject(d: NewOrderData) {
-  return `🛍️ NUEVO PEDIDO #${d.number} · ${usd(d.total)} · ${d.customer.name}`;
+  return `🛍️ NUEVO PEDIDO #${d.number} · ${usd(d.total)} · ${d.customer.name}${d.pendingPayment ? ` · ⏳ confirmar ${d.pendingPayment}` : ""}`;
 }
 
 export function newOrderHtml(d: NewOrderData, logo: string) {
@@ -107,7 +109,8 @@ export function newOrderHtml(d: NewOrderData, logo: string) {
   <tr><td style="padding:26px 28px 0;">
     <div style="font-family:${SANS};font-size:12px;letter-spacing:2px;font-weight:700;color:${SOFT};text-transform:uppercase;">tienda web · ${esc(d.when)}</div>
     <div style="font-family:${SERIF};font-style:italic;font-weight:800;font-size:40px;line-height:44px;color:${FU};letter-spacing:-0.5px;padding-top:8px;">pedido #${esc(d.number)}</div>
-    <div style="font-family:${SANS};font-size:17px;line-height:24px;color:${LA};padding-top:10px;"><b>${esc(c.name)}</b> compró ${n} ${n === 1 ? "pieza" : "piezas"} por <b style="color:${FU};">${usd(d.total)}</b>${d.method ? ` · ${esc(d.method.toLowerCase())}` : ""} ✓</div>
+    <div style="font-family:${SANS};font-size:17px;line-height:24px;color:${LA};padding-top:10px;"><b>${esc(c.name)}</b> compró ${n} ${n === 1 ? "pieza" : "piezas"} por <b style="color:${FU};">${usd(d.total)}</b>${d.method ? ` · ${esc(d.method.toLowerCase())}` : ""}${d.pendingPayment ? "" : " ✓"}</div>
+    ${d.pendingPayment ? `<div style="margin-top:14px;border:2px dashed ${FU};border-radius:12px;padding:12px 14px;font-family:${SANS};font-size:14px;line-height:20px;color:${LA};"><b style="color:${FU};">⏳ pago por confirmar (${esc(d.pendingPayment)})</b><br>revisa que llegó ${usd(d.total)} con el concepto “pedido #${esc(d.number)}” y toca <b>confirmar pago</b> en el pedido. hasta entonces no entra al taller ni se descuenta del inventario.</div>` : ""}
   </td></tr>
   <tr><td style="padding:24px 28px 0;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px solid ${FU};border-radius:14px;"><tr>
@@ -124,7 +127,7 @@ export function newOrderHtml(d: NewOrderData, logo: string) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:2px;">${items}</table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
       ${d.fee > 0 ? `<tr><td style="padding:4px 0;font-family:${SANS};font-size:14px;color:${SOFT};">delivery</td><td align="right" style="padding:4px 0;font-family:${SANS};font-size:14px;color:${SOFT};">${usd(d.fee)}</td></tr>` : ""}
-      <tr><td style="padding:6px 0;font-family:${SANS};font-size:15px;font-weight:700;color:${LA};">total pagado</td>
+      <tr><td style="padding:6px 0;font-family:${SANS};font-size:15px;font-weight:700;color:${LA};">${d.pendingPayment ? "total por cobrar" : "total pagado"}</td>
         <td align="right" style="padding:6px 0;font-family:${SERIF};font-style:italic;font-weight:800;font-size:28px;color:${FU};white-space:nowrap;">${usd(d.total)}</td></tr>
     </table>
   </td></tr>
@@ -135,7 +138,7 @@ export function newOrderHtml(d: NewOrderData, logo: string) {
   }
   <tr><td align="center" style="padding:28px 28px 30px;">
     <a href="${esc(d.adminUrl)}" style="display:inline-block;border:2px solid ${FU};border-radius:999px;padding:13px 30px;font-family:${SANS};font-size:15px;font-weight:800;color:${FU};text-decoration:none;">abrir el pedido en el app →</a>
-    <div style="font-family:${SANS};font-size:12px;color:${SOFT};padding-top:14px;">a la clienta ya le llegó su factura · bead by bead ✿</div>
+    <div style="font-family:${SANS};font-size:12px;color:${SOFT};padding-top:14px;">${d.pendingPayment ? "a la clienta le llegaron los datos para pagar · la factura sale al confirmar" : "a la clienta ya le llegó su factura"} · bead by bead ✿</div>
   </td></tr>
 </table>
 </td></tr></table>
@@ -157,7 +160,7 @@ export function newOrderText(d: NewOrderData) {
         `· ${i.name}${i.size ? ` · ${i.size}` : ""} × ${i.qty}: ${usd(i.price * i.qty)}${i.kind ? ` [${i.kind}]` : ""}${i.note ? `\n  ${i.note}` : ""}${i.photo ? `\n  foto: ${i.photo}` : ""}`,
     ),
     d.fee > 0 ? `· delivery: ${usd(d.fee)}` : null,
-    `total pagado: ${usd(d.total)}`,
+    d.pendingPayment ? `total por cobrar: ${usd(d.total)} · PAGO POR CONFIRMAR (${d.pendingPayment}): revisa que llegó y confírmalo en el app` : `total pagado: ${usd(d.total)}`,
     d.notes ? `\nnotas: ${d.notes}` : null,
     "",
     `abrir en el app: ${d.adminUrl}`,

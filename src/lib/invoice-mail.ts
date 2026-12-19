@@ -7,20 +7,22 @@ import { buildInvoicePdf, invoiceMethod, type InvoiceOrder } from "@/lib/invoice
 import { orderNo, shortDate } from "@/lib/format";
 import { SITE_URL } from "@/lib/seo";
 import { STAGES } from "@/lib/constants";
+import { payInfo } from "@/lib/pay-info";
+import { manualMethodOf, type ManualPayMethod } from "@/lib/pay-methods";
 import { orderEmailHtml, orderEmailSubject, orderEmailText, type OrderEmailData } from "@/lib/order-email";
 
 type Supa = SupabaseClient;
 
 /** Lo de la factura, más lo que usa el correo (etapa de cada pieza, foto y link de seguimiento). */
 const MAIL_SELECT =
-  "number, order_date, invoice_sent_at, delivery_method, pickup_point, address, payment_status, payment_method, amount_paid, pay_token, customers(name, phone, email), order_items(qty, unit_price, size, design, stage, product_id, products(name, image_url))";
+  "number, order_date, invoice_sent_at, channel, delivery_method, pickup_point, address, payment_status, payment_method, amount_paid, pay_token, customers(name, phone, email), order_items(qty, unit_price, size, design, stage, product_id, products(name, image_url))";
 
 type MailItem = Omit<InvoiceOrder["order_items"][number], "products"> & {
   stage: string;
   product_id: string | null;
   products: { name: string; image_url: string | null } | null;
 };
-type MailOrder = Omit<InvoiceOrder, "order_items"> & { invoice_sent_at?: string | null; pay_token?: string | null; order_items: MailItem[] };
+type MailOrder = Omit<InvoiceOrder, "order_items"> & { invoice_sent_at?: string | null; pay_token?: string | null; channel?: string | null; order_items: MailItem[] };
 
 let logo: Promise<Buffer | null> | null = null;
 const logoPng = () => (logo ??= readFile(path.join(process.cwd(), "src/assets/email/logo.png")).catch(() => null));
@@ -60,6 +62,8 @@ export function orderEmailData(o: MailOrder, instagram: string): OrderEmailData 
     stage: pieces.length ? Math.min(...pieces.map((i) => stageIdx(i.stage))) : 0,
     trackUrl: o.pay_token ? `${SITE_URL}/pedido/${o.pay_token}` : null,
     instagram,
+    // Yappy/ACH de la tienda: la factura sale cuando una socia confirma el pago.
+    confirmed: full && !!manualMethodOf(o),
   };
 }
 
@@ -107,3 +111,34 @@ export async function autoInvoice(supabase: Supa, orderId: string): Promise<{ no
   return { notice: `Factura enviada a ${r.to}` };
 }
 
+
+/**
+ * Yappy/ACH: primer correo a la clienta, apenas hace el pedido. Es el resumen con los datos para pagar,
+ * SIN factura (la factura llega cuando se confirma el pago). Nunca hace fallar el pedido.
+ */
+export async function sendPendingPaymentEmail(supabase: Supa, orderId: string, method: ManualPayMethod) {
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!user || !pass) return;
+  try {
+    const { data } = await supabase.from("orders").select(MAIL_SELECT).eq("id", orderId).maybeSingle();
+    if (!data) return;
+    const o = data as unknown as MailOrder;
+    const to = o.customers?.email;
+    if (!to) return;
+    const info = payInfo(method);
+    const mail = { ...orderEmailData(o, process.env.NEXT_PUBLIC_INSTAGRAM ?? "entrehilos.pa"), pending: { title: info.title, rows: info.rows }, confirmed: false };
+    const png = await logoPng();
+    const transport = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
+    await transport.sendMail({
+      from: `entrehilos <${user}>`,
+      to,
+      subject: orderEmailSubject(mail),
+      text: orderEmailText(mail),
+      ...(png ? { html: orderEmailHtml(mail, "cid:logo@entrehilos") } : {}),
+      attachments: png ? [{ filename: "logo.png", content: png, cid: "logo@entrehilos", contentDisposition: "inline" as const }] : [],
+    });
+  } catch (e) {
+    console.error("[tienda] correo de pago por confirmar", orderId, e);
+  }
+}

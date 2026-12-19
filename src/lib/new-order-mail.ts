@@ -8,6 +8,7 @@ import { SITE_URL } from "@/lib/seo";
 import { preorderLabel } from "@/lib/preorder";
 import { newOrderHtml, newOrderSubject, newOrderText, type NewOrderData } from "@/lib/new-order-email";
 import type { CheckoutData } from "@/lib/shop";
+import type { ManualPayMethod } from "@/lib/pay-methods";
 
 let logo: Promise<Buffer | null> | null = null;
 const logoPng = () => (logo ??= readFile(path.join(process.cwd(), "src/assets/email/logo.png")).catch(() => null));
@@ -18,7 +19,7 @@ const absolute = (u: string | null | undefined) => (!u ? null : u.startsWith("/"
  * Va a ORDERS_NOTIFY_TO (uno o varios correos separados por coma), o si no al correo de la tienda.
  * Nunca hace fallar el pedido: si algo falla, solo queda en el log.
  */
-export async function notifyNewWebOrder(admin: SupabaseClient, orderId: string, data: CheckoutData, amount: number) {
+export async function notifyNewWebOrder(admin: SupabaseClient, orderId: string, data: CheckoutData, amount: number, manual?: ManualPayMethod) {
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD;
   if (!user || !pass) return;
@@ -47,6 +48,7 @@ export async function notifyNewWebOrder(admin: SupabaseClient, orderId: string, 
       method: o.payment_method ?? null,
       notes: o.notes ?? null,
       adminUrl: `${SITE_URL}/pedidos/${orderId}`,
+      pendingPayment: manual ? (manual === "yappy" ? "Yappy" : "transferencia ACH") : null,
     };
     const png = await logoPng();
     const transport = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });

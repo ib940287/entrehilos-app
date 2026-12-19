@@ -12,6 +12,9 @@ import { ThreadTracker, type TrackStep } from "../ThreadTracker";
 import { AutoRefresh } from "../AutoRefresh";
 import { CopyLink } from "../CopyLink";
 import { PurchaseEvent } from "@/components/PurchaseEvent";
+import { manualMethodOf } from "@/lib/pay-methods";
+import { payInfo } from "@/lib/pay-info";
+import { PayInstructions } from "../PayInstructions";
 
 export const metadata: Metadata = { title: "Tu pedido · entrehilos", robots: { index: false, follow: false } };
 
@@ -21,17 +24,27 @@ const WA = process.env.NEXT_PUBLIC_WHATSAPP;
 const when = (iso: string) =>
   new Date(iso).toLocaleDateString("es-PA", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Panama" });
 
-function steps(o: TrackOrder, current: number): TrackStep[] {
+/**
+ * Pasos del hilo. Yappy/ACH llevan un paso extra, "pago confirmado", entre recibido y en bordado:
+ * `manual` corre las etapas de producción un lugar.
+ */
+function steps(o: TrackOrder, current: number, manual: boolean, paid: boolean): TrackStep[] {
   const pickup = o.delivery_method === "pickup";
   const where = o.pickup_point ? `en ${o.pickup_point}` : "";
-  const date = (i: number) => (i === 0 ? when(o.created_at) : i === current ? when(stageSince(o, i)) : null);
-  return [
-    { title: "recibido", text: o.payment_status === "pagado" || o.payment_status === "cortesia" ? "Tu pago está confirmado y tu pedido entró a la fila." : "Recibimos tu pedido.", date: date(0) },
-    { title: "en bordado", text: "Lo estamos bordando a mano, bead by bead.", date: date(1) },
-    { title: "listo para empacar", text: "Ya está bordado. Lo estamos planchando y preparando con cariño.", date: date(2) },
-    { title: "empacado", text: pickup ? `Empacado y listo. Te esperamos ${where}.`.replace(" .", ".") : "Empacado y listo. Te escribimos para el delivery.", date: date(3) },
-    { title: "entregado", text: "¡Ya es tuyo! ¡Gracias por apoyarnos!", date: date(4) },
+  const off = manual ? 1 : 0;
+  const date = (i: number) => (i === 0 ? when(o.created_at) : i === current ? when(stageSince(o, Math.max(1, i - off))) : null);
+  const payStep: TrackStep[] = manual
+    ? [{ title: "pago confirmado", text: paid ? "¡Listo! Confirmamos tu pago." : "Apenas confirmemos tu pago, tu pedido entra al taller.", date: date(1) }]
+    : [];
+  const rest = [
+    { title: "recibido", text: manual ? "Recibimos tu pedido." : paid ? "Tu pago está confirmado y tu pedido entró a la fila." : "Recibimos tu pedido.", date: date(0) },
+    ...payStep,
+    { title: "en bordado", text: "Lo estamos bordando a mano, bead by bead.", date: date(1 + off) },
+    { title: "listo para empacar", text: "Ya está bordado. Lo estamos planchando y preparando con cariño.", date: date(2 + off) },
+    { title: "empacado", text: pickup ? `Empacado y listo. Te esperamos ${where}.`.replace(" .", ".") : "Empacado y listo. Te escribimos para el delivery.", date: date(3 + off) },
+    { title: "entregado", text: "¡Ya es tuyo! ¡Gracias por apoyarnos!", date: date(4 + off) },
   ];
+  return rest;
 }
 
 const HEADLINE = [
@@ -60,12 +73,18 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
   const o = admin ? await loadTracking(admin, token) : null;
   if (!o) return <NotFound />;
 
-  const current = orderStage(o);
-  const done = current === 4;
+  const paid = o.payment_status === "pagado" || o.payment_status === "cortesia";
+  // Yappy/ACH de la tienda: hay un paso de "pago confirmado" y, mientras falta, los datos para pagar.
+  const manual = manualMethodOf(o);
+  const stage = orderStage(o);
+  const current = manual ? (paid ? stage + 1 : 0) : stage;
+  const last = manual ? 5 : 4;
+  const done = current === last;
+  const waiting = !!manual && !paid;
+  const info = waiting && manual ? payInfo(manual) : null;
   const pieces = o.order_items.filter(isPiece);
   const delivery = o.order_items.filter((i) => !isPiece(i)).reduce((s, i) => s + Number(i.unit_price) * i.qty, 0);
   const total = piecesTotal(o);
-  const paid = o.payment_status === "pagado" || o.payment_status === "cortesia";
   const balance = paid ? 0 : Math.max(0, Math.round((total - Number(o.amount_paid)) * 100) / 100);
   const first = o.customers?.name.split(" ")[0] ?? "";
   const url = `${siteOrigin(await headers())}/pedido/${o.pay_token}`;
@@ -77,7 +96,7 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
       <AutoRefresh every={60} />
       {justPaid && <ClearCart />}
       {/* Compra pagada desde la tienda: conversión para Google Analytics / Ads (una vez por pedido). */}
-      {justPaid && o.payment_status === "pagado" && (
+      {justPaid && (o.payment_status === "pagado" || waiting) && (
         <PurchaseEvent
           transactionId={orderNo(o.number)}
           value={Math.round((total - delivery) * 100) / 100}
@@ -92,7 +111,7 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
           <path d="M0 80 C 150 20, 300 120, 450 70 S 750 10, 900 60 S 1100 110, 1200 50" fill="none" stroke="#cdd629" strokeWidth="3" strokeDasharray="1 12" strokeLinecap="round" />
         </svg>
         <div className="eh-rise mx-auto max-w-5xl">
-          {justPaid && (
+          {justPaid && !waiting && (
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-lima text-xs text-tinta">✓</span>
               Pago confirmado{paid ? ` · ${money(total)}` : ""}
@@ -100,21 +119,32 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
           )}
           <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/80">Pedido #{orderNo(o.number)}</p>
           <h1 className="mt-2 font-serif text-4xl font-bold lowercase italic leading-tight md:text-6xl">
-            {justPaid ? "¡gracias por tu compra!" : HEADLINE[current]}
+            {justPaid ? (waiting ? "¡recibimos tu pedido!" : "¡gracias por tu compra!") : waiting ? "falta tu pago" : HEADLINE[manual ? Math.max(0, current - 1) : current]}
           </h1>
           <p className="mt-3 font-hand text-xl text-lima">
             {first ? `hola ${first.toLowerCase()} ✿ ` : ""}
-            {justPaid
+            {waiting
+              ? "solo falta tu pago para empezar a bordar"
+              : justPaid
               ? o.customers?.email ? `te enviamos la factura a ${o.customers.email}` : "aquí puedes ver cómo va tu pedido"
               : done ? "esperamos que lo disfrutes mucho" : "aquí puedes ver cómo va tu pedido"}
           </p>
         </div>
       </section>
 
+      {/* Yappy/ACH sin confirmar: los datos para pagar, arribita y separados del resto */}
+      {info && (
+        <section className="relative z-10 mx-auto -mt-8 max-w-5xl px-4 md:-mt-10 md:px-8">
+          <div className="eh-rise" style={{ animationDelay: ".05s" }}>
+            <PayInstructions method={info.method} title={info.title} rows={info.rows} amount={money(total)} number={orderNo(o.number)} instagram={IG} whatsapp={WA ?? null} />
+          </div>
+        </section>
+      )}
+
       {/* el hilo */}
-      <section className="mx-auto -mt-8 max-w-5xl px-4 md:-mt-10 md:px-8">
+      <section className={`mx-auto max-w-5xl px-4 md:px-8 ${info ? "mt-8" : "-mt-8 md:-mt-10"}`}>
         <div className="eh-rise bg-white px-4 py-8 shadow-sm ring-1 ring-black/5 md:px-10 md:py-12" style={{ animationDelay: ".1s" }}>
-          <ThreadTracker steps={steps(o, current)} current={current} done={done} />
+          <ThreadTracker steps={steps(o, current, !!manual, paid)} current={current} done={done} />
         </div>
       </section>
 
@@ -168,7 +198,9 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/ti
             <div>
               <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gris">Pago</h2>
               {paid ? (
-                <p className="mt-1 inline-block rounded-full bg-lima px-3 py-0.5 text-base text-tinta">✓ Pagado</p>
+                <p className="mt-1 inline-block rounded-full bg-lima px-3 py-0.5 text-base text-tinta">✓ Pagado{manual ? ` · ${manual === "yappy" ? "yappy" : "transferencia"}` : ""}</p>
+              ) : waiting ? (
+                <p className="mt-1 inline-block rounded-full bg-fucsia-50 px-3 py-0.5 text-base text-fucsia-700">⏳ Por confirmar · {manual === "yappy" ? "yappy" : "transferencia"}</p>
               ) : (
                 <>
                   <p className="mt-1 text-base">Falta {money(balance)}</p>

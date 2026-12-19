@@ -9,6 +9,7 @@ import { BarList } from "@/components/ui";
 import { MonthlyChart } from "@/components/MonthlyChart";
 import { cash } from "@/lib/cash";
 import { NewOrders } from "@/components/NewOrders";
+import { manualMethodOf } from "@/lib/pay-methods";
 
 export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
@@ -35,6 +36,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
     const m = Math.max(1, Math.round((now - Date.parse(iso)) / 60000));
     return m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`;
   };
+  // Yappy/ACH de la tienda esperando que una socia confirme el pago.
+  const toConfirm = all
+    .filter((o) => o.payment_status === "pendiente" && manualMethodOf(o))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const month = today.slice(0, 7);
   const year = today.slice(0, 4);
   const inPeriod = (d: string) => (period === "mes" ? d.startsWith(month) : period === "anio" ? d.startsWith(year) : true);
@@ -127,6 +132,33 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
         <h1 className="font-serif text-3xl font-bold">Hola ✿</h1>
         <p className="font-hand text-lg text-lavanda">esto es lo que está pasando en entrehilos</p>
       </div>
+
+      {/* 0. Pagos por Yappy/ACH que falta confirmar */}
+      {toConfirm.length > 0 && (
+        <section className="card overflow-hidden p-0 ring-2 ring-lima">
+          <div className="flex items-center gap-3 bg-lima px-5 py-4 text-tinta">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/50 text-lg">⏳</span>
+            <div>
+              <p className="font-serif text-xl font-bold leading-tight">{toConfirm.length} {toConfirm.length === 1 ? "pago por confirmar" : "pagos por confirmar"}</p>
+              <p className="text-sm">Yappy o transferencia · no entran al taller hasta que los confirmes</p>
+            </div>
+          </div>
+          <ul className="divide-y divide-black/5">
+            {toConfirm.map((o) => (
+              <li key={o.id}>
+                <Link href={`/pedidos/${o.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-lima-50">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{o.customers?.name ?? "Sin clienta"} <span className="text-gris">· #{orderNo(o.number)}</span></p>
+                    <p className="truncate text-sm text-gris">{manualMethodOf(o) === "yappy" ? "Yappy" : "Transferencia ACH"} · {ago(o.created_at)}</p>
+                  </div>
+                  <span className="shrink-0 font-semibold tabular-nums">{money(orderTotal(o))}</span>
+                  <span className="text-gris">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* 0. Pedidos nuevos (últimas 24 horas) */}
       <NewOrders rows={fresh.map((o) => ({
