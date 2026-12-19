@@ -5,7 +5,7 @@ import { KIND_PLURAL, publicProducts, shopKinds } from "./shop-data";
 import { WelcomePopup } from "./WelcomePopup";
 import { SalePopup } from "./SalePopup";
 import { publicUgc } from "@/lib/ugc";
-import { POPUP, SALE_PHOTO } from "./brand-photos";
+import { POPUP } from "./brand-photos";
 import { SEEN_ON_U } from "./seen-on-u";
 import { COLLECTIONS } from "@/lib/constants";
 import { GoogleTag } from "@/components/GoogleTag";
@@ -37,7 +37,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/tienda">)
       <GoogleTag />
       <SiteTracker />
       <WelcomePopup image={POPUP.src} alt={POPUP.alt} />
-      <SalePopup image={SALE_PHOTO.src} alt={SALE_PHOTO.alt} />
+      <SalePopup />
       <ShopHeader nav={nav} instagram={IG} whatsapp={WA} />
       {children}
       <footer className="mt-0 bg-tinta px-4 pb-8 pt-14 text-white/80 md:px-8">
