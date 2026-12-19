@@ -48,7 +48,7 @@ function items(p: Row): string[] {
   const price = Number(p.price);
   if (!(price > 0) || !p.image_url) return [];
   const photos = productGallery(p.id, p.image_url, p.name, p.gallery).map((g) => absUrl(g.src));
-  const sale = onSale(p.line);
+  const sale = onSale(p.line, p.name);
   const stock = p.product_stock ?? [];
   // "por confirmar" es una talla interna del inventario, no se publica.
   const variants = (p.sizes?.length ? p.sizes : stock.map((s) => s.size)).filter((v) => v && v.toLowerCase() !== "por confirmar");
@@ -60,7 +60,7 @@ function items(p: Row): string[] {
     tag("g:image_link", photos[0]),
     ...photos.slice(1, 10).map((u) => tag("g:additional_image_link", u)),
     tag("g:price", usd(price)),
-    sale ? tag("g:sale_price", usd(salePrice(price, p.line))) : "",
+    sale ? tag("g:sale_price", usd(salePrice(price, p.line, p.name))) : "",
     tag("g:brand", SITE_NAME),
     tag("g:condition", "new"),
     tag("g:identifier_exists", "no"),

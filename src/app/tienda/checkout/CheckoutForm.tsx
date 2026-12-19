@@ -8,7 +8,7 @@ import { preorderLabel } from "@/lib/preorder";
 import { previewDiscount, startCheckout } from "../actions";
 import { CODE_KEY } from "../WelcomePopup";
 import { SaleCountdown } from "../SaleCountdown";
-import { SALE, SALE_CODE_KEY, saleExcluded, saleRunning } from "@/lib/sale";
+import { SALE, saleExcluded, saleRunning } from "@/lib/sale";
 import { SHOP_PAY_METHODS, type ShopPayMethod } from "@/lib/pay-methods";
 
 /** Colores de cada forma de pago (verde oficial #CDD629 siempre con texto oscuro). */
@@ -72,10 +72,11 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
   const [method, setMethod] = useState<ShopPayMethod>("card");
   const [filled, setFilled] = useState<[boolean, boolean] | null>(null);
 
-  // Código guardado por un pop-up: se aplica solo. Durante el sale, solo el del sale (el de bienvenida espera).
+  // Código guardado por el pop-up de bienvenida: se aplica solo. Durante el sale no (las ofertas no se combinan).
   useEffect(() => {
     let saved: string | null = null;
-    const key = saleRunning() ? SALE_CODE_KEY : CODE_KEY;
+    if (saleRunning()) return;
+    const key = CODE_KEY;
     try { saved = localStorage.getItem(key); } catch { /* modo privado */ }
     if (!saved) return;
     previewDiscount(saved, null).then((r) => {
@@ -139,7 +140,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
       });
       if ("error" in r) {
         // Si el código falló (ya usado, no es primer pedido), se quita para que pueda pagar sin él.
-        if (applied && /código|primer pedido|terminó/i.test(r.error)) { setApplied(null); setCodeMsg(r.error); try { localStorage.removeItem(applied.sale ? SALE_CODE_KEY : CODE_KEY); } catch { /* */ } }
+        if (applied && /código|primer pedido|terminó/i.test(r.error)) { setApplied(null); setCodeMsg(r.error); try { if (!applied.sale) localStorage.removeItem(CODE_KEY); } catch { /* */ } }
         setError(r.error); setPending(false); return;
       }
       window.location.href = r.url;
@@ -283,7 +284,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
             <p className="mt-2 text-xs text-gris">El {SALE.pct}% aplica a piezas de la colección. No entran en el sale los custom orders ni el t-shirt y tank top panamá, ni el denim belt bandana.</p>
           )}
           {!applied && saleRunning() && (
-            <p className="mt-2 text-xs text-fucsia">✿ {SALE.name}: usa el código <b>{SALE.code}</b> para tu {SALE.pct}% off.</p>
+            <p className="mt-2 text-xs text-fucsia">✿ {SALE.name}: el {SALE.pct}% ya va en los precios de las piezas seleccionadas. Tu código de bienvenida queda para después.</p>
           )}
           {saleRunning() && <SaleCountdown tone="crema" className="mt-3" />}
         </div>

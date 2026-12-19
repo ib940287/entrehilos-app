@@ -120,12 +120,12 @@ export async function validateCheckout(admin: SupabaseClient, input: CheckoutInp
       // Pre-order: se puede pedir sin stock, pero la talla tiene que existir.
       const sizes = p.sizes?.length ? p.sizes : (p.product_stock ?? []).map((s) => s.size);
       if (sizes.length && !sizes.includes(l.size ?? "")) return { error: `Elige la talla de ${p.name}.` };
-      out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: salePrice(Number(p.price), p.line), image_url: p.image_url, preorder: { date: p.preorder_date ?? null }, ...(onSale(p.line) ? { sale: true } : {}) });
+      out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: salePrice(Number(p.price), p.line, p.name), image_url: p.image_url, preorder: { date: p.preorder_date ?? null }, ...(onSale(p.line, p.name) ? { sale: true } : {}) });
       continue;
     }
     const stock = (p.product_stock ?? []).find((s) => s.size === l.size)?.qty ?? 0;
     if (stock < l.qty) return { error: stock > 0 ? `De ${p.name}${l.size ? ` (${l.size})` : ""} solo quedan ${stock}.` : `${p.name}${l.size ? ` (${l.size})` : ""} se agotó.` };
-    out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: salePrice(Number(p.price), p.line), image_url: p.image_url, ...(onSale(p.line) ? { sale: true } : {}) });
+    out.push({ product_id: p.id, name: p.name, size: l.size, qty: l.qty, price: salePrice(Number(p.price), p.line, p.name), image_url: p.image_url, ...(onSale(p.line, p.name) ? { sale: true } : {}) });
   }
 
   // Código de bienvenida: descuento sobre las piezas (no sobre el delivery), línea por línea.
@@ -143,7 +143,7 @@ export async function validateCheckout(admin: SupabaseClient, input: CheckoutInp
       discount = { code: SALE.code, pct: SALE.pct, amount: Math.round((before - after) * 100) / 100, sale: true };
     }
   } else if (input.discount_code?.trim()) {
-    if (saleRunning()) return { error: `Las ofertas no se combinan: tu código de bienvenida no aplica durante el ${SALE.name}. Usa ${SALE.code} o quítalo.` };
+    if (saleRunning()) return { error: `Las ofertas no se combinan: tu código de bienvenida no aplica durante el ${SALE.name} (el ${SALE.pct}% ya va en los precios). Quítalo para seguir.` };
     const c = await checkCode(admin, input.discount_code, email);
     if ("error" in c) return c;
     const before = out.reduce((s, l) => s + l.price * l.qty, 0);
