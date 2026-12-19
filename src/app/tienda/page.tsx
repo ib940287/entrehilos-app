@@ -132,8 +132,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
       <main className="mx-auto max-w-6xl px-4 pb-8 pt-8">
         <JsonLd data={listJsonLd(oneCol?.label ?? "Colección entrehilos", shown.flatMap((g) => g.products))} />
         <h1 className="text-center font-serif text-3xl font-bold lowercase">{oneCol?.label ?? "colección entrehilos"}</h1>
-        {oneCol && <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed text-tinta/75">{oneCol.intro}</p>}
-        <p className="mx-auto mt-2 max-w-md text-center text-sm text-gris">Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.</p>
+        <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-center text-sm leading-relaxed text-tinta/75">{oneCol?.intro ?? landingFor({ ver: "coleccion" })?.intro}</p>
         {groups.length > 1 && (
           <nav aria-label="Colecciones" className="no-scrollbar mt-6 flex justify-start gap-2 overflow-x-auto md:justify-center">
             <Link href={viewPath("coleccion")} className={`${chip} ${!oneCol ? "bg-tinta text-white ring-tinta" : "bg-white ring-black/10 hover:ring-tinta"}`}>todas</Link>
@@ -164,13 +163,13 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
     const list = typeof tipo === "string" ? ofKind(tipo) : ver === "custom" ? custom : ver === "todo" ? all : coleccion;
     const landing = landingFor({ tipo, ver });
     const title = landing?.h1 ?? (typeof tipo === "string" ? KIND_PLURAL[tipo] ?? tipo : "Colección entrehilos");
-    const intro = landing?.intro ?? "Piezas bordadas a mano en Panamá, listas para llevar. Hay pocas de cada una.";
+    const intro = landing?.intro ?? "";
     const regalos = ver === "regalos" && typeof tipo !== "string";
     return (
       <main className="mx-auto max-w-6xl px-4 pb-8 pt-8">
         <JsonLd data={listJsonLd(title, list)} />
         <h1 className="text-center font-serif text-3xl font-bold lowercase">{title}</h1>
-        <p className="mx-auto mt-2 max-w-md text-center text-sm text-gris">{intro}</p>
+        <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-center text-sm leading-relaxed text-tinta/75">{intro}</p>
         {regalos && (
           <p className="mt-4 text-center text-sm">
             <Link href={`${viewPath("custom")}#solicitud`} className="border-b border-tinta pb-0.5 font-semibold">¿Algo con nombre o fecha? Pide un bordado personalizado →</Link>
