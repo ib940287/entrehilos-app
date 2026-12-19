@@ -8,7 +8,7 @@ import { dueLabel, money, priorityOf, shortDate, orderNo } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { OrderFields } from "@/components/OrderFields";
 import { PaymentChip, PriorityChip } from "@/components/ui";
-import { addItem, checkCardPayments, deleteItem, deleteOrder, markPaid, sendInvoice, updateItem, updateOrder } from "../actions";
+import { confirmShopPayment, addItem, checkCardPayments, deleteItem, deleteOrder, markPaid, sendInvoice, updateItem, updateOrder } from "../actions";
 import { headers } from "next/headers";
 import { siteOrigin } from "@/lib/site";
 import { PayLink } from "@/components/PayLink";
@@ -24,7 +24,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
     supabase.from("drops").select("id,name").order("created_at", { ascending: false }),
     supabase.from("products").select("id,name,price,line").eq("active", true).order("name"),
     supabase.from("team_members").select("id,name").eq("active", true).order("name"),
-    supabase.from("payments").select("id, amount, status, created_at, paid_at, card_brand, masked_card, reference, rejection_reason").eq("order_id", id).order("created_at", { ascending: false }),
+    supabase.from("payments").select("id, provider, amount, status, created_at, paid_at, card_brand, masked_card, reference, rejection_reason").eq("order_id", id).order("created_at", { ascending: false }),
   ]);
   if (!data) notFound();
   const o = data as Order;
@@ -33,7 +33,9 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
   const done = isDone(o);
   const payUrl = o.pay_token ? `${siteOrigin(await headers())}/pagar/${o.pay_token}` : null;
   const trackUrl = o.pay_token ? `${siteOrigin(await headers())}/pedido/${o.pay_token}` : null;
-  const cardPayments = (payments ?? []).filter((p) => p.status !== "pendiente" || !(payments ?? []).some((q) => q.status === "pagado")).slice(0, 6);
+  const manualPending = (payments ?? []).find((p) => (p.provider === "yappy" || p.provider === "ach") && p.status === "pendiente") ?? null;
+  const manualDone = (payments ?? []).find((p) => (p.provider === "yappy" || p.provider === "ach") && p.status === "pagado") ?? null;
+  const cardPayments = (payments ?? []).filter((p) => p.provider !== "yappy" && p.provider !== "ach").filter((p) => p.status !== "pendiente" || !(payments ?? []).some((q) => q.status === "pagado")).slice(0, 6);
   const items = [...(o.order_items ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
 
   return (
@@ -62,8 +64,35 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
         <div className="card p-4"><div className="label">Por cobrar</div><div className={`text-xl font-bold ${orderBalance(o) ? "text-red-600" : ""}`}>{cash(orderBalance(o))}</div></div>
         <div className="card p-4"><div className="label">Ganancia estimada</div><div className="text-xl font-bold">{cost ? cash(total - cost) : "—"}</div><div className="text-xs text-gris">{cost ? <>costo {cash(cost)}</> : "sin receta de costo"}</div></div>
       </div>
+      {manualPending && (
+        <section className="card overflow-hidden p-0 ring-2 ring-lima">
+          <div className="flex flex-wrap items-center gap-4 bg-lima-50 px-5 py-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lima text-2xl">⏳</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-serif text-xl font-bold leading-tight">Pago por confirmar · {manualPending.provider === "yappy" ? "Yappy" : "Transferencia ACH"}</p>
+              <p className="text-sm text-gris">
+                Revisa que llegó <strong className="text-tinta">{cash(manualPending.amount)}</strong> con el concepto <strong className="text-tinta">pedido #{orderNo(o.number)}</strong>. Hasta confirmarlo, el pedido no entra al taller ni se descuenta del inventario.
+              </p>
+            </div>
+            <ActionForm
+              action={confirmShopPayment.bind(null, o.id)}
+              success="Pago confirmado"
+              confirm={`¿Confirmas que llegó el pago de ${money(Number(manualPending.amount))} por ${manualPending.provider === "yappy" ? "Yappy" : "transferencia"}? Se descuenta el inventario y le llega la factura a la clienta.`}
+            >
+              <button className="btn-primary px-5 py-2.5 text-base">✓ Confirmar pago</button>
+            </ActionForm>
+          </div>
+          <p className="px-5 py-3 text-xs text-gris">
+            Al confirmar: las piezas de la colección con stock pasan a <b>Listo para empacar</b> (y salen del inventario), las custom, pre-order o agotadas pasan a <b>En bordado</b>, y a la clienta le llega el correo de pago confirmado con su factura. Si nunca pagó, puedes eliminar el pedido abajo.
+          </p>
+        </section>
+      )}
+      {manualDone && (
+        <p className="text-sm text-gris">✓ Pago por {manualDone.provider === "yappy" ? "Yappy" : "transferencia ACH"} confirmado el {shortDate((manualDone.paid_at ?? manualDone.created_at).slice(0, 10))}.</p>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
-        {o.payment_status !== "pagado" && o.payment_status !== "cortesia" && (
+        {!manualPending && o.payment_status !== "pagado" && o.payment_status !== "cortesia" && (
           <ActionForm action={markPaid.bind(null, o.id)} success="Pedido marcado como pagado"><button className="btn-secondary">✓ Marcar pagado completo</button></ActionForm>
         )}
         <a href={`/pedidos/${o.id}/factura`} target="_blank" rel="noreferrer" className="btn-secondary">Ver factura PDF</a>
@@ -97,7 +126,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
         </section>
       )}
 
-      {(payUrl && orderBalance(o) > 0 || cardPayments.length > 0) && (
+      {(payUrl && !manualPending && orderBalance(o) > 0 || cardPayments.length > 0) && (
         <section className="card p-5">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="h2">Cobro con tarjeta</h2>
@@ -107,7 +136,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
               </ActionForm>
             )}
           </div>
-          {payUrl && orderBalance(o) > 0 && (
+          {payUrl && !manualPending && orderBalance(o) > 0 && (
             <>
               <p className="mb-2 text-sm text-gris">
                 Mándale este link a la clienta. Paga {cash(orderBalance(o))} con tarjeta en la página segura de CuboPago y el pedido queda pagado solo (pasa a En bordado y se le envía la factura).

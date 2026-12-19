@@ -53,7 +53,7 @@ export async function cuboTransactions(supabase: SupabaseClient, from: string, t
   const toTs = new Date(`${to}T05:00:00Z`).toISOString();
   const [{ data: pays }, { data: orders }] = await Promise.all([
     supabase.from("payments").select("id, order_id, amount, paid_at, reference, orders(number, card_international, customers(name))")
-      .eq("status", "pagado").gte("paid_at", fromTs).lt("paid_at", toTs),
+      .eq("status", "pagado").eq("provider", "cubo").gte("paid_at", fromTs).lt("paid_at", toTs),
     supabase.from("orders").select("id, number, order_date, payment_method, payment_status, amount_paid, card_international, customers(name), order_items(qty, unit_price), payments(status)")
       .in("payment_method", [CUBO_POS, CARD_METHOD]).in("payment_status", ["pagado", "abono"])
       .gte("order_date", from).lt("order_date", to),

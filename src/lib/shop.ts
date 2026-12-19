@@ -2,7 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createOneUseLink, cuboPhone } from "@/lib/cubo";
 import { adjustStock } from "@/lib/stock";
-import { autoInvoice } from "@/lib/invoice-mail";
+import { autoInvoice, sendPendingPaymentEmail } from "@/lib/invoice-mail";
+import { ORDER_METHOD, type ManualPayMethod, type ShopPayMethod } from "@/lib/pay-methods";
 import { notifyNewWebOrder } from "@/lib/new-order-mail";
 import { CARD_METHOD, embroideryOf } from "@/lib/constants";
 import { consumeForItems } from "@/lib/inventory";
@@ -32,6 +33,8 @@ export type CheckoutInput = {
   lines: { productId: string; size: string | null; qty: number; custom?: { embroidery: string; idea: string; photo: string | null } | null }[];
   /** Código de bienvenida del pop-up (10% en el primer pedido). */
   discount_code?: string | null;
+  /** Forma de pago (por defecto tarjeta). */
+  method?: ShopPayMethod;
 };
 
 export type CheckoutLine = {
@@ -194,6 +197,22 @@ export async function startShopCheckout(admin: SupabaseClient, input: CheckoutIn
   }
 }
 
+/**
+ * Yappy o transferencia ACH: el pedido se crea YA (para que la clienta tenga su número y su página),
+ * pero queda "sin pagar", con las piezas en "Nuevo" y sin tocar el inventario, hasta que una socia
+ * confirme el pago en el app (confirmManualPayment). Le llega un correo con el resumen y los datos para pagar.
+ */
+export async function startManualCheckout(admin: SupabaseClient, input: CheckoutInput, method: ManualPayMethod): Promise<{ token: string } | { error: string }> {
+  const v = await validateCheckout(admin, input);
+  if ("error" in v) return v;
+  const { data, total } = v;
+  const { data: pay, error } = await admin.from("payments").insert({ order_id: null, amount: total, checkout: data, provider: method }).select("id").single();
+  if (error || !pay) return { error: "No pudimos guardar tu pedido. Intenta de nuevo en un momento." };
+  const order = await createOrderFromCheckout(admin, pay.id, data, total, method);
+  if (!order) return { error: "No pudimos guardar tu pedido. Intenta de nuevo o escríbenos por Instagram." };
+  return { token: order.pay_token };
+}
+
 async function customerFor(admin: SupabaseClient, c: CheckoutData["customer"], address: string | null) {
   for (const [col, val] of [["email", c.email], ["phone", c.phone]] as const) {
     const { data } = await admin.from("customers").select("id, email, phone").ilike(col, val).limit(1).maybeSingle();
@@ -210,8 +229,11 @@ async function customerFor(admin: SupabaseClient, c: CheckoutData["customer"], a
   return (data?.id as string) ?? null;
 }
 
-/** Pago de la tienda confirmado por Cubo: se crea el pedido ya pagado y se descuenta el stock. */
-export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: string, data: CheckoutData, amount: number) {
+/**
+ * Pago de la tienda confirmado por Cubo: se crea el pedido ya pagado y se descuenta el stock.
+ * Con `manual` (Yappy/ACH): se crea sin pagar, todo en "Nuevo", sin descontar stock ni insumos.
+ */
+export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: string, data: CheckoutData, amount: number, manual?: ManualPayMethod): Promise<{ id: string; pay_token: string } | null> {
   const customer_id = await customerFor(admin, data.customer, data.address);
   const { data: order, error } = await admin
     .from("orders")
@@ -222,12 +244,13 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
       delivery_method: data.delivery,
       pickup_point: data.pickup_point,
       address: data.address,
-      payment_status: "pagado",
+      payment_status: manual ? "pendiente" : "pagado",
       // Pre-order: la entrega estimada más lejana es la fecha del pedido (así sale en prioridades).
       due_date: preorderDue(data.lines),
-      payment_method: CARD_METHOD,
-      amount_paid: amount,
+      payment_method: manual ? ORDER_METHOD[manual] : CARD_METHOD,
+      amount_paid: manual ? 0 : amount,
       notes: [
+        manual ? `Pago por ${manual === "yappy" ? "Yappy" : "transferencia ACH"}: confirmar en el app cuando llegue` : null,
         data.notes,
         data.delivery === "delivery" && !data.fee ? "Delivery: coordinar costo con la clienta" : null,
         data.lines.some((l) => l.preorder) ? `Incluye pre-order (${preorderLabel(preorderDue(data.lines))})` : null,
@@ -235,12 +258,12 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
         data.discount && !data.discount.sale ? `Descuento de bienvenida ${data.discount.pct}% (código ${data.discount.code}): -$${data.discount.amount.toFixed(2)}` : null,
       ].filter(Boolean).join(" · ") || null,
     })
-    .select("id")
+    .select("id, pay_token")
     .single();
   if (error || !order) {
     console.error("[tienda] no se pudo crear el pedido del pago", paymentId, error);
-    await admin.from("payments").update({ rejection_reason: "Pagado, pero no se pudo crear el pedido. Crearlo a mano." }).eq("id", paymentId);
-    return;
+    await admin.from("payments").update(manual ? { status: "rechazado", rejection_reason: "No se pudo crear el pedido" } : { rejection_reason: "Pagado, pero no se pudo crear el pedido. Crearlo a mano." }).eq("id", paymentId);
+    return null;
   }
   await admin.from("payments").update({ order_id: order.id }).eq("id", paymentId);
   if (data.discount && !data.discount.sale) await markCodeUsed(admin, data.discount.code, order.id);
@@ -271,12 +294,19 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
           stage: "listo", stock_reserved: true, design: null, notes: null,
         },
   );
+  // Yappy/ACH: nada entra al taller ni sale del stock hasta que se confirme el pago.
+  if (manual) for (const r of rows) { r.stage = "nuevo"; r.stock_reserved = false; }
   // Todas las filas con las mismas columnas: así ninguna queda en null por faltar.
   if (data.fee > 0) rows.push({ order_id: order.id, product_id: null, size: null, qty: 1, unit_price: data.fee, unit_cost: 0, stage: "empacado", stock_reserved: false, design: "Delivery", notes: null });
   const { error: e2 } = await admin.from("order_items").insert(rows);
   if (e2) console.error("[tienda] piezas del pedido", order.id, e2);
-  for (const l of data.lines) if (!l.custom && !l.preorder) await adjustStock(admin, l.product_id, l.size, -l.qty);
-  await consumeForItems(admin, data.lines.filter((l) => l.custom || l.preorder));
-  await autoInvoice(admin, order.id);
-  await notifyNewWebOrder(admin, order.id, data, amount);
+  if (manual) {
+    await sendPendingPaymentEmail(admin, order.id, manual);
+  } else {
+    for (const l of data.lines) if (!l.custom && !l.preorder) await adjustStock(admin, l.product_id, l.size, -l.qty);
+    await consumeForItems(admin, data.lines.filter((l) => l.custom || l.preorder));
+    await autoInvoice(admin, order.id);
+  }
+  await notifyNewWebOrder(admin, order.id, data, amount, manual);
+  return order as { id: string; pay_token: string };
 }

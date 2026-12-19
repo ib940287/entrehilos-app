@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cuboConfigured } from "@/lib/cubo";
-import { startShopCheckout, type CheckoutInput } from "@/lib/shop";
+import { startManualCheckout, startShopCheckout, type CheckoutInput } from "@/lib/shop";
+import { isManualMethod } from "@/lib/pay-methods";
 import { siteOrigin } from "@/lib/site";
 import { checkCode, subscribe, type SubscribeResult } from "@/lib/subscribers";
 import { SALE, isSaleCode, saleRunning } from "@/lib/sale";
@@ -46,9 +47,16 @@ export async function cartProducts(ids: string[]): Promise<CartProduct[]> {
   }));
 }
 
-/** La clienta toca "Pagar": valida el carrito y devuelve la página de pago de CuboPago. */
+/**
+ * La clienta toca "Pagar": valida el carrito y devuelve a dónde ir.
+ * Tarjeta → página de pago de CuboPago. Yappy/ACH → se crea el pedido (sin pagar) y va a su página con los datos para pagar.
+ */
 export async function startCheckout(input: CheckoutInput): Promise<{ url: string } | { error: string }> {
   const admin = createAdminClient();
+  if (admin && isManualMethod(input.method)) {
+    const r = await startManualCheckout(admin, input, input.method);
+    return "error" in r ? r : { url: `/pedido/${r.token}?gracias=1` };
+  }
   if (!admin || !cuboConfigured()) return { error: "El pago con tarjeta todavía no está activo. Escríbenos por Instagram para completar tu compra." };
   return startShopCheckout(admin, input, siteOrigin(await headers()));
 }

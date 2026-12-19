@@ -4,7 +4,7 @@ import { STAGES, type Stage } from "@/lib/constants";
 
 /** Lo que ve la clienta en la página de seguimiento (/pedido/<token>). */
 export const TRACK_SELECT =
-  "id, number, pay_token, order_date, due_date, delivery_method, pickup_point, payment_status, amount_paid, for_stock, created_at, customers(name, email, phone), order_items(qty, unit_price, size, design, stage, stage_changed_at, product_id, products(name, image_url))";
+  "id, number, pay_token, order_date, due_date, delivery_method, pickup_point, payment_status, payment_method, channel, amount_paid, for_stock, created_at, customers(name, email, phone), order_items(qty, unit_price, size, design, stage, stage_changed_at, product_id, products(name, image_url))";
 
 export type TrackItem = {
   qty: number; unit_price: number; size: string | null; design: string | null; stage: string; stage_changed_at: string;
@@ -13,6 +13,7 @@ export type TrackItem = {
 export type TrackOrder = {
   id: string; number: number; pay_token: string; order_date: string; due_date: string | null;
   delivery_method: "pickup" | "delivery"; pickup_point: string | null; payment_status: string; amount_paid: number;
+  payment_method: string | null; channel: string | null;
   for_stock: boolean; created_at: string;
   customers: { name: string; email: string | null; phone: string | null } | null;
   order_items: TrackItem[];

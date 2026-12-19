@@ -30,6 +30,10 @@ export type OrderEmailData = {
   stage: number;
   trackUrl: string | null;
   instagram: string;
+  /** Yappy/ACH sin confirmar: el correo es solo el resumen (sin factura) con los datos para pagar. */
+  pending?: { title: string; rows: { label: string; value: string }[] } | null;
+  /** Yappy/ACH recién confirmado por una socia: el correo dice "pago confirmado". */
+  confirmed?: boolean;
 };
 
 const STEPS = ["recibido", "en bordado", "listo para empacar", "empacado", "entregado"];
@@ -38,10 +42,16 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const usd = (n: number) => `$${n.toFixed(2)}`;
 
 export function orderEmailSubject(d: OrderEmailData) {
+  if (d.pending) return `recibimos tu pedido 💗 #${d.number} · pago por confirmar`;
+  if (d.confirmed) return `pago confirmado ✓ tu pedido #${d.number} ya es oficial 💗`;
   return `gracias por tu pedido 💗 #${d.number}`;
 }
 
 function intro(d: OrderEmailData) {
+  if (d.pending)
+    return `recibimos tu pedido 💗 para apartarlo solo falta tu pago por ${d.pending.title}. aquí abajo van los datos. apenas lo confirmemos, te llega otro correo con tu factura y tu pieza entra a nuestro taller.`;
+  if (d.confirmed)
+    return "¡ya confirmamos tu pago! 💗 tu pedido es oficialmente tuyo y desde hoy está en nuestras manos: lo preparamos con calma, bead by bead. adjunta va tu factura.";
   if (d.stage === 4)
     return "gracias por llevarte una pieza entrehilos 💗 la hicimos a mano, bead by bead, y nos hace muy felices saber que ahora es tuya.";
   if (d.paid === "pagado")
@@ -76,7 +86,23 @@ function tracker(stage: number) {
 export function orderEmailHtml(d: OrderEmailData, logo: string) {
   const name = d.first ? ` ${esc(d.first.toLowerCase())}` : "";
   const ig = esc(d.instagram);
-  const showTrack = d.stage < 4;
+  const showTrack = d.stage < 4 && !d.pending;
+  const payBox = d.pending
+    ? `<tr><td style="padding:26px 30px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:2px dashed ${FU};border-radius:14px;"><tr><td style="padding:18px 18px 16px;">
+      <div style="font-family:${SANS};font-size:11px;letter-spacing:2px;font-weight:700;color:#9aa0c8;text-transform:uppercase;">cómo pagar</div>
+      <div style="font-family:${SERIF};font-style:italic;font-weight:800;font-size:24px;color:${FU};padding-top:4px;">${esc(d.pending.title)}</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+        ${d.pending.rows.map((r) => `<tr><td style="padding:5px 0;font-family:${SANS};font-size:14px;color:#7f86b8;">${esc(r.label)}</td><td align="right" style="padding:5px 0;font-family:${SANS};font-size:15px;font-weight:700;color:${LA};">${esc(r.value)}</td></tr>`).join("")}
+        <tr><td style="padding:5px 0;font-family:${SANS};font-size:14px;color:#7f86b8;">monto</td><td align="right" style="padding:5px 0;font-family:${SERIF};font-style:italic;font-weight:800;font-size:22px;color:${FU};">${usd(d.total)}</td></tr>
+        <tr><td style="padding:5px 0;font-family:${SANS};font-size:14px;color:#7f86b8;">en el concepto pon</td><td align="right" style="padding:5px 0;font-family:${SANS};font-size:15px;font-weight:700;color:${LA};">pedido #${esc(d.number)}</td></tr>
+      </table>
+      <div style="border-top:1px dashed ${SOFT};margin-top:10px;padding-top:12px;font-family:${SANS};font-size:13px;line-height:19px;color:${LA};">
+        cuando pagues, mándanos el comprobante por instagram <a href="https://instagram.com/${ig}" style="color:${FU};font-weight:700;text-decoration:none;">@${ig}</a> y lo confirmamos más rápido. tu pedido entra al taller cuando confirmemos el pago.
+      </div>
+    </td></tr></table>
+  </td></tr>`
+    : "";
 
   const items = d.items
     .map((i) => {
@@ -104,7 +130,7 @@ export function orderEmailHtml(d: OrderEmailData, logo: string) {
       ? line(`pagado${d.method ? ` · ${esc(d.method.toLowerCase())}` : ""}`, "✓")
       : d.paid === "parcial"
         ? line("saldo pendiente", usd(d.balance), true)
-        : line("pago", "pendiente", true);
+        : line("pago", d.pending ? "por confirmar" : "pendiente", true);
 
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -113,19 +139,20 @@ export function orderEmailHtml(d: OrderEmailData, logo: string) {
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,800&display=swap" rel="stylesheet">
 <title>${esc(orderEmailSubject(d))}</title></head>
 <body style="margin:0;padding:0;background:${CR};">
-<div style="display:none;max-height:0;overflow:hidden;">pedido #${esc(d.number)} confirmado · aquí va tu resumen y tu factura 💗</div>
+<div style="display:none;max-height:0;overflow:hidden;">${d.pending ? `pedido #${esc(d.number)} recibido · aquí van los datos para pagar 💗` : `pedido #${esc(d.number)} confirmado · aquí va tu resumen y tu factura 💗`}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CR};"><tr><td align="center" style="padding:28px 14px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1.5px solid ${FU};border-radius:18px;">
   <tr><td align="center" style="padding:30px 28px 6px;"><img src="${logo}" width="170" alt="entrehilos" style="display:block;width:170px;height:auto;"></td></tr>
   <tr><td style="padding:24px 30px 0;">
     <div style="font-family:${SANS};font-size:12px;letter-spacing:2px;font-weight:700;color:#9aa0c8;text-transform:uppercase;">pedido #${esc(d.number)} · ${esc(d.date)}</div>
-    <div style="font-family:${SERIF};font-style:italic;font-weight:800;font-size:40px;line-height:42px;color:${FU};letter-spacing:-0.5px;padding-top:10px;">it's officially yours</div>
+    <div style="font-family:${SERIF};font-style:italic;font-weight:800;font-size:40px;line-height:42px;color:${FU};letter-spacing:-0.5px;padding-top:10px;">${d.pending ? "almost yours" : "it's officially yours"}</div>
     <div style="font-family:${SANS};font-size:16px;color:${LA};padding-top:14px;">made <b><i>by hand</i></b>, bead by bead</div>
   </td></tr>
   <tr><td style="padding:24px 30px 4px;font-family:${SANS};font-size:15px;line-height:23px;color:${LA};">
     <p style="margin:0 0 14px;">hola${name}!</p>
     <p style="margin:0;">${intro(d)}</p>
   </td></tr>
+  ${payBox}
   ${
     showTrack
       ? `<tr><td style="padding:28px 22px 0;">${tracker(d.stage)}</td></tr>
@@ -136,6 +163,13 @@ export function orderEmailHtml(d: OrderEmailData, logo: string) {
   </td></tr>`
       : ""
   }`
+      : ""
+  }
+  ${
+    d.pending && d.trackUrl
+      ? `<tr><td align="center" style="padding:22px 30px 0;">
+    <a href="${esc(d.trackUrl)}" style="display:inline-block;border:1.5px solid ${FU};border-radius:999px;padding:12px 28px;font-family:${SANS};font-size:15px;font-weight:700;color:${FU};text-decoration:none;">ver mi pedido →</a>
+  </td></tr>`
       : ""
   }
   <tr><td style="padding:30px 30px 0;">
@@ -154,7 +188,7 @@ export function orderEmailHtml(d: OrderEmailData, logo: string) {
     </td></tr></table>
   </td></tr>
   <tr><td style="padding:26px 30px 8px;font-family:${SANS};font-size:15px;line-height:23px;color:${LA};">
-    <p style="margin:0 0 14px;">te adjuntamos tu factura en pdf, con nuestra política de cambios, por si la quieres guardar.</p>
+    ${d.pending ? "" : `<p style="margin:0 0 14px;">te adjuntamos tu factura en pdf, con nuestra política de cambios, por si la quieres guardar.</p>`}
     <p style="margin:0 0 14px;">¿alguna pregunta? escríbenos por instagram <a href="https://instagram.com/${ig}" style="color:${FU};font-weight:700;text-decoration:none;">@${ig}</a>, siempre te respondemos.</p>
     <p style="margin:0;">con mucho cariño,<br><span style="font-family:${SERIF};font-style:italic;font-weight:800;font-size:20px;color:${FU};">entrehilos</span></p>
   </td></tr>
@@ -173,12 +207,21 @@ export function orderEmailText(d: OrderEmailData) {
     `pedido #${d.number} · ${d.date}`,
     ...d.items.map((i) => `· ${i.name}${i.detail ? ` (${i.detail})` : ""}${i.qty > 1 ? ` × ${i.qty}` : ""}: ${usd(i.price * i.qty)}`),
     ...(d.delivery > 0 ? [`· delivery: ${usd(d.delivery)}`] : []),
-    `total: ${usd(d.total)}${d.paid === "pagado" ? " (pagado)" : d.paid === "parcial" ? ` (saldo pendiente ${usd(d.balance)})` : ""}`,
+    `total: ${usd(d.total)}${d.paid === "pagado" ? " (pagado)" : d.paid === "parcial" ? ` (saldo pendiente ${usd(d.balance)})` : d.pending ? " (pago por confirmar)" : ""}`,
     `entrega: ${d.entrega}`,
     "",
-    ...(d.trackUrl && d.stage < 4 ? ["sigue tu pedido paso a paso:", d.trackUrl, ""] : []),
-    "te adjuntamos tu factura en pdf, con nuestra política de cambios.",
-    "",
+    ...(d.pending
+      ? [
+          `cómo pagar · ${d.pending.title}`,
+          ...d.pending.rows.map((r) => `${r.label}: ${r.value}`),
+          `monto: ${usd(d.total)}`,
+          `en el concepto pon: pedido #${d.number}`,
+          `cuando pagues, mándanos el comprobante por instagram @${d.instagram}. tu pedido entra al taller cuando confirmemos el pago.`,
+          "",
+        ]
+      : []),
+    ...(d.trackUrl && d.stage < 4 ? [d.pending ? "ve tu pedido:" : "sigue tu pedido paso a paso:", d.trackUrl, ""] : []),
+    ...(d.pending ? [] : ["te adjuntamos tu factura en pdf, con nuestra política de cambios.", ""]),
     `¿alguna pregunta? escríbenos por instagram @${d.instagram}.`,
     "",
     "con mucho cariño,",

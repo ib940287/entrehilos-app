@@ -198,6 +198,15 @@ html.privado .money {
 .eh-pulse { animation: eh-ring 1.8s ease-out 2.6s infinite both; }
 .eh-needle { animation: eh-bob 1.6s ease-in-out 2.6s infinite; }
 .eh-rise { animation: eh-rise .7s cubic-bezier(.2,.8,.2,1) both; }
+.eh-pay-dot { animation: eh-bob 1.6s ease-in-out infinite; }
+
+/* Checkout: forma de pago */
+@keyframes eh-wiggle { 0% { transform: scale(1) rotate(0); } 35% { transform: scale(1.12) rotate(-6deg); } 70% { transform: scale(.98) rotate(3deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes eh-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes eh-stitch { to { stroke-dashoffset: -40; } }
+.eh-wiggle { animation: eh-wiggle .55s cubic-bezier(.3,1.6,.5,1) both; }
+.eh-drop { animation: eh-drop .35s ease-out both; }
+.eh-stitch { animation: eh-stitch 2.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .eh-seed, .eh-bead, .eh-pulse, .eh-needle, .eh-rise { animation: none !important; }
+  .eh-seed, .eh-bead, .eh-pulse, .eh-needle, .eh-rise, .eh-pay-dot, .eh-wiggle, .eh-drop, .eh-stitch { animation: none !important; }
 }
