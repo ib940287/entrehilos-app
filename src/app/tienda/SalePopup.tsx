@@ -66,8 +66,7 @@ export function SalePopup() {
         <div className="px-6">
           <SaleCountdown tone="blanco" className="-mt-1" />
 
-          <p className="mt-3 text-xs text-gris">el descuento ya va en los precios, sin código</p>
-          <Link href="/?ver=todo" onClick={close} className="mt-2 block rounded-full bg-fucsia py-2.5 text-sm font-bold text-white transition hover:bg-fucsia-700">
+          <Link href="/?ver=todo" onClick={close} className="mt-4 block rounded-full bg-fucsia py-2.5 text-sm font-bold text-white transition hover:bg-fucsia-700">
             ver piezas en sale
           </Link>
           <button type="button" onClick={close} className="mt-2.5 text-xs text-gris underline underline-offset-4">ahora no</button>
