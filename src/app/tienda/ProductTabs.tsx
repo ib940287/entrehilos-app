@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { DELIVERY_NOTE } from "@/lib/shipping";
 
 /** Pestañas de la ficha: Descripción / Envío y cambios. */
 export function ProductTabs({ description, fee }: { description: string | null; fee: number | null }) {
@@ -20,6 +21,7 @@ export function ProductTabs({ description, fee }: { description: string | null; 
           </>
         ) : (
           <>
+            <p>{DELIVERY_NOTE} Las pre-orders se entregan en la fecha que dice la pieza.</p>
             <p>Retiro gratis en El Cangrejo o Tumba Muerto. Delivery {fee ? `por ${fee.toLocaleString("es-PA", { style: "currency", currency: "USD" })}` : "con costo a coordinar"}.</p>
             <p>Cambios de piezas en stock dentro de 30 días, sin uso y con su empaque. Las piezas custom no tienen devolución.</p>
           </>

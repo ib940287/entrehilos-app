@@ -10,6 +10,7 @@ import { CODE_KEY } from "../WelcomePopup";
 import { SaleCountdown } from "../SaleCountdown";
 import { SALE, saleExcluded, saleRunning } from "@/lib/sale";
 import { SHOP_PAY_METHODS, type ShopPayMethod } from "@/lib/pay-methods";
+import { DELIVERY_NOTE } from "@/lib/shipping";
 
 /** Colores de cada forma de pago (verde oficial #CDD629 siempre con texto oscuro). */
 const METHOD_THEME: Record<ShopPayMethod, { ring: string; soft: string; solid: string; dash: string; button: string }> = {
@@ -188,6 +189,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
               )}
             </span>
           </label>
+          <p className="text-xs text-gris">✿ {DELIVERY_NOTE}</p>
           <textarea name="notes" rows={2} placeholder="Nota para nosotras (opcional)" className={field} />
         </Step>
 

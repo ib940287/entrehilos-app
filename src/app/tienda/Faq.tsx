@@ -23,7 +23,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "¿Cómo compro y cómo me llega?",
-    a: "Compras en línea en esta tienda y pagas con tarjeta. Retiras gratis en El Cangrejo o Tumba Muerto, o pides delivery en Ciudad de Panamá. Con tu número de pedido puedes ver en qué etapa va.",
+    a: "Compras en línea en esta tienda y pagas con tarjeta. Retiras gratis en El Cangrejo o Tumba Muerto, o pides delivery en Ciudad de Panamá. Las entregas son de 3 a 5 días hábiles (las pre-orders, en su fecha). Con tu número de pedido puedes ver en qué etapa va.",
   },
 ];
 
