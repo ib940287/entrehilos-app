@@ -1,7 +1,6 @@
 /**
- * Fotos extra de cada producto (viven en /public/productos). La foto principal sigue siendo image_url
- * (la que sale en tarjetas, carrito y correos); estas se suman en la galería de la página del producto.
- * Para agregar: guarda las fotos en /public/productos y súmalas aquí con el id del producto.
+ * Texto alternativo de fotos de producto que viven en /public/productos. Las fotos en sí se manejan en
+ * el admin (image_url + gallery); para agregar fotos nuevas, súbelas en admin Productos → Fotos.
  */
 export type ProductPhoto = { src: string; alt: string };
 
@@ -36,14 +35,15 @@ export const PRODUCT_PHOTOS: Record<string, ProductPhoto[]> = {
 };
 
 /**
- * Todas las fotos del producto para la galería: la principal primero, luego las que se subieron
- * en el admin (columna gallery) y al final las fijas de este archivo, sin repetir.
+ * Todas las fotos del producto para la galería: la principal (image_url) y luego las de la columna
+ * gallery, en el orden del admin. Las fotos de este archivo ya están cargadas en gallery (19 dic), así
+ * que aquí solo aportan su texto alternativo: si en el admin se quita o reordena una, la tienda obedece.
  */
 export function productGallery(id: string, imageUrl: string | null, alt: string, uploaded: string[] | null = []): ProductPhoto[] {
+  const alts = new Map((PRODUCT_PHOTOS[id] ?? []).map((ph) => [ph.src, ph.alt]));
   const all = [
-    ...(imageUrl ? [{ src: imageUrl, alt }] : []),
-    ...(uploaded ?? []).map((src, n) => ({ src, alt: `${alt} · foto ${n + 2}` })),
-    ...(PRODUCT_PHOTOS[id] ?? []),
+    ...(imageUrl ? [{ src: imageUrl, alt: alts.get(imageUrl) ?? alt }] : []),
+    ...(uploaded ?? []).map((src, n) => ({ src, alt: alts.get(src) ?? `${alt} · foto ${n + 2}` })),
   ];
   const seen = new Set<string>();
   return all.filter((ph) => !seen.has(ph.src) && seen.add(ph.src));
