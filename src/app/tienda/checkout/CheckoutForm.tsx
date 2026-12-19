@@ -10,7 +10,7 @@ import { CODE_KEY } from "../WelcomePopup";
 import { SaleCountdown } from "../SaleCountdown";
 import { SALE, saleExcluded, saleRunning } from "@/lib/sale";
 import { SHOP_PAY_METHODS, type ShopPayMethod } from "@/lib/pay-methods";
-import { DELIVERY_NOTE } from "@/lib/shipping";
+import { DELIVERY_NOTE, DELIVERY_ZONES, type DeliveryFees, type DeliveryZone } from "@/lib/shipping";
 
 /** Colores de cada forma de pago (verde oficial #CDD629 siempre con texto oscuro). */
 const METHOD_THEME: Record<ShopPayMethod, { ring: string; soft: string; solid: string; dash: string; button: string }> = {
@@ -60,10 +60,11 @@ function loadSaved(): Saved {
   try { return { name: "", phone: "", email: "", address: "", ...JSON.parse(localStorage.getItem(SAVED) ?? "{}") }; } catch { return { name: "", phone: "", email: "", address: "" }; }
 }
 
-export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fee: number | null }) {
+export function CheckoutForm({ pickupPoints, fees }: { pickupPoints: string[]; fees: DeliveryFees }) {
   const { loading, lines, subtotal, problems } = usePricedCart();
   const [saved] = useState<Saved>(() => (typeof window === "undefined" ? { name: "", phone: "", email: "", address: "" } : loadSaved()));
   const [delivery, setDelivery] = useState<"pickup" | "delivery">("pickup");
+  const [zone, setZone] = useState<DeliveryZone>("ciudad");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [codeInput, setCodeInput] = useState("");
@@ -110,7 +111,9 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
     );
   }
 
+  const fee = fees[zone];
   const shipping = delivery === "delivery" ? fee ?? 0 : 0;
+  const zoneName = DELIVERY_ZONES.find((z) => z.key === zone)?.label ?? "";
   // Igual que en el servidor: descuento línea por línea, redondeado a centavos.
   // No se combinan ofertas: mientras el sale está activo, el 10% de bienvenida no aplica (queda guardado).
   // Código del sale: solo piezas de la Colección (no custom) que no tengan ya el sale en el precio.
@@ -134,6 +137,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
         delivery,
         pickup_point: delivery === "pickup" ? get("pickup_point") : null,
         address: delivery === "delivery" ? data.address : null,
+        zone: delivery === "delivery" ? zone : null,
         notes: get("notes") || null,
         lines: lines.map((l) => ({ productId: l.productId, size: l.size, qty: l.qty, custom: l.custom ?? null })),
         discount_code: applied?.code ?? null,
@@ -183,9 +187,25 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
             <input type="radio" name="delivery" checked={delivery === "delivery"} onChange={() => { setDelivery("delivery"); setFilled((f) => (f ? [f[0], (saved.address ?? "").trim().length >= 6] : f)); }} className="mt-1 accent-fucsia" />
             <span className="flex-1">
               <span className="font-semibold">Delivery</span>{" "}
-              <span className="text-sm text-gris">· {fee ? money(fee) : "el costo se coordina contigo"}</span>
+              <span className="text-sm text-gris">· {fees.ciudad && fees.interior ? `${money(Math.min(fees.ciudad, fees.interior))} o ${money(Math.max(fees.ciudad, fees.interior))} según la zona` : "el costo depende de la zona"}</span>
               {delivery === "delivery" && (
-                <textarea name="address" required rows={2} autoComplete="street-address" defaultValue={saved.address} placeholder="Dirección completa (ciudad, barrio, edificio…)" className={`${field} eh-drop mt-2`} />
+                <span role="radiogroup" aria-label="Zona de entrega" className="eh-drop mt-3 grid grid-cols-2 gap-2">
+                  {DELIVERY_ZONES.map((z) => {
+                    const on = zone === z.key;
+                    const f = fees[z.key];
+                    return (
+                      <button key={z.key} type="button" role="radio" aria-checked={on} onClick={(e) => { e.preventDefault(); setZone(z.key); }}
+                        className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${on ? "border-fucsia bg-white shadow-sm" : "border-black/10 bg-white/60 hover:border-fucsia/40"}`}>
+                        <span className="block font-serif text-base font-bold lowercase italic leading-tight">{z.label}</span>
+                        <span className="block text-xs leading-snug text-gris">{z.hint}</span>
+                        <span className={`mt-1 block text-sm font-semibold ${on ? "text-fucsia" : "text-tinta/70"}`}>{f ? money(f) : "a coordinar"}</span>
+                      </button>
+                    );
+                  })}
+                </span>
+              )}
+              {delivery === "delivery" && (
+                <textarea name="address" required rows={2} autoComplete="street-address" defaultValue={saved.address} placeholder={zone === "interior" ? "Dirección completa (provincia, ciudad, barrio…)" : "Dirección completa (barrio, calle, edificio…)"} className={`${field} eh-drop mt-2`} />
               )}
             </span>
           </label>
@@ -264,7 +284,7 @@ export function CheckoutForm({ pickupPoints, fee }: { pickupPoints: string[]; fe
           })}
           {saleSaved > 0 ? <li className="rounded-lg bg-lima px-3 py-2 text-xs font-semibold text-tinta">✿ Ahorras {money(saleSaved)} con el {SALE.name} (−{SALE.pct}%)</li> : null}
           {applied && discountAmt > 0 ? <li className="flex justify-between text-fucsia"><span>{applied.sale ? `✿ ${SALE.name}` : "Descuento"} {applied.pct}% · {applied.code}</span><span className="whitespace-nowrap">−{money(discountAmt)}</span></li> : null}
-          {delivery === "delivery" && fee ? <li className="flex justify-between"><span>Delivery</span><span>{money(fee)}</span></li> : null}
+          {delivery === "delivery" && fee ? <li className="flex justify-between"><span>Delivery · {zoneName}</span><span>{money(fee)}</span></li> : null}
         </ul>
         <div className="border-t border-dashed border-black/15 pt-3">
           {applied ? (

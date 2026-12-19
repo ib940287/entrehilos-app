@@ -10,6 +10,7 @@ import { consumeForItems } from "@/lib/inventory";
 import { todayISO } from "@/lib/format";
 import { checkCode, discounted, markCodeUsed } from "@/lib/subscribers";
 import { preorderLabel } from "@/lib/preorder";
+import { type DeliveryFees, type DeliveryZone, zoneLabel } from "@/lib/shipping";
 import { SALE, isSaleCode, onSale, saleExcluded, salePrice, salePricesOn, saleRunning } from "@/lib/sale";
 
 /** Fecha de entrega del pedido según sus pre-orders: la más lejana (null si no hay fecha). */
@@ -20,16 +21,28 @@ function preorderDue(lines: CheckoutLine[]) {
 
 /** Puntos de retiro que ve la clienta en la tienda. */
 export const SHOP_PICKUP_POINTS = ["El Cangrejo", "Tumba Muerto"];
-/** Costo fijo del delivery en la tienda ($5). TIENDA_DELIVERY lo cambia; "0" = se coordina aparte. */
-export function deliveryFee(): number | null {
-  const raw = process.env.TIENDA_DELIVERY;
-  const v = raw === undefined || raw === "" ? 5 : Number(raw);
+function feeFromEnv(raw: string | undefined, def: number): number | null {
+  const v = raw === undefined || raw === "" ? def : Number(raw);
   return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null;
+}
+/** Costo del delivery dentro de la ciudad de Panamá ($5). TIENDA_DELIVERY lo cambia; "0" = se coordina aparte. */
+export function deliveryFee(): number | null {
+  return feeFromEnv(process.env.TIENDA_DELIVERY, 5);
+}
+/** Costo del envío al interior, fuera de la ciudad de Panamá ($10). TIENDA_DELIVERY_INTERIOR lo cambia. */
+export function interiorFee(): number | null {
+  return feeFromEnv(process.env.TIENDA_DELIVERY_INTERIOR, 10);
+}
+/** Los dos costos de envío que ve la clienta en el checkout. */
+export function deliveryFees(): DeliveryFees {
+  return { ciudad: deliveryFee(), interior: interiorFee() };
 }
 
 export type CheckoutInput = {
   name: string; phone: string; email: string;
   delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null; notes: string | null;
+  /** Solo delivery: dentro de la ciudad de Panamá o al interior. */
+  zone?: DeliveryZone | null;
   lines: { productId: string; size: string | null; qty: number; custom?: { embroidery: string; idea: string; photo: string | null } | null }[];
   /** Código de bienvenida del pop-up (10% en el primer pedido). */
   discount_code?: string | null;
@@ -55,6 +68,8 @@ export function isRefPhoto(url: string | null | undefined) {
 export type CheckoutData = {
   customer: { name: string; phone: string; email: string };
   delivery: "pickup" | "delivery"; pickup_point: string | null; address: string | null; notes: string | null;
+  /** Solo delivery: ciudad de Panamá o interior (pagos viejos no lo tienen = ciudad). */
+  zone?: DeliveryZone | null;
   fee: number; lines: CheckoutLine[];
   /** Código de bienvenida aplicado: los precios de las líneas ya vienen con el descuento. */
   discount?: { code: string; pct: number; amount: number; sale?: boolean } | null;
@@ -152,10 +167,11 @@ export async function validateCheckout(admin: SupabaseClient, input: CheckoutInp
     discount = { code: c.code, pct: c.pct, amount: Math.round((before - after) * 100) / 100 };
   }
 
-  const fee = delivery === "delivery" ? deliveryFee() ?? 0 : 0;
+  const zone: DeliveryZone | null = delivery === "delivery" ? (input.zone === "interior" ? "interior" : "ciudad") : null;
+  const fee = zone ? deliveryFees()[zone] ?? 0 : 0;
   const total = out.reduce((s, l) => s + l.price * l.qty, 0) + fee;
   return {
-    data: { customer: { name, phone, email }, delivery, pickup_point, address, notes: input.notes?.trim().slice(0, 500) || null, fee, lines: out, discount },
+    data: { customer: { name, phone, email }, delivery, pickup_point, address, notes: input.notes?.trim().slice(0, 500) || null, zone, fee, lines: out, discount },
     total: Math.round(total * 100) / 100,
   };
 }
@@ -175,7 +191,7 @@ export async function startShopCheckout(admin: SupabaseClient, input: CheckoutIn
     quantity: l.qty,
     ...(l.image_url?.startsWith("http") ? { url: l.image_url } : l.image_url ? { url: `${origin}${l.image_url}` } : {}),
   }));
-  if (data.fee > 0) items.push({ name: "Delivery", price: data.fee.toFixed(2), quantity: 1 });
+  if (data.fee > 0) items.push({ name: `Delivery · ${zoneLabel(data.zone)}`, price: data.fee.toFixed(2), quantity: 1 });
 
   try {
     const link = await createOneUseLink({
@@ -252,6 +268,7 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
       notes: [
         manual ? `Pago por ${manual === "yappy" ? "Yappy" : "transferencia ACH"}: confirmar en el app cuando llegue` : null,
         data.notes,
+        data.delivery === "delivery" ? `Envío: ${zoneLabel(data.zone)}` : null,
         data.delivery === "delivery" && !data.fee ? "Delivery: coordinar costo con la clienta" : null,
         data.lines.some((l) => l.preorder) ? `Incluye pre-order (${preorderLabel(preorderDue(data.lines))})` : null,
         data.lines.some((l) => l.sale) ? `End of year sale: ${SALE.pct}% en piezas de la colección${data.discount?.sale ? ` (código ${data.discount.code})` : ""}` : null,
@@ -297,7 +314,7 @@ export async function createOrderFromCheckout(admin: SupabaseClient, paymentId: 
   // Yappy/ACH: nada entra al taller ni sale del stock hasta que se confirme el pago.
   if (manual) for (const r of rows) { r.stage = "nuevo"; r.stock_reserved = false; }
   // Todas las filas con las mismas columnas: así ninguna queda en null por faltar.
-  if (data.fee > 0) rows.push({ order_id: order.id, product_id: null, size: null, qty: 1, unit_price: data.fee, unit_cost: 0, stage: "empacado", stock_reserved: false, design: "Delivery", notes: null });
+  if (data.fee > 0) rows.push({ order_id: order.id, product_id: null, size: null, qty: 1, unit_price: data.fee, unit_cost: 0, stage: "empacado", stock_reserved: false, design: "Delivery", notes: zoneLabel(data.zone) });
   const { error: e2 } = await admin.from("order_items").insert(rows);
   if (e2) console.error("[tienda] piezas del pedido", order.id, e2);
   if (manual) {

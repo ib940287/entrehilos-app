@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { deliveryFee, SHOP_PICKUP_POINTS } from "@/lib/shop";
+import { deliveryFees, SHOP_PICKUP_POINTS } from "@/lib/shop";
 import { CheckoutForm } from "./CheckoutForm";
 
 export const metadata: Metadata = { title: "Pagar · entrehilos", robots: { index: false } };
@@ -21,7 +21,7 @@ export default async function CheckoutPage() {
         </div>
       </section>
       <div className="relative mx-auto -mt-10 max-w-5xl px-4 md:px-8">
-        <CheckoutForm pickupPoints={SHOP_PICKUP_POINTS} fee={deliveryFee()} />
+        <CheckoutForm pickupPoints={SHOP_PICKUP_POINTS} fees={deliveryFees()} />
       </div>
     </main>
   );
