@@ -12,6 +12,16 @@ export const PRODUCT_PHOTOS: Record<string, ProductPhoto[]> = {
     { src: "/productos/cartera-floral-2.jpg", alt: "Cartera Floral fantasy con flecos de mostacillas amarillas, llevada al hombro" },
     { src: "/productos/cartera-floral-3.jpg", alt: "Clienta con la cartera Floral fantasy al hombro, t-shirt blanco y falda de denim" },
   ],
+  // Canvas tote (custom): la principal (image_url) es canvas-tote-1.jpg
+  "da15282e-efbd-4f7b-a45d-60a662cc6663": [
+    { src: "/productos/canvas-tote-1.jpg", alt: "Canvas tote color crema con el nombre Yasira bordado a mano en mostacillas de colores" },
+    { src: "/productos/canvas-tote-2.jpg", alt: "Canvas tote color crema lisa, la base para tu bordado personalizado" },
+  ],
+  // Denim tote (custom): la principal (image_url) es denim-tote-1.jpg
+  "8153c9af-a07a-4263-82ef-71d14d679f86": [
+    { src: "/productos/denim-tote-1.jpg", alt: "Denim tote con la frase la ocasión especial es estar viva bordada a mano en mostacillas de colores" },
+    { src: "/productos/denim-tote-2.jpg", alt: "Denim tote azul lisa, la base para tu bordado personalizado" },
+  ],
   // Bordado personalizado (antes "bordado en prenda propia")
   "4053e877-0eab-4235-bf19-dc30d7a9aabb": [
     { src: "/productos/bordado-personalizado-1.jpg", alt: "T-shirt blanco bordado a mano en mostacillas rojas con la frase wife of the party y una copa" },
